@@ -7,6 +7,7 @@ on:
       - '.github/workflows/world158-pages.yml'
       - 'WORLD158_*.zip'
       - 'world159-civic.js'
+      - 'world159-mobile-ui.py'
 permissions:
   contents: read
   pages: write
@@ -208,6 +209,9 @@ jobs:
           html = replace_once(html, b"function camera(dt){if(state!=='walk'||!mesh)return;let a=heading+game.orbit();view.set(pos.x-Math.sin(a)*4.3,pos.y+2.65,pos.z-Math.cos(a)*4.3);game.camera.position.lerp(view,1-Math.exp(-8*dt));game.camera.lookAt(pos.x,pos.y+1.18,pos.z);}", b"function camera(dt){if(state!=='walk'||!mesh)return;let a=heading+game.orbit();if(game.touchCamera?.()){a=game.cameraYaw();const pitch=T.MathUtils.clamp((game.cameraPitch?.()??.22)+.11,-.22,1.15),radius=4.3*Math.cos(pitch);view.set(pos.x-Math.sin(a)*radius,pos.y+1.18+4.3*Math.sin(pitch),pos.z-Math.cos(a)*radius);}else{view.set(pos.x-Math.sin(a)*4.3,pos.y+2.65,pos.z-Math.cos(a)*4.3);}game.camera.position.lerp(view,1-Math.exp(-8*dt));game.camera.lookAt(pos.x,pos.y+1.18,pos.z);}")
           html = replace_once(html, b'   const p=rig.position,eye=new THREE.Vector3(p.x-Math.sin(carYaw)*5.5,p.y+2.65,p.z-Math.cos(carYaw)*5.5),l=root.worldToLocal(eye);', b"   const p=rig.position,a=carYaw+(touchDevice40?orbitYaw:0),pitch=touchDevice40?orbitPitch-.22:0,r=5.5*Math.cos(pitch);\n   if(touchDevice40&&firstPerson){rig.updateWorldMatrix(true,false);camera.position.copy(rig.localToWorld(new THREE.Vector3(.35,1.06,.48)));camera.lookAt(rig.localToWorld(new THREE.Vector3(.35+Math.tan(clamp52(orbitYaw,-1.15,1.15))*14,1.07-Math.tan(orbitPitch-.22)*14,16)));}else{\n   const eye=new THREE.Vector3(p.x-Math.sin(a)*r,p.y+THREE.MathUtils.clamp(2.65+5.5*Math.sin(pitch),.85,3.3),p.z-Math.cos(a)*r),l=root.worldToLocal(eye);")
           html = replace_once(html, b'camera.lookAt(p.x,p.y+.5,p.z);\n  }else liftCamera145();', b'camera.lookAt(p.x,p.y+.5,p.z);}\n  }else liftCamera145();')
+          import runpy
+          html = runpy.run_path("world159-mobile-ui.py")["mobile_player_ui"](html)
+          print("Mobile player controls relocated")
           start = html.index(b'<script>\n' + fixed[:80]) + len(b'<script>\n')
           end = html.index(b'\n</script>', start)
           (site / "WORLD119_INTEGRATION.js").write_bytes(html[start:end])
@@ -215,7 +219,7 @@ jobs:
           print("WORLD158 mobile camera patch applied")
           (site / "index.html").write_bytes(html)
           (site / "world158-fixed.html").write_bytes(html)
-          (site / "world158-build.txt").write_text("WORLD158 mobile camera fix 3\n" + hashlib.sha256(fixed).hexdigest() + "\n")
+          (site / "world158-build.txt").write_text("WORLD158 mobile camera and compact player controls\n" + hashlib.sha256(fixed).hexdigest() + "\n")
           print("WORLD158 inline human fix verified")
           # Keep the known WORLD158 entry point intact; publish a separately testable WORLD159.
           civic = pathlib.Path("world159-civic.js").read_bytes()
@@ -228,7 +232,7 @@ jobs:
           preview = replace_once(preview, "pick('basilica','サグラダ聖堂',basilica.x,20,basilica.z,49)".encode(), "pick('basilica','地域交流・スポーツ施設',basilica.x,3,basilica.z,49)".encode())
           preview = replace_once(preview, 'WORLD158 · LIVED-IN CITY'.encode(), 'WORLD159 · COMMUNITY CAMPUS'.encode())
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 stage 1: community campus\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 stage 1: community campus + compact mobile player controls\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -236,7 +240,9 @@ jobs:
           print("WORLD159 preview created; original WORLD158 remains unchanged")
           PYCODE
       - name: Check WORLD159 module syntax
-        run: node --check world159-check.mjs
+        run: |
+          node --check world159-check.mjs
+          node --check _site/WORLD119_INTEGRATION.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
