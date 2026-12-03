@@ -183,6 +183,16 @@ jobs:
           assert hashlib.sha256(fixed).hexdigest() == "8f86eded38b83793e9fd5e97c4d4d49ab219462a09626293bf0718ce7b59391c"
           (site / "WORLD119_INTEGRATION.js").write_bytes(fixed)
           print("WORLD146 human module restored (preload, actor, resetToCar)")
+          # Inline the verified module to avoid stale cached external JavaScript.
+          html = (site / "index.html").read_bytes()
+          old = b'<script src="WORLD119_INTEGRATION.js"></script>'
+          assert html.count(old) == 1
+          assert b'</script' not in fixed.lower()
+          html = html.replace(old, b'<script>\n' + fixed + b'\n</script>', 1)
+          (site / "index.html").write_bytes(html)
+          (site / "world158-fixed.html").write_bytes(html)
+          (site / "world158-build.txt").write_text("WORLD158 human preload inline fix 2\n" + hashlib.sha256(fixed).hexdigest() + "\n")
+          print("WORLD158 inline human fix verified")
           PYCODE
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
