@@ -1,6 +1,11 @@
 name: WORLD158 Pages
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/world158-pages.yml'
+      - 'WORLD158_*.zip'
 permissions:
   contents: read
   pages: write
@@ -189,9 +194,27 @@ jobs:
           assert html.count(old) == 1
           assert b'</script' not in fixed.lower()
           html = html.replace(old, b'<script>\n' + fixed + b'\n</script>', 1)
+          # WORLD158 mobile camera fix: apply targeted changes after restoring verified source.
+          def replace_once(data, old, new):
+              assert data.count(old) == 1, old[:100]
+              return data.replace(old, new, 1)
+          html = replace_once(html, b'let viewSteering117=touchDevice40;', b'let viewSteering117=false;')
+          html = replace_once(html, b"const viewKey117='world117_view_steering';", b"const viewKey117=touchDevice40?'world158_touch_view_steering':'world117_view_steering';")
+          html = replace_once(html, b"$('sensitivity').oninput=e=>{sensitivity=+e.target.value};$('autoCam').onchange=e=>{autoCamera=e.target.checked};", b"$('sensitivity').oninput=e=>{sensitivity=+e.target.value};if(touchDevice40){autoCamera=false;$('autoCam').checked=false;}$('autoCam').onchange=e=>{autoCamera=e.target.checked};")
+          html = replace_once(html, b' if(viewSteering117){\n  aim117.yaw=wrap117', b" if(viewSteering117&&!(e.pointerType==='touch'&&(human119?.active()||window.world120Residence?.liftPhase145()==='basement'))){\n  aim117.yaw=wrap117")
+          html = replace_once(html, b'orbitPitch=clamp52(orbitPitch+dy*gain*.7,-.52,1.25);', b'orbitPitch=clamp52(orbitPitch+dy*gain*.7,firstPerson?-.83:-.52,1.25);')
+          html = replace_once(html, b'yaw:()=>carYaw,cameraYaw:()=>carYaw+orbitYaw,orbit:()=>orbitYaw,', b'yaw:()=>carYaw,cameraYaw:()=>carYaw+orbitYaw,orbit:()=>orbitYaw,touchCamera:()=>touchDevice40,cameraPitch:()=>orbitPitch,')
+          html = replace_once(html, b"function camera(dt){if(state!=='walk'||!mesh)return;let a=heading+game.orbit();view.set(pos.x-Math.sin(a)*4.3,pos.y+2.65,pos.z-Math.cos(a)*4.3);game.camera.position.lerp(view,1-Math.exp(-8*dt));game.camera.lookAt(pos.x,pos.y+1.18,pos.z);}", b"function camera(dt){if(state!=='walk'||!mesh)return;let a=heading+game.orbit();if(game.touchCamera?.()){a=game.cameraYaw();const pitch=T.MathUtils.clamp((game.cameraPitch?.()??.22)+.11,-.22,1.15),radius=4.3*Math.cos(pitch);view.set(pos.x-Math.sin(a)*radius,pos.y+1.18+4.3*Math.sin(pitch),pos.z-Math.cos(a)*radius);}else{view.set(pos.x-Math.sin(a)*4.3,pos.y+2.65,pos.z-Math.cos(a)*4.3);}game.camera.position.lerp(view,1-Math.exp(-8*dt));game.camera.lookAt(pos.x,pos.y+1.18,pos.z);}")
+          html = replace_once(html, b'   const p=rig.position,eye=new THREE.Vector3(p.x-Math.sin(carYaw)*5.5,p.y+2.65,p.z-Math.cos(carYaw)*5.5),l=root.worldToLocal(eye);', b"   const p=rig.position,a=carYaw+(touchDevice40?orbitYaw:0),pitch=touchDevice40?orbitPitch-.22:0,r=5.5*Math.cos(pitch);\n   if(touchDevice40&&firstPerson){rig.updateWorldMatrix(true,false);camera.position.copy(rig.localToWorld(new THREE.Vector3(.35,1.06,.48)));camera.lookAt(rig.localToWorld(new THREE.Vector3(.35+Math.tan(clamp52(orbitYaw,-1.15,1.15))*14,1.07-Math.tan(orbitPitch-.22)*14,16)));}else{\n   const eye=new THREE.Vector3(p.x-Math.sin(a)*r,p.y+THREE.MathUtils.clamp(2.65+5.5*Math.sin(pitch),.85,3.3),p.z-Math.cos(a)*r),l=root.worldToLocal(eye);")
+          html = replace_once(html, b'camera.lookAt(p.x,p.y+.5,p.z);\n  }else liftCamera145();', b'camera.lookAt(p.x,p.y+.5,p.z);}\n  }else liftCamera145();')
+          start = html.index(b'<script>\n' + fixed[:80]) + len(b'<script>\n')
+          end = html.index(b'\n</script>', start)
+          (site / "WORLD119_INTEGRATION.js").write_bytes(html[start:end])
+          (site / "world158-mobile.html").write_bytes(html)
+          print("WORLD158 mobile camera patch applied")
           (site / "index.html").write_bytes(html)
           (site / "world158-fixed.html").write_bytes(html)
-          (site / "world158-build.txt").write_text("WORLD158 human preload inline fix 2\n" + hashlib.sha256(fixed).hexdigest() + "\n")
+          (site / "world158-build.txt").write_text("WORLD158 mobile camera fix 3\n" + hashlib.sha256(fixed).hexdigest() + "\n")
           print("WORLD158 inline human fix verified")
           PYCODE
       - uses: actions/configure-pages@v5
