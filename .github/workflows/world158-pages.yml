@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/world158-pages.yml'
       - 'WORLD158_*.zip'
+      - 'world159-civic.js'
 permissions:
   contents: read
   pages: write
@@ -216,7 +217,26 @@ jobs:
           (site / "world158-fixed.html").write_bytes(html)
           (site / "world158-build.txt").write_text("WORLD158 mobile camera fix 3\n" + hashlib.sha256(fixed).hexdigest() + "\n")
           print("WORLD158 inline human fix verified")
+          # Keep the known WORLD158 entry point intact; publish a separately testable WORLD159.
+          civic = pathlib.Path("world159-civic.js").read_bytes()
+          assert hashlib.sha256(civic).hexdigest() == "cbba8a4222455c9257b62a64184d8dc16bce0d74924bd4b2af70e8826f1af6a7", "Campus source differs from reviewed mesh"
+          a = html.index(b' if(basilica){', html.index(b'function buildLandmarks58('))
+          b = html.index(b'\n }\n}', a)
+          assert b-a == 2923 and b'LatheGeometry' in html[a:b]
+          preview = html[:a] + b' if(basilica){\n' + civic + html[b:]
+          preview = replace_once(preview, "add('church','サグラダ聖堂'".encode(), "add('church','地域交流・スポーツ施設'".encode())
+          preview = replace_once(preview, "pick('basilica','サグラダ聖堂',basilica.x,20,basilica.z,49)".encode(), "pick('basilica','地域交流・スポーツ施設',basilica.x,3,basilica.z,49)".encode())
+          preview = replace_once(preview, 'WORLD158 · LIVED-IN CITY'.encode(), 'WORLD159 · COMMUNITY CAMPUS'.encode())
+          (site / "world159-preview.html").write_bytes(preview)
+          (site / "world159-build.txt").write_text("WORLD159 stage 1: community campus\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          import re
+          main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
+          assert main
+          pathlib.Path("world159-check.mjs").write_bytes(main.group(1))
+          print("WORLD159 preview created; original WORLD158 remains unchanged")
           PYCODE
+      - name: Check WORLD159 module syntax
+        run: node --check world159-check.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
