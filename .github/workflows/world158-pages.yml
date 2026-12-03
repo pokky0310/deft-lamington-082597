@@ -1,0 +1,44 @@
+name: WORLD158 Pages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and verify WORLD158
+        run: |
+          python - <<'PYCODE'
+          import zipfile, hashlib, json, pathlib
+          parts = [pathlib.Path(f"WORLD158_{i:02d}.zip") for i in range(1, 24)]
+          with open("world158-site.zip", "wb") as f:
+              for part in parts:
+                  with zipfile.ZipFile(part) as z:
+                      f.write(z.read("payload.bin"))
+          with open("world158-site.zip", "rb") as f:
+              assert hashlib.file_digest(f,"sha256").hexdigest() == "1b69a137419417776b68b8b0a62b6236698bf409b5e0de56138ad798efd5e5df", "Archive checksum mismatch"
+          with zipfile.ZipFile("world158-site.zip") as z:
+              assert z.testzip() is None
+              z.extractall("_site")
+          site = pathlib.Path("_site")
+          for name, expected in json.loads((site / "WORLD158_SHA256.json").read_text()).items():
+              with (site / name).open("rb") as f:
+                  assert hashlib.file_digest(f,"sha256").hexdigest() == expected, name
+          print("WORLD158 verified")
+          PYCODE
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
