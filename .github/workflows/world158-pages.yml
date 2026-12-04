@@ -1,14 +1,6 @@
 name: WORLD158 Pages
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/world158-pages.yml'
-      - 'WORLD158_*.zip'
-      - 'world159-civic.js'
-      - 'world159-mobile-ui.py'
-      - 'world159-collision.py'
 permissions:
   contents: read
   pages: write
