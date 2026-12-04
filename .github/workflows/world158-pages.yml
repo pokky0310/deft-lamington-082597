@@ -326,14 +326,20 @@ jobs:
           print("WORLD159 Stage47: hand interaction and adaptive stability")
           preview = runpy.run_path("world159-stage48.py")["stage48"](preview)
           print("WORLD159 Stage48: continuous residence exterior and progressive render budget")
+          preview = runpy.run_path("world159-stage49.py")["stage49"](preview)
+          print("WORLD159 Stage49: mobile mesh LOD and window horizon")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage48: continuous residence transition + Stage47\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage49: mobile vegetation LOD and window view + Stage48\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
           pathlib.Path("world159-check.mjs").write_bytes(main.group(1))
           print("WORLD159 preview created; original WORLD158 remains unchanged")
           PYCODE
+      - name: Build mobile vegetation LOD from original meshes
+        run: |
+          python3 -c "import numpy" || python3 -m pip install numpy
+          python3 world159-lod49.py _site/assets
       - name: Check WORLD159 module syntax
         run: |
           node --check world159-check.mjs
@@ -363,6 +369,6 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: residence-qa48
+          name: residence-qa49
           path: residence-qa48
           if-no-files-found: warn
