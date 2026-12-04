@@ -6,6 +6,7 @@ on:
     paths:
       - 'world159-release-request.txt'
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -294,8 +295,20 @@ jobs:
           preview = "".join(lines).encode("utf-8")
           assert hashlib.sha256(preview).hexdigest() == "f713f178f5e120cc6bab0b3232bbbf6df5af85a5f388bbfc02bce3c139545928", ("Stage37 final hash", hashlib.sha256(preview).hexdigest())
           print("WORLD159 Stage37 verified: garage, smart residence, holograms, secret archive and mechanical passage")
+          lines = preview.decode("utf-8").splitlines(keepends=True)
+          blocks = json.loads(pathlib.Path("world159-stage38-patch.json").read_text())
+          assert len(blocks) == 13
+          for block in reversed(blocks):
+              pos, count = block["pos"], block["count"]
+              replacement = block["replacement"]
+              assert hashlib.sha256("".join(lines[pos:pos+count]).encode()).hexdigest().startswith(block["oldsha"]), ("Stage38 source", pos)
+              assert hashlib.sha256(replacement.encode()).hexdigest().startswith(block["newsha"]), ("Stage38 patch", pos)
+              lines[pos:pos+count] = replacement.splitlines(keepends=True)
+          preview = "".join(lines).encode("utf-8")
+          assert hashlib.sha256(preview).hexdigest() == "fea6383a838e70d4625be366198a97bf48359c3308645beb19cef61994ef64b7"
+          print("WORLD159 Stage38 verified: initial resolution and persistent settings")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage37: SECRET PASSAGE + all Stage19–36 changes\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage38: rendering quality and persistent settings + Stage37\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -310,5 +323,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      - name: Check Pages artifact visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 12); do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length' || echo 0)
+            if [ "$count" = "1" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "Pages artifact visibility not confirmed; attempting deployment"
       - uses: actions/deploy-pages@v4
         id: deployment
