@@ -330,8 +330,10 @@ jobs:
           print("WORLD159 Stage49: mobile mesh LOD and window horizon")
           preview = runpy.run_path("world159-stage50.py")["stage50"](preview)
           print("WORLD159 Stage50: window priority and mobile interior mesh LOD")
+          preview = runpy.run_path("world159-stage51.py")["stage51"](preview)
+          print("WORLD159 Stage51: smaller foliage tiles, mobile memory budget and protected window view")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage50: window scenery and interior mesh LOD + Stage49\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage51: foliage and memory optimization + Stage50\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -343,6 +345,7 @@ jobs:
           python3 -c "import numpy" || python3 -m pip install numpy
           python3 world159-lod49.py _site/assets
           python3 world159-lod50.py _site/assets
+          python3 world159-lod51.py _site/assets
       - name: Check WORLD159 module syntax
         run: |
           node --check world159-check.mjs
@@ -372,6 +375,6 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: residence-qa50
+          name: residence-qa51
           path: residence-qa48
           if-no-files-found: warn
