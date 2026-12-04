@@ -320,8 +320,10 @@ jobs:
           preview = runpy.run_path("world159-stage45.py")["stage45"](preview)
           (site / "world159-landscape.html").write_bytes(pathlib.Path("world159-landscape.html").read_bytes())
           print("WORLD159 Stage45: movable panels and settings access")
+          preview = runpy.run_path("world159-stage46.py")["stage46"](preview)
+          print("WORLD159 Stage46: direct selection for nearby home actions")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage45: movable customization panels and settings + Stage43\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage46: nearby action selection + Stage45\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
