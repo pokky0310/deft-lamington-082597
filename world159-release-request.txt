@@ -1,3 +1,3 @@
-WORLD159 Stage41
-Reference video: shoulder camera, responsive movement, sprint and animation transitions
-Base: Stage40 67c707f6899eae2bdf47e6bc07adf31806f0aba8
+WORLD159 Stage42
+Crouch and prone locomotion, jump arc, posture-aware camera, mobile action buttons
+Base: Stage41 a1559156a460462fcd3f0a17ae8e4e8ae0a758f6
