@@ -1,3 +1,3 @@
-WORLD159 Stage47
-Hand interaction icon with nearby actions, adaptive framebuffer, 10 Hz proximity scanning, reduced HUD writes and context loss recovery prompt
-Base: Stage46 fa4ecf602420eccb7afe4573769002e3818d4ae6
+WORLD159 Stage48
+Continuous house-to-outdoor scene, near-first range with fog, adaptive buffer cap, QA scene screenshots and metrics
+Base: Stage47 a9f640fc63ef53c29e39c9c920ece8d5c924b34d
