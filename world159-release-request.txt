@@ -1,3 +1,3 @@
-WORLD159 Stage48
-Continuous house-to-outdoor scene, near-first range with fog, adaptive buffer cap, QA scene screenshots and metrics
-Base: Stage47 a9f640fc63ef53c29e39c9c920ece8d5c924b34d
+WORLD159 Stage49
+Mobile vegetation mesh LOD, separate horizon visibility, render pacing, window and terrace QA
+Base: Stage48 45592d72fc65ed2412708ad064447ee9e9385de9
