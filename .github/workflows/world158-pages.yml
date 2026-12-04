@@ -324,8 +324,10 @@ jobs:
           print("WORLD159 Stage46: direct selection for nearby home actions")
           preview = runpy.run_path("world159-stage47.py")["stage47"](preview)
           print("WORLD159 Stage47: hand interaction and adaptive stability")
+          preview = runpy.run_path("world159-stage48.py")["stage48"](preview)
+          print("WORLD159 Stage48: continuous residence exterior and progressive render budget")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage47: hand interaction and adaptive stability + Stage46\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage48: continuous residence transition + Stage47\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -352,3 +354,15 @@ jobs:
           echo "Pages artifact visibility not confirmed; attempting deployment"
       - uses: actions/deploy-pages@v4
         id: deployment
+      - name: Actual WebGL residence verification (software Chromium)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node world159-qa48.mjs
+      - name: Upload residence verification screenshots and metrics
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: residence-qa48
+          path: residence-qa48
+          if-no-files-found: warn
