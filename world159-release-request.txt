@@ -1,4 +1,2 @@
-WORLD159 Stage14 automatic parking gallery
-Release explicitly requested in chat on 2026-12-04: display cars facing receiving lift.
-
-Retry verified Stage14 after checksum transcription correction.
+WORLD159 Stage18
+Requested 2026-12-04: restore boot history, compact B1 gallery, pedestrian start and terminal; retain full world.
