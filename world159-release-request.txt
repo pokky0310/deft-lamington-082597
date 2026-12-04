@@ -1,3 +1,3 @@
-WORLD159 Stage42
-Crouch and prone locomotion, jump arc, posture-aware camera, mobile action buttons
-Base: Stage41 a1559156a460462fcd3f0a17ae8e4e8ae0a758f6
+WORLD159 Stage43
+HUD layout editor: drag positions, size, opacity, reset; walking/driving and portrait/landscape profiles
+Base: Stage42 2fbf680c995d520430bea93952bb878fc29f2332
