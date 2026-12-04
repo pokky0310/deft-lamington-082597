@@ -244,8 +244,25 @@ jobs:
           preview = replace_once(preview, "add('church','サグラダ聖堂'".encode(), "add('church','地域交流・スポーツ施設'".encode())
           preview = replace_once(preview, "pick('basilica','サグラダ聖堂',basilica.x,20,basilica.z,49)".encode(), "pick('basilica','地域交流・スポーツ施設',basilica.x,3,basilica.z,49)".encode())
           preview = replace_once(preview, 'WORLD158 · LIVED-IN CITY'.encode(), 'WORLD159 · COMMUNITY CAMPUS'.encode())
+          # Apply the exact locally reviewed Stage13 garage deltas; refuse any source mismatch.
+          lines = preview.decode("utf-8").splitlines(keepends=True)
+          blocks = json.loads(pathlib.Path("world159-stage14-patch.json").read_text())
+          for block in reversed(blocks):
+              pos, count = block["line"]-1, block["count"]
+              replacement = block["replacement"]
+              assert hashlib.sha256(replacement.encode()).hexdigest() == block["newsha"], ("Stage13 payload checksum", pos+1)
+              def matches(i):
+                  return hashlib.sha256("".join(lines[i:i+count]).encode()).hexdigest() == block["oldsha"]
+              if not matches(pos):
+                  hits = [i for i in range(max(0,pos-250),min(len(lines)-count+1,pos+251)) if matches(i)]
+                  assert len(hits)==1, ("Stage5 anchor missing or ambiguous",pos+1,hits)
+                  pos=hits[0]
+              lines[pos:pos+count] = replacement.splitlines(keepends=True)
+          preview = "".join(lines).encode("utf-8")
+          preview = replace_once(preview, b'yaw:-side*Math.PI/3,number:', b'yaw:-side*2*Math.PI/3,number:')
+          print("WORLD159 Stage14: B1 open gallery, underfloor transfer, passenger lift preview, cars facing receiving lift")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159: community campus + controls + collision + performance stage 5\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage14: open B1 gallery + automatic parking + lift-facing display\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
