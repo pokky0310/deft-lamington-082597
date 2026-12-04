@@ -213,6 +213,8 @@ jobs:
           html = runpy.run_path("world159-performance2.py")["performance2"](html)
           html = runpy.run_path("world159-performance3.py")["performance3"](html)
           html = runpy.run_path("world159-performance4.py")["performance4"](html)
+          html = runpy.run_path("world159-performance5.py")["performance5"](html)
+          print("WORLD159 stage 5: inactive forest GPU buffer reclamation applied")
           print("WORLD159 stage 4: character pose reuse and shared vertex normals applied")
           print("WORLD159 stage 3: campus instancing, collision allocation and vehicle pose optimization applied")
           print("WORLD159 stage 2: lossless forest index storage, culling cache and collision grid applied")
@@ -239,7 +241,7 @@ jobs:
           preview = replace_once(preview, "pick('basilica','サグラダ聖堂',basilica.x,20,basilica.z,49)".encode(), "pick('basilica','地域交流・スポーツ施設',basilica.x,3,basilica.z,49)".encode())
           preview = replace_once(preview, 'WORLD158 · LIVED-IN CITY'.encode(), 'WORLD159 · COMMUNITY CAMPUS'.encode())
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159: community campus + controls + collision + performance stage 4\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159: community campus + controls + collision + performance stage 5\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
