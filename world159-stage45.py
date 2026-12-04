@@ -29,7 +29,8 @@ def stage45(html):
  #garageUi56 #garageControls56.hudCustom43,html #ui #settings.hudCustom43,html.autoParking159 #ui #settings.hudCustom43:not(.hidden),html #autoPark159.hudCustom43,html #autoPark159.apLayoutEdit159.hudCustom43,html #apLiftPanel159.hudCustom43,html #smart33.hudCustom43{position:fixed!important;left:var(--hudX43)!important;top:var(--hudY43)!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) scale(var(--hudScale43,1))!important;transform-origin:center!important;max-width:calc((100vw - 28px)/var(--hudScale43,1))!important;max-height:calc((100dvh - 28px)/var(--hudScale43,1))!important;box-sizing:border-box;overflow:auto;opacity:var(--hudOpacity43,1)!important}
  #garageUi56 #garageControls56.hudCustom43{height:auto!important;min-height:0!important}
  #garageUi56:has(#garageControls56.hudCustom43) #garageSurface56{inset:0!important}
- #autoPark159.apLayoutEdit159 > .panelHandle45{display:block!important}
+ #autoPark159.apLayoutEdit159 > .panelHandle45:not(#apFavPanel159){display:block!important}
+ #garageUi56 #garageControls56.hudCustom43 #garageExit56{position:sticky!important;bottom:0!important;right:auto!important;width:100%!important}
  #layout43 .save43{""")
     # Avoid hidden-node size guesses on panels and re-clamp when the panel opens/resizes.
     once("const d=valid(p[k],k);e.classList.add('hudCustom43');",
