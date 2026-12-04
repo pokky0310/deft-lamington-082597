@@ -1,3 +1,3 @@
-WORLD159 Stage40
-Restore exterior world rendering when walking outside and reset viewport on vehicle exit
-Base: Stage39 2c7a440368cf11a18ba81426a924dcb023441f18
+WORLD159 Stage41
+Reference video: shoulder camera, responsive movement, sprint and animation transitions
+Base: Stage40 67c707f6899eae2bdf47e6bc07adf31806f0aba8
