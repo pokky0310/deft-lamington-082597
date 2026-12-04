@@ -279,8 +279,23 @@ jobs:
           preview = "".join(lines).encode("utf-8")
           assert hashlib.sha256(preview).hexdigest() == "14cf2552d1618f02f9f41fec2eb20c881ec77c84d83aa4458afdd137441db5ee", ("Stage18 build hash",hashlib.sha256(preview).hexdigest())
           print("WORLD159 Stage18 verified: restored boot history, pedestrian startup, compact B1, terminal and performance changes")
+          # Stage37: exact locally reviewed delta from the verified Stage18 build.
+          blocks = []
+          for part in range(1, 5):
+              blocks.extend(json.loads(pathlib.Path(f"world159-stage37-patch-{part}.json").read_text()))
+          assert len(blocks) == 62
+          lines = preview.decode("utf-8").splitlines(keepends=True)
+          for block in reversed(blocks):
+              pos, count = block["pos"], block["count"]
+              replacement = block["replacement"]
+              assert hashlib.sha256("".join(lines[pos:pos+count]).encode()).hexdigest().startswith(block["oldsha"]), ("Stage37 source mismatch", pos)
+              assert hashlib.sha256(replacement.encode()).hexdigest().startswith(block["newsha"]), ("Stage37 patch mismatch", pos)
+              lines[pos:pos+count] = replacement.splitlines(keepends=True)
+          preview = "".join(lines).encode("utf-8")
+          assert hashlib.sha256(preview).hexdigest() == "f713f178f5e120cc6bab0b3232bbbf6df5af85a5f388bbfc02bce3c139545928", ("Stage37 final hash", hashlib.sha256(preview).hexdigest())
+          print("WORLD159 Stage37 verified: garage, smart residence, holograms, secret archive and mechanical passage")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage18: restored boot history + compact B1 + control terminal + pedestrian startup\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage37: SECRET PASSAGE + all Stage19–36 changes\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
