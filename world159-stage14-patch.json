@@ -136,7 +136,7 @@
     "line": 80041,
     "count": 5,
     "oldsha": "2229ec1e03308cf6961abc5e0648b7fdda0a6ba1f74fe68bb9ddffa6b41f7247",
-    "newsha": "a102891a996ffff46993a9ce3d18033bb8643ba0f7f887a7d2acbbbbe2ef7347",
+    "newsha": "a102891a996ffff46993a9ce3d18033bb8643ba0f7f887a7d2acbbbbe2ef7344",
     "replacement": "  const steer=THREE.MathUtils.clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joySteer,-1,1);\n  moveSpeed=THREE.MathUtils.damp(moveSpeed,pedal*3.3,8,dt);if(keys.Space)moveSpeed*=Math.exp(-14*dt);\n  carYaw-=steer*2.15*dt*Math.min(1,Math.abs(moveSpeed)/.40)*(moveSpeed<0?-1:1);\n  const p=rig.position.clone().add(new THREE.Vector3(Math.sin(carYaw),0,Math.cos(carYaw)).multiplyScalar(moveSpeed*dt));\n  const l=root.worldToLocal(p.clone());\n"
   },
   {
