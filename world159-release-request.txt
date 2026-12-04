@@ -1,3 +1,3 @@
-WORLD159 Stage37
-SECRET PASSAGE
-f713f178f5e120cc6bab0b3232bbbf6df5af85a5f388bbfc02bce3c139545928
+WORLD159 Stage38
+Rendering quality and persistent settings + Stage37
+fea6383a838e70d4625be366198a97bf48359c3308645beb19cef61994ef64b7
