@@ -1,3 +1,3 @@
-WORLD159 Stage45
-Movable customization, parking, settings and other dedicated panels; movable settings access; preserve Stage43 HUD profiles
-Base: Stage43 2e69ae25ecfb6834108fc8900203216b2f4a6a3f
+WORLD159 Stage46
+Direct nearby home action menu with reliable tap selection and interaction guards
+Base: Stage45 b92c6e902ef515a05960d6245d7c9897e0c1116f
