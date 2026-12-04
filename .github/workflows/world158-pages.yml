@@ -309,8 +309,10 @@ jobs:
           print("WORLD159 Stage38 verified: initial resolution and persistent settings")
           preview = runpy.run_path("world159-stage39.py")["stage39"](preview)
           print("WORLD159 Stage39: reversed vertical view input and geometry-based garage contact")
+          preview = runpy.run_path("world159-stage40.py")["stage40"](preview)
+          print("WORLD159 Stage40: outdoor rendering and exit camera restoration")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage39: inverted vertical camera and garage vehicle grounding\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage40: exterior rendering recovery + Stage39\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
