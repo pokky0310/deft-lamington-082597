@@ -261,8 +261,26 @@ jobs:
           preview = "".join(lines).encode("utf-8")
           preview = replace_once(preview, b'yaw:-side*Math.PI/3,number:', b'yaw:-side*2*Math.PI/3,number:')
           print("WORLD159 Stage14: B1 open gallery, underfloor transfer, passenger lift preview, cars facing receiving lift")
+          # Stage17: reviewed exact patch against Stage14, then Stage18.
+          assert hashlib.sha256(preview).hexdigest() == "d5d430a6d5860275082fde2c37a1f6047151a6954f88025e7c187bba890c6567", ("Stage14 build hash", hashlib.sha256(preview).hexdigest())
+          lines = preview.decode("utf-8").splitlines(keepends=True)
+          for block in reversed(json.loads(pathlib.Path("world159-stage17-patch.json").read_text())):
+              pos, count = block["line"]-1, block["count"]
+              assert hashlib.sha256("".join(lines[pos:pos+count]).encode()).hexdigest().startswith(block["oldsha"]), ("Stage17 anchor",pos+1)
+              lines[pos:pos+count] = block["replacement"].splitlines(keepends=True)
+          preview = "".join(lines).encode("utf-8")
+          assert hashlib.sha256(preview).hexdigest() == "d20ed5e1e47942a5128880998d269e37dd40df93d34cfe4a7f4caf33382c46b2", ("Stage17 build hash",hashlib.sha256(preview).hexdigest())
+          lines = preview.decode("utf-8").splitlines(keepends=True)
+          blocks = json.loads(zlib.decompress(base64.b64decode(pathlib.Path("world159-stage18-patch.b64").read_text())))
+          for block in reversed(blocks):
+              pos, count = block["line"]-1, block["count"]
+              assert hashlib.sha256("".join(lines[pos:pos+count]).encode()).hexdigest() == block["oldsha"], ("Stage18 anchor",pos+1)
+              lines[pos:pos+count] = block["replacement"].splitlines(keepends=True)
+          preview = "".join(lines).encode("utf-8")
+          assert hashlib.sha256(preview).hexdigest() == "14cf2552d1618f02f9f41fec2eb20c881ec77c84d83aa4458afdd137441db5ee", ("Stage18 build hash",hashlib.sha256(preview).hexdigest())
+          print("WORLD159 Stage18 verified: restored boot history, pedestrian startup, compact B1, terminal and performance changes")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage14: open B1 gallery + automatic parking + lift-facing display\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage18: restored boot history + compact B1 + control terminal + pedestrian startup\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
