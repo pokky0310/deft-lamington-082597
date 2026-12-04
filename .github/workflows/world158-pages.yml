@@ -209,6 +209,8 @@ jobs:
           print("WORLD159 mesh-derived residence and pedestrian collision applied")
           html = runpy.run_path("world159-residence-polish.py")["residence_polish"](html)
           html = runpy.run_path("world159-controls-polish.py")["controls_polish"](html)
+          html = runpy.run_path("world159-performance.py")["performance_patch"](html)
+          print("WORLD159 lossless forest optimization and asset loading queue applied")
           print("WORLD159 underground ring, pedestrian camera and repair lab controls applied")
           print("WORLD159 vehicle selector, lift exit warmup, ring surround and GPU diagnostics applied")
           start = html.index(b'<script>\n' + fixed[:80]) + len(b'<script>\n')
@@ -231,7 +233,7 @@ jobs:
           preview = replace_once(preview, "pick('basilica','サグラダ聖堂',basilica.x,20,basilica.z,49)".encode(), "pick('basilica','地域交流・スポーツ施設',basilica.x,3,basilica.z,49)".encode())
           preview = replace_once(preview, 'WORLD158 · LIVED-IN CITY'.encode(), 'WORLD159 · COMMUNITY CAMPUS'.encode())
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 stage 1: community campus + mobile controls + residence stair collision\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 stage 1: community campus + controls + collision + forest optimization\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
