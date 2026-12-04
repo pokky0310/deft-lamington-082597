@@ -1,3 +1,3 @@
-WORLD159 Stage39
-Reverse vertical camera input and ground garage vehicles using visible mesh geometry
-Base: Stage38 fea6383a838e70d4625be366198a97bf48359c3308645beb19cef61994ef64b7
+WORLD159 Stage40
+Restore exterior world rendering when walking outside and reset viewport on vehicle exit
+Base: Stage39 2c7a440368cf11a18ba81426a924dcb023441f18
