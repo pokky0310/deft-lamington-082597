@@ -1,3 +1,3 @@
-WORLD159 Stage50
-Window-view priority: extended seaward sightline and adaptive resolution; selective mobile interior LOD for flat decorative surfaces; original structural geometry and assets retained
-Base: Stage49 d114ca0e79ba8db57a73b362ce71724641065479
+WORLD159 Stage51
+Mobile foliage reduction, smaller tiles and compact indexed geometry, serialized asset decoding, lower ordinary rendering cost; scenic range/quality retained
+Base: Stage50 2e8a1b6c7156dc7ea44f058fb7ddcb02c1e4db27
