@@ -207,6 +207,8 @@ jobs:
           print("Mobile player controls relocated")
           html = runpy.run_path("world159-collision.py")["collision_patch"](html)
           print("WORLD159 mesh-derived residence and pedestrian collision applied")
+          html = runpy.run_path("world159-residence-polish.py")["residence_polish"](html)
+          print("WORLD159 vehicle selector, lift exit warmup, ring surround and GPU diagnostics applied")
           start = html.index(b'<script>\n' + fixed[:80]) + len(b'<script>\n')
           end = html.index(b'\n</script>', start)
           (site / "WORLD119_INTEGRATION.js").write_bytes(html[start:end])
