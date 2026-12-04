@@ -1,6 +1,10 @@
 name: WORLD158 Pages
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'world159-release-request.txt'
 permissions:
   contents: read
   pages: write
