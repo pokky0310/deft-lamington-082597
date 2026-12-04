@@ -313,8 +313,10 @@ jobs:
           print("WORLD159 Stage40: outdoor rendering and exit camera restoration")
           preview = runpy.run_path("world159-stage41.py")["stage41"](preview)
           print("WORLD159 Stage41: shoulder camera and responsive walking")
+          preview = runpy.run_path("world159-stage42.py")["stage42"](preview)
+          print("WORLD159 Stage42: pedestrian posture controls and jump arc")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage41: third-person camera and pedestrian controls + Stage40\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage42: crouch, prone, jump and camera posture + Stage41\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
