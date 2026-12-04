@@ -72,7 +72,7 @@ def stage48(html):
    for(const [name,c,outside] of [['doorway',door.center,false],['terrace',surface.b.getCenter(new THREE.Vector3()),true]]){
     camera.position.copy(coords(c.x,c.y-2,c.z+1.7));camera.lookAt(coords(c.x,c.y+3,c.z+1.1));
     for(let i=0;i<3;i++){renderResidence48(null,performance.now(),outside,true);}
-    rows.push({name,range:nearResidence48.range,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,buffer:[renderer.domElement.width,renderer.domElement.height],contextLost:renderer.getContext().isContextLost()});
+    rows.push({name,range:nearResidence48.range,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,buffer:[renderer.domElement.width,renderer.domElement.height],contextLost:renderer.getContext().isContextLost(),image:renderer.domElement.toDataURL('image/png')});
    }
    return {rows,perf:window.world159ResidencePerf48()};
   }finally{camera.position.copy(saved.position);camera.quaternion.copy(saved.quaternion);root.visible=saved.visible;leaveResidence48();}
