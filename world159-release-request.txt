@@ -1,2 +1,2 @@
-WORLD159 performance stage 5
-Release explicitly requested in chat on 2026-12-04.
+WORLD159 Stage14 automatic parking gallery
+Release explicitly requested in chat on 2026-12-04: display cars facing receiving lift.
