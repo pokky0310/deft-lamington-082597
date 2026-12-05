@@ -183,8 +183,8 @@ def stage71(html):
     # Shorter, slower indoor walk without changing outdoor speed.
     once("distance=game.walkDistance?.()??3.15;",
          "distance=window.world120Residence?.exploring71?.()?Math.min(2.25,game.walkDistance?.()??3.15):(game.walkDistance?.()??3.15);")
-    once("targetSpeed=moving?(run?5.0:2.97)*",
-         "targetSpeed=moving?(window.world120Residence?.exploring71?.()?(run?3.5:2.35):(run?5.0:2.97))*")
+    once("targetSpeed=moving?(run&&stance42==='stand'?5.0:2.97)*",
+         "targetSpeed=moving?(window.world120Residence?.exploring71?.()?(run&&stance42==='stand'?3.5:2.35):(run&&stance42==='stand'?5.0:2.97))*")
     once("collision159Stats:()=>collision159?.stats,",
          "collision159Stats:()=>collision159?.stats,exploring71:()=>ap159.atHouse&&!ap159.inPassenger&&!secret36?.inside,")
     # Real game camera captures of the upstairs rooms and glass door.
