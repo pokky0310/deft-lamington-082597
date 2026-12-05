@@ -15,3 +15,5 @@ Stage85 opposite-side 20-degree initial camera and matching QA.
 Stage85 central vehicle aim and immediate heading alignment.
 
 Preserve diagonal camera offset during steering.
+
+Stage85 independent chase camera aim direction experiment.
