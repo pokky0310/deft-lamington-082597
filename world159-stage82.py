@@ -48,13 +48,19 @@ def stage82(html):
          "jumpPeak42:()=>window.world120Residence?.liftPhase145()==='outside'?1.05:window.world120Residence?.exploring71?.()?.70:.55,")
     once("airDuration42=.90;","airDuration42=1.08;")
     once("b.addEventListener('pointerdown',e=>{e.stopPropagation();});b.addEventListener('click',e=>{e.stopPropagation();action42(action);});",
-         """b.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.pointerType==='touch'){e.preventDefault();action42(action);}});b.addEventListener('click',e=>{e.stopPropagation();if(e.pointerType!=='touch')action42(action);});""")
+         """b.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.pointerType==='touch'){e.preventDefault();b._touch82=performance.now();action42(action);}});b.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-(b._touch82??-Infinity)>650)action42(action);});""")
     # Cabin camera stays on the avatar in the same perspective through the
     # ride. Preserve user-selected first person instead of forcing it.
     once("function cabinEye71(cam,actor,origin=null){",
          "function cabinEye71(cam,actor,origin=null,dt=.0167){if(passengerCamera82(cam,actor,origin,dt))return;")
     once("cabinEye71(camera,actor);","cabinEye71(camera,actor,null,dt);")
     once("cabinEye71(pc,actor,origin);","cabinEye71(pc,actor,origin,dt);")
+    # Carry the avatar with the moving floor without resetting stance, animation,
+    # movement state or camera on every frame of the lift.
+    once("relocateWalk(point){if(state!=='walk'||!mesh)return false;",
+         "carryLift82(point){if(state!=='walk'||!mesh)return false;pos.copy(point);mesh.position.set(pos.x,pos.y+1.01,pos.z);return true;},relocateWalk(point){if(state!=='walk'||!mesh)return false;")
+    once("if(a)human119.relocateWalk(new THREE.Vector3(a.x,parkingOrigin159().y+ap159.passengerY,a.z));",
+         "if(a)human119.carryLift82(new THREE.Vector3(a.x,parkingOrigin159().y+ap159.passengerY,a.z));")
     # Preserve the ride pose through scene transition; don't hide the user
     # avatar due to the regular close-wall rule during a ride.
     once("if(ap159.atHouse||ap159.inPassenger&&ap159.passengerY>4.6){",
@@ -75,7 +81,37 @@ def stage82(html):
   sample('terrace',[10.42,.35,0],[10.42,-.85,.115],24);
   let p=null,maxChange=0,safe=true,trace=[];
   for(let i=0;i<150;i++){const allowed=i<25?3.15:i<75?(i%4===0?1.9:2.1):3.15,old=p?.distance;p=cameraDistance82(p,allowed,3.15,1/60);if(p.distance>allowed+.00001)safe=false;if(i>=26&&i<75)maxChange=Math.max(maxChange,Math.abs(p.distance-old));trace.push(p.distance);}
-  return {probes,trim:passage82.trim.length,ramps:passage82.ramps.length,safe,maxChange,trace};
+  const actor=human119.actor(),shots=[],walks=[],saved={atHouse:ap159.atHouse,inPassenger:ap159.inPassenger,view:ap159.view,walkFloor:ap159.walkFloor,near:homeAction29.near,hidden:homeMore31.hidden,position:actor?.position.clone(),yaw:actor?.rotation.y,orbitYaw,orbitPitch};
+  const entry=homeAction29.items.find(i=>i.name==='entry_door'),glass=homeAction29.items.find(i=>i.id==='glass'),glassDevice=luxury33?.devices.get('glass');
+  if(actor&&human119.state==='walk'&&entry&&glass&&glassDevice){
+   const oldEntry=entry.on,oldGlass=glassDevice.target;
+   function clickItem(item){homeAction29.near=item;homeMore31.hidden=false;return homeActionUse29();}
+   function start(a,b){const x=coords(...a),v=coords(...b).sub(x);const yaw=Math.atan2(v.x,v.z);human119.spawnWalk(x,yaw);orbitYaw=yaw-carYaw;orbitPitch=.15;human119.camera(1);}
+   function walk(name,a,b,count){start(a,b);const state=human119.motionProbe72('walk',count),p=root.worldToLocal(actor.position.clone());p.z-=1.01;human119.camera(1);renderResidence48(actor,performance.now(),true,true);walks.push({name,position:p.toArray(),speed:state.speed});shots.push({name:'passage82_'+name,calls:renderer.info.render.calls,contextLost:renderer.getContext().isContextLost(),image:renderer.domElement.toDataURL('image/png')});}
+   try{
+    ap159.atHouse=true;ap159.inPassenger=false;ap159.view='walk';
+    start([34.35,17.4,.134],[36.4,17.4,.14]);
+    if(!entry.on)clickItem(entry);
+    root.updateWorldMatrix(true,true);
+    sample('entry_open',[34.45,17.4,.134],[36.35,17.4,.14],38);
+    walk('entry_out',[34.35,17.4,.134],[36.4,17.4,.14],95);
+    walk('entry_in',[36.35,17.4,.14],[34.35,17.4,.134],95);
+    start([10.42,.9,0],[10.42,-.85,.115]);
+    if(glassDevice.target<.99)clickItem(glass);
+    for(let i=0;i<20;i++)luxury33.tick(.1,luxuryActor33());
+    root.updateWorldMatrix(true,true);
+    sample('terrace_open',[10.42,.35,0],[10.42,-.85,.115],24);
+    walk('terrace_out',[10.42,.9,0],[10.42,-.85,.115],85);
+    walk('terrace_in',[10.42,-.85,.115],[10.42,.9,0],85);
+   }finally{
+    if(entry.on!==oldEntry){start([32.5,17.4,.134],[34.4,17.4,.134]);clickItem(entry);}
+    luxury33.set('glass',oldGlass,null);for(let i=0;i<20;i++)luxury33.tick(.1,null);
+    Object.assign(ap159,{atHouse:saved.atHouse,inPassenger:saved.inPassenger,view:saved.view,walkFloor:saved.walkFloor});
+    homeAction29.near=saved.near;homeMore31.hidden=saved.hidden;
+    human119.spawnWalk(saved.position.clone().add(new THREE.Vector3(0,-1.01,0)),saved.yaw);orbitYaw=saved.orbitYaw;orbitPitch=saved.orbitPitch;human119.camera(1);leaveResidence48();
+   }
+  }
+  return {probes,walks,shots,trim:passage82.trim.length,ramps:passage82.ramps.length,safe,maxChange,trace};
  };
  if(new URLSearchParams(location.search).has('verify80'))window.world159Camera80=""")
     return html
