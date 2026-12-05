@@ -388,8 +388,10 @@ jobs:
           print("WORLD159 Stage81: residential material and resolution refinement")
           preview = runpy.run_path("world159-stage82.py")["stage82"](preview)
           print("WORLD159 Stage82: stable camera, real passage floors, running jump and continuous passenger view")
+          preview = runpy.run_path("world159-stage83.py")["stage83"](preview)
+          print("WORLD159 Stage83: continuous terrain, seated action and immediate vehicle heading")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage82: camera, passages, running jump, passenger lift\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage83: unified world support, seated orbit and actions, avatar fade, direct steering\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -409,7 +411,7 @@ jobs:
           node --check _site/WORLD119_INTEGRATION.js
       - name: Actual WebGL residence verification (software Chromium)
         timeout-minutes: 25
-        run: node world159-qa82.mjs
+        run: node world159-qa83.mjs
       - name: Assemble actual motion capture board
         run: |
           python3 -c 'import PIL' || python3 -m pip install pillow
@@ -428,12 +430,19 @@ jobs:
             python3 -c 'import PIL' || python3 -m pip install pillow
             python3 world159-board82.py
           fi
+      - name: Assemble actual Stage83 controls capture board
+        if: always()
+        run: |
+          if [ -f residence-qa48/play83-report.json ]; then
+            python3 -c 'import PIL' || python3 -m pip install pillow
+            python3 world159-board83.py
+          fi
       - name: Upload residence verification screenshots and metrics
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: motion-qa82
+          name: motion-qa83
           path: residence-qa48
           if-no-files-found: warn
       - uses: actions/configure-pages@v5
