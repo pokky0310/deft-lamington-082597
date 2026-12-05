@@ -1,3 +1,3 @@
-WORLD159 Stage67
-Use a local 1024px CC0 photographic ground atlas from Poly Haven Forest Ground 01 and Withered Grass, generated during build and loaded before residence prewarm. Eight curved grass leaves per tuft, unchanged mobile tuft cap, stronger natural ground variation. Preserve geometry, collision and windows. Publish only after successful WebGL and photo asset verification.
+WORLD159 Stage68
+Reverse current vertical camera drag in ordinary world, residence and garage walking. Horizontal direction, sensitivity and zoom unchanged. Build from verified Stage66; Stage67 photo atlas patch remains in repository pending asset API correction. Require existing full WebGL nature and residence QA before publication.
 Base: Stage66 0df2255d492d82c8c02f2ef0a5c72d02ee3e7445
