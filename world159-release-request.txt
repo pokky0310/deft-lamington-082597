@@ -1,3 +1,3 @@
-WORLD159 Stage64
-Parametric leaf veins and edge/transmission shading without new triangles; orthogonal curved leaf axes; skip redundant stationary forest LOD scans and parked-car LOD during walking; reuse walking motion vector and stationary swim water query. Add actual 1F/2F window and residence captures to pre-publication QA. Keep Stage63 forest density, terrain, vehicles, house.
-Base: Stage63 e1da04103cba06fbbf87740ffaa82b96b46b1d1e
+WORLD159 Stage65
+Camera-centered city LOD during walking and residence prewarm/render; tighter mobile near threshold with intact distant city proxies; prevent duplicate city representations; less repetitive grass and sand material, varied grass silhouette. Preserve house, vehicles, terrain heights, Stage63 tree density and window prewarm. Require actual nature and residence QA.
+Base: Stage64 11ae1e76536452f08a3a5d6805933091912023da
