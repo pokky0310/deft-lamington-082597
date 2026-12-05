@@ -92,15 +92,15 @@ function worldWalkBlocked83(a,b){return sweepQuery62([a.x,a.y+.9,a.z],[b.x,b.y+.
 function standFromSeat83(){if(homeAction29.rest?.kind!=='seat')return false;endSleep32();return true;}
 function endSleep32(){""")
     # Ground and collision domain is location based, not scene-mode based.
-    rep("function basementFloor145(x,y,z){", """function houseDomain83(p){return p.z<-.6?p.x>=-6&&p.x<=47&&p.y>=-4&&p.y<=42&&p.z>=-8:p.x>=0&&p.x<=34.80&&p.y>=0&&p.y<=28&&p.z<12;}
+    rep("function basementFloor145(x,y,z){", """let externalLift83=false;
+function houseDomain83(p){return p.z<-.6?p.x>=-6&&p.x<=47&&p.y>=-4&&p.y<=42&&p.z>=-8:p.x>=0&&p.x<=34.80&&p.y>=0&&p.y<=28&&p.z<12;}
 function estateDomain83(p){return p.x>=-15&&p.x<=90&&p.y>=-30&&p.y<=105&&p.z>=-1.5&&p.z<20;}
 function ground83(x,y,z){
  const p=root.worldToLocal(new THREE.Vector3(x,y,z));
- if(lift145.phase==='basement'&&(ap159.inPassenger||!ap159.atHouse)){
+ if(lift145.phase==='basement'||ap159.atHouse||ap159.inPassenger||externalLift83){
   const f=liftGround71(x,y,z);if(f!==undefined)return f;
-  if(!ap159.atHouse)return parkingGround159(x,y,z);
+  if((lift145.phase==='basement'||externalLift83)&&!ap159.atHouse)return parkingGround159(x,y,z);
  }
- if(ap159.inPassenger){const f=liftGround71(x,y,z);if(f!==undefined)return f;}
  if(!collision159)return undefined;
  if(secret36?.inside)return basementFloor145(x,y,z);
  if(!estateDomain83(p)&&!houseDomain83(p))return undefined;
@@ -111,7 +111,8 @@ function ground83(x,y,z){
  return undefined;
 }
 function walkBlocked83(a,b){
- if(lift145.phase==='basement'&&(ap159.inPassenger||!ap159.atHouse))return residenceWalkBlocked159(a,b);
+ if(lift145.phase==='basement'||ap159.atHouse||ap159.inPassenger||externalLift83){const f=liftGround71(b.x,b.y,b.z);if(f!==undefined)return f===null;}
+ if((lift145.phase==='basement'||externalLift83)&&(ap159.inPassenger||!ap159.atHouse))return parkingGround159(b.x,b.y,b.z)===null;
  if(!collision159)return undefined;
  const la=root.worldToLocal(a.clone()),lb=root.worldToLocal(b.clone());
  if(secret36?.inside)return secret36.blocked(la,lb);
@@ -121,17 +122,21 @@ function walkBlocked83(a,b){
  if(houseDomain83(la)||houseDomain83(lb)||collision159.height(lb.x,lb.y,lb.z)!==null)return false;
  return undefined;
 }
-function waterBlocked83(x,y,z){const p=root.worldToLocal(new THREE.Vector3(x,y,z));return ap159.inPassenger||lift145.phase==='basement'&&!ap159.atHouse||houseDomain83(p);}
+function waterBlocked83(x,y,z){const p=root.worldToLocal(new THREE.Vector3(x,y,z));return ap159.inPassenger||(lift145.phase==='basement'||externalLift83)&&!ap159.atHouse||houseDomain83(p);}
 function basementFloor145(x,y,z){""")
     # Render house using common game camera even when arrival is from the outside road.
-    rep("if(lift145.phase==='basement'){labNav.hidden=true;", """if(human119.state==='walk'&&!ap159.inPassenger&&lift145.phase==='outside'&&collision159){
+    rep("if(lift145.phase==='basement'){labNav.hidden=true;", """if(human119.state==='walk'&&externalLift83&&lift145.phase==='outside')return apTick159(dt);
+ if(human119.state==='walk'&&!ap159.inPassenger&&lift145.phase==='outside'&&collision159){
   const actor=human119.actor(),p=actor?root.worldToLocal(actor.position.clone()):null;if(p)p.z-=1.01;
   const visiting=!!p&&(houseDomain83(p)||estateDomain83(p)&&collision159.height(p.x,p.y,p.z)!==null);
   if(visiting){ap159.atHouse=true;ap159.view='walk';ap159.walkFloor=0;return apTick159(dt);}
   if(ap159.atHouse){ap159.atHouse=false;apVisible159(false);}
  }
  if(lift145.phase==='basement'){labNav.hidden=true;""")
-    rep("return lift145.phase!=='basement'||(!state.active&&", "return lift145.phase!=='basement'&&!ap159.atHouse||(!state.active&&")
+    rep("return lift145.phase!=='basement'||(!state.active&&", "return lift145.phase!=='basement'&&!ap159.atHouse&&!externalLift83||(!state.active&&")
+    rep("apCloseTerminal159();ap159.inPassenger=true;ap159.atHouse=false;ap159.view='passenger';liftWalkAudit71.entries++;","apCloseTerminal159();if(lift145.phase==='outside')externalLift83=true;ap159.inPassenger=true;ap159.atHouse=false;ap159.view='passenger';liftWalkAudit71.entries++;")
+    rep("ap159.walkFloor=f;ap159.inPassenger=false;ap159.atHouse=top;ap159.view='walk';liftWalkAudit71.exits++;","ap159.walkFloor=f;ap159.inPassenger=false;ap159.atHouse=top;if(top)externalLift83=false;ap159.view='walk';liftWalkAudit71.exits++;")
+    rep("function parkingCanMount159(){return lift145.phase!=='basement'||","function parkingCanMount159(){if(externalLift83)return false;return lift145.phase!=='basement'||")
     # Fix the reduction to actual avatar eye target rather than distance from hip.
     rep("if(camera.position.distanceTo(actor.position)<.38)actor.visible=false;","avatarFade83(actor,camera.position.distanceTo(anchor80));")
     rep("if(pc.position.distanceTo(target80)<.72)actor.visible=false;","avatarFade83(actor,pc.position.distanceTo(target80));")
