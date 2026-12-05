@@ -31,10 +31,10 @@ function flex74(p,m,amount,t=0,moving=false,air=false){
  const hipDrop=air?0:-Math.max(0,(poses[0].A[0]-poses[0].a[1]+poses[1].A[0]-poses[1].a[1])*.5);
  const back=air?0:-q*.075;
  const lean=q*(air?.19:.29);
- const weight=air?Math.min(1,q*2):Math.min(1,q*3);
+ const weight=air?Math.min(1,q*2):Math.min(1,q*3);const limbs=air?null:limbs73(m);
  for(let i=0;i<p.length;i+=3){
   const rx=rest[i]*2,ry=rest[i+1]*2,rz=rest[i+2]*2,L=poses[rx<0?0:1];
-  const oy=p[i+1]*2,oz=p[i+2]*2;
+  const oy=p[i+1]*2,oz=p[i+2]*2;const body=air?[oy,oz]:jointRotate74(oy,oz,-.18,0,lean);const by=body[0]+hipDrop,bz=body[1]+back;
   if(ry<.02){
    const upper=jointRotate74(ry,rz,L.h[1],L.h[2],L.thigh);
    const lower=jointRotate74(ry-L.k[1]+L.K[0],rz-L.k[2]+L.K[1],L.K[0],L.K[1],L.shin);
@@ -43,11 +43,10 @@ function flex74(p,m,amount,t=0,moving=false,air=false){
    const yy=(upper[0]*(1-wk)+lower[0]*wk)*(1-wa)+foot[0]*wa+hipDrop;
    const zz=(upper[1]*(1-wk)+lower[1]*wk)*(1-wa)+foot[1]*wa+back;
    const leg=1-S(-.15,.02,ry),blend=leg*weight;
-   p[i+1]=(oy*(1-blend)+yy*blend)*.5;p[i+2]=(oz*(1-blend)+zz*blend)*.5;
+   p[i+1]=(by*(1-blend)+yy*blend)*.5;p[i+2]=(bz*(1-blend)+zz*blend)*.5;
   }else if(!air){
    // Keep head and torso as coherent rotations, including a small forward lean.
-   const body=jointRotate74(oy,oz,-.18,0,lean);
-   p[i+1]=(body[0]+hipDrop)*.5;p[i+2]=(body[1]+back)*.5;
+   const w=limbs.forearms[i/3],bend=q*w*.68,arm=jointRotate74(by,bz,.22+hipDrop,back,bend*-1);p[i+1]=arm[0]*.5;p[i+2]=arm[1]*.5;
   }
  }
  return p;
