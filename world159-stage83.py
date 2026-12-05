@@ -14,7 +14,7 @@ def stage83(src):
     rep("function landYaw69(speed,steer,dt,garage=false){", """function dragLook83(dx,dy,gain){return {yaw:dx*gain*(document.getElementById('cameraX83')?.checked?-1:1),pitch:-dy*gain*.8*(document.getElementById('cameraY83')?.checked?-1:1)};}
 function cameraDragGain83(e){return sensitivity*(e.pointerType==='touch'?Math.PI/(Math.max(360,innerWidth)*6):.00115);}
 function driveLook83(dx,dy,gain){
- const v=dragLook83(dx,dy,gain);carYaw=wrap117(carYaw+v.yaw);orbitYaw=0;
+ const v=dragLook83(dx,dy,gain);carYaw=wrap117(carYaw+v.yaw);if(!driveLook83.initialized){orbitYaw=35*Math.PI/180;driveLook83.initialized=true;}
  orbitPitch=clamp52(orbitPitch+v.pitch,-1.55334,1.55334);rig.rotation.y=carYaw;
  aim117.yaw=carYaw;aim117.turnRate=0;lastDriveLook69=performance.now();
 }
@@ -27,9 +27,10 @@ function landYaw69(speed,steer,dt,garage=false){""")
  const grip=garage?3.0:6.2;
  const rate=Math.min(v*curvature,garage?1.65:1.45,grip/Math.max(v,.1));
  return -steer*rate*dt*Math.sign(speed);""",""" // Immediate low-speed steering; taper at speed instead of introducing input delay.
- const rate=(garage?2.9:3.2)/(1+v*(garage?.13:.10));
- return -steer*rate*dt*(speed<-.02?-1:1);""")
-    rep("if(human119?.active()){orbitYaw=wrap117(orbitYaw-dx*gain);orbitPitch=clamp52(orbitPitch+dy*gain*.8,-1.55334,1.55334);return;}","if(human119?.active()){walkLook83(dx,-dy,gain);return;}\n if(!guide118&&!marineMode18&&!diving52&&flight<.015&&!transition){driveLook83(dx,-dy,gain);return;}")
+ if(v<.02)return 0;
+ const rate=Math.min(v*(garage?.50:.40),garage?2.0:1.85,(garage?3.0:6.2)/Math.max(v,.1));
+ return -steer*rate*dt*Math.sign(speed);""")
+    rep("if(human119?.active()){orbitYaw=wrap117(orbitYaw-dx*gain);orbitPitch=clamp52(orbitPitch+dy*gain*.8,-1.55334,1.55334);return;}","if(human119?.active()){walkLook83(dx,dy,gain);return;}\n if(!guide118&&!marineMode18&&!diving52&&flight<.015&&!transition){driveLook83(dx,dy,gain);return;}")
     rep("const aimed=!human119?.active()&&!guide118&&!touchDevice40&&viewSteering117&&aim117.yaw!==null;const landManual69=!human119?.active()&&!guide118&&!marineMode18&&!diving52&&!transition&&flight<.015;","const landManual69=!human119?.active()&&!guide118&&!marineMode18&&!diving52&&!transition&&flight<.015;const aimed=!landManual69&&!human119?.active()&&!guide118&&!touchDevice40&&viewSteering117&&aim117.yaw!==null;")
     rep("if(ap159.view==='walk'||ap159.inPassenger){orbitYaw-=(e.clientX-ap159.drag.x)*.007;orbitPitch=THREE.MathUtils.clamp(orbitPitch+(e.clientY-ap159.drag.y)*.005,-1.55334,1.55334);}else ap159.angle-=(e.clientX-ap159.drag.x)*.007;","if(ap159.view==='walk'||ap159.inPassenger){walkLook83(e.clientX-ap159.drag.x,e.clientY-ap159.drag.y,cameraDragGain83(e));}else ap159.angle-=(e.clientX-ap159.drag.x)*.007;")
     # Rest is not input suspension; a movement input stands at the original safe floor point.
