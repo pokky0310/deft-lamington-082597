@@ -14,7 +14,7 @@ def stage83(src):
     rep("function landYaw69(speed,steer,dt,garage=false){", """function dragLook83(dx,dy,gain){return {yaw:dx*gain*(document.getElementById('cameraX83')?.checked?-1:1),pitch:dy*gain*.8*(document.getElementById('cameraY83')?.checked?-1:1)};}
 function cameraDragGain83(e){return sensitivity*(e.pointerType==='touch'?Math.PI/(Math.max(360,innerWidth)*6):.00115);}
 function driveLook83(dx,dy,gain){
- const v=dragLook83(dx,dy,gain);carYaw=wrap117(carYaw+v.yaw);if(!driveLook83.initialized){orbitYaw=35*Math.PI/180;driveLook83.initialized=true;}
+ const v=dragLook83(dx,dy,gain);carYaw=wrap117(carYaw+v.yaw);
  orbitPitch=clamp52(orbitPitch+v.pitch,-1.55334,1.55334);rig.rotation.y=carYaw;
  aim117.yaw=carYaw;aim117.turnRate=0;lastDriveLook69=performance.now();
 }
@@ -130,14 +130,14 @@ function basementFloor145(x,y,z){""")
  if(human119.state==='walk'&&!ap159.inPassenger&&lift145.phase==='outside'&&collision159){
   const actor=human119.actor(),p=actor?root.worldToLocal(actor.position.clone()):null;if(p)p.z-=1.01;
   const visiting=!!p&&(houseDomain83(p)||estateDomain83(p)&&collision159.height(p.x,p.y,p.z)!==null);
-  if(visiting){ap159.atHouse=true;ap159.view='walk';ap159.walkFloor=0;return apTick159(dt);}
+  if(visiting){ap159.atHouse=true;ap159.view='walk';return apTick159(dt);}
   if(ap159.atHouse){ap159.atHouse=false;}
  }
  if(lift145.phase==='basement'){labNav.hidden=true;""")
     rep("return lift145.phase!=='basement'||(!state.active&&", "return lift145.phase!=='basement'&&!ap159.atHouse&&!externalLift83||(!state.active&&")
     rep("apCloseTerminal159();ap159.inPassenger=true;ap159.atHouse=false;ap159.view='passenger';liftWalkAudit71.entries++;","apCloseTerminal159();if(lift145.phase==='outside')externalLift83=true;ap159.inPassenger=true;ap159.atHouse=false;ap159.view='passenger';liftWalkAudit71.entries++;")
     rep("ap159.walkFloor=f;ap159.inPassenger=false;ap159.atHouse=top;ap159.view='walk';liftWalkAudit71.exits++;","ap159.walkFloor=f;ap159.inPassenger=false;ap159.atHouse=top;if(top)externalLift83=false;ap159.view='walk';liftWalkAudit71.exits++;")
-    rep("function parkingCanMount159(){return lift145.phase!=='basement'||","function parkingCanMount159(){if(externalLift83)return false;return lift145.phase!=='basement'||")
+    rep("function parkingCanMount159(){return lift145.phase!=='basement'||","function parkingCanMount159(){return lift145.phase!=='basement'||")
     # Fix the reduction to actual avatar eye target rather than distance from hip.
     rep("if(camera.position.distanceTo(actor.position)<.38)actor.visible=false;","avatarFade83(actor,camera.position.distanceTo(anchor80));")
     rep("if(pc.position.distanceTo(target80)<.72)actor.visible=false;","avatarFade83(actor,pc.position.distanceTo(target80));")
