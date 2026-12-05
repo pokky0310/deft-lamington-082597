@@ -1,0 +1,71 @@
+// Actual game smoke probe using Chromium CDP, not a mock renderer.
+import fs from 'node:fs';
+import {spawn} from 'node:child_process';
+import {setTimeout as sleep} from 'node:timers/promises';
+const port=9222, out='residence-qa48';
+fs.mkdirSync(out,{recursive:true});
+const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir=/tmp/world159-qa48','--window-size=1000,650','about:blank'],{stdio:'ignore'});
+const server=spawn('python3',['-m','http.server','8765','--directory','_site'],{stdio:'ignore'});
+let ws;
+try{
+ let tab;
+ for(let i=0;i<40;i++){try{tab=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page');if(tab)break;}catch{}await sleep(500);}
+ if(!tab)throw Error('Chromium CDP unavailable');
+ ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
+ let seq=0;const pending=new Map(),errors=[];
+ ws.addEventListener('message',e=>{let m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);}}else if(m.method==='Log.entryAdded'&&/Shader Error|WebGLProgram.*error/i.test(m.params.entry.text)){errors.push(m.params.entry.text);}else if(m.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type)){errors.push(m.params.args.map(a=>a.value??a.description??a.type).join(' ').slice(0,3000));}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails?.exception?.description||m.params.exceptionDetails?.text);}});
+ function send(method,params={}){const id=++seq;return new Promise((resolve,reject)=>{pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
+ await send('Runtime.enable');await send('Page.enable');await send('Log.enable');
+ await send('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:2,mobile:true});
+ await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+ await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify55=1&verify48=1&verify72=1'});
+ let report=null;
+ for(let i=0;i<260;i++){
+  const r=await send('Runtime.evaluate',{expression:"typeof window.world159Verify55==='function'?window.world159Verify55():null",returnByValue:true,awaitPromise:true});
+  if(r.exceptionDetails){errors.push(r.exceptionDetails.exception?.description||r.exceptionDetails.text);break;}
+  report=r.result?.value;if(report)break;const boot=await send('Runtime.evaluate',{expression:'window.boot47?.state',returnByValue:true});if(boot.result?.value?.failed){errors.push('Startup failed: '+JSON.stringify(boot.result.value));break;}if(i%20===0){const p=await send('Runtime.evaluate',{expression:'JSON.stringify(window.world159Boot58?.()??{boot:window.boot47?.state,report:window.world47Debug?.report}).slice(0,3000)',returnByValue:true});console.log('startup',i,p.result?.value);}await sleep(1800);
+ }
+ if(report?.rows){
+  const home=await send('Runtime.evaluate',{expression:"window.world159Verify48?.()",returnByValue:true,awaitPromise:true});
+  if(home.exceptionDetails)errors.push(home.exceptionDetails.exception?.description||home.exceptionDetails.text);
+  if(home.result?.value?.rows){report.home71=home.result.value.home71;report.residence=home.result.value.rows.map(r=>({...r,image:undefined}));report.rows.push(...home.result.value.rows);}
+ }
+ if(report?.rows){
+  const motion=await send('Runtime.evaluate',{expression:"window.world159Motion72?.()",returnByValue:true,awaitPromise:true});
+  if(motion.exceptionDetails)errors.push(motion.exceptionDetails.exception?.description||motion.exceptionDetails.text);
+  if(motion.result?.value?.rows){report.motion72=motion.result.value.rows.map(({image,...r})=>r);report.icons72=motion.result.value.icons;report.ui75=motion.result.value.ui75;report.rows.push(...motion.result.value.rows);}
+  await sleep(400);
+  // Actual browser touch dispatch, not element.click or a forced visibility flag.
+  async function tap76(id){
+   const e=await send('Runtime.evaluate',{expression:"(()=>{const e=document.getElementById("+JSON.stringify(id)+");if(!e)return null;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=document.elementFromPoint(x,y);return {x,y,w:r.width,h:r.height,hit:t===e||e.contains(t),target:t?.id||t?.tagName}})()",returnByValue:true});
+   const r=e.result?.value;if(!r?.hit||!r.w||!r.h)return {ok:false,...r};
+   await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x,y:r.y}]});
+   await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await sleep(350);return {ok:true,...r};
+  }
+  const visible76=async()=>{const v=await send('Runtime.evaluate',{expression:"!document.getElementById('settings').classList.contains('hidden')",returnByValue:true});return v.result?.value;};
+  const start76=await visible76();
+  const open76=await tap76('apSettingsDock38'),opened76=await visible76();
+  // Verify native controls and real touch scrolling while the modal is open.
+  const modalState77=async()=>{const r=await send('Runtime.evaluate',{expression:"(()=>{const p=document.getElementById('settings'),d=document.getElementById('settingsModal77'),b=p.getBoundingClientRect(),c=document.querySelector('#qualityQuick38 input[type=checkbox]');if(c)c.id='qaStability77';return {modal:d.open&&p.parentNode===d,scroll:p.scrollTop,max:p.scrollHeight-p.clientHeight,x:b.right-8,y:b.top+b.height*.84,end:b.top+b.height*.38,checked:c?.checked,touch:getComputedStyle(document.documentElement).touchAction}})()",returnByValue:true});return r.result?.value;};
+  const before77=await modalState77();
+  const check77=await tap76('qaStability77'),afterCheck77=await modalState77();
+  await tap76('qaStability77');
+  const restored77=await modalState77();
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:before77.x,y:before77.y}]});
+  for(let i=1;i<=12;i++){await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:before77.x,y:before77.y+(before77.end-before77.y)*i/12}]});await sleep(25);}
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await sleep(450);
+  const afterScroll77=await modalState77();
+  const scrollShot77=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(scrollShot77.data)fs.writeFileSync(out+'/settings_scroll77.png',Buffer.from(scrollShot77.data,'base64'));
+  report.settings77={before77,check77,afterCheck77,restored77,afterScroll77};
+  const shot76=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(shot76.data)fs.writeFileSync(out+'/settings_open76.png',Buffer.from(shot76.data,'base64'));
+  const close76=await tap76('closeSettings38'),closed76=!(await visible76());
+  const reopen76=await tap76('apSettingsDock38'),reopened76=await visible76();
+  await tap76('closeSettings38');
+  report.settings76={start76,open76,opened76,close76,closed76,reopen76,reopened76};
+  const hud=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(hud.data)fs.writeFileSync(out+'/motion_hud.png',Buffer.from(hud.data,'base64'));
+ }
+ if(report?.rows)for(const row of report.rows){if(row.image?.startsWith('data:image/png;base64,')){fs.writeFileSync(out+'/'+row.name+'.png',Buffer.from(row.image.split(',')[1],'base64'));delete row.image;}}
+ const result={report,errors};fs.writeFileSync(out+'/report.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+ const motionRows=Object.fromEntries((report?.motion72||[]).map(r=>[r.name,r]));
+ if(!report?.settings77?.before77?.modal||!report?.settings77?.check77?.ok||report.settings77.afterCheck77.checked===report.settings77.before77.checked||report.settings77.restored77.checked!==report.settings77.before77.checked||!(report.settings77.afterScroll77.scroll>report.settings77.before77.scroll+25)||report?.settings76?.start76!==false||!report?.settings76?.open76?.ok||!report?.settings76?.opened76||!report?.settings76?.close76?.ok||!report?.settings76?.closed76||!report?.settings76?.reopen76?.ok||!report?.settings76?.reopened76||!report?.ui75?.settingsClose||!report?.ui75?.quality||report?.ui75?.liftCount!==4||report?.ui75?.liftOverlap||!report?.ui75?.liftHits?.every(Boolean)||!(report?.ui75?.frontDistance>1)||!(report?.ui75?.armTriangles>0)||!(motionRows.motion_running_jump?.air>.08&&motionRows.motion_running_jump?.speed>1&&motionRows.motion_running_crouch?.stance==='crouch'&&motionRows.motion_running_crouch?.speed>.3)||!(report?.icons72?.length===3&&report.icons72.every(i=>i.svg&&i.label))||!(motionRows.motion_walk_1?.kind==='walk'&&motionRows.motion_run_1?.kind==='run'&&motionRows.motion_run_1.speed>motionRows.motion_walk_1.speed&&motionRows.motion_stop?.speed<.15&&motionRows.motion_jump_2?.air>.08&&motionRows.motion_land?.jump<0&&motionRows.motion_crouch?.stance==='crouch'&&motionRows.motion_prone?.stance==='prone'&&motionRows.motion_crouch.height<motionRows.motion_idle.height&&motionRows.motion_prone.height<motionRows.motion_crouch.height&&motionRows.motion_recover?.stance==='stand'&&motionRows.motion_crouch_walk?.stance==='crouch'&&motionRows.motion_crouch_walk.speed>.3&&motionRows.motion_crawl_1?.stance==='prone'&&motionRows.motion_crawl_1.speed>.15&&motionRows.motion_crawl_2?.speed>.15&&motionRows.motion_crawl_stop?.speed<.15&&motionRows.motion_crawl_1.height<1.05&&motionRows.motion_crawl_2.height<1.05)||report.motion72.some(r=>!Number.isFinite(r.foot)||r.error>.002)||!report?.home71?.reticle||!report?.home71?.glass||!(report?.home71?.finish?.walls>0)||!(report?.home71?.finish?.stairs>0)||!report?.home71?.liftFloor||Object.values(report.home71.liftFloor).some(v=>v!==true)||!report?.residence?.some(r=>r.name==='study_2f')||!report?.residence?.some(r=>r.name==='bedroom_2f')||!report?.residence?.some(r=>r.name==='glass_door_1f')||!report?.drive69?.rates||Object.values(report.drive69.rates).some(r=>Math.abs(r.reverse+18)>.01||r.stopped!==0)||!(report.drive69.lowSpeedYaw>report.drive69.highSpeedYaw)||report.drive69.neutral!==0||!(report?.houseBatch?.originals>report?.houseBatch?.batches)||!report?.daySky||!report?.residence?.every(r=>r.cityLOD?.cameraOnly===true&&r.cityLOD?.overlap===0)||!report?.leafVertexAttributes||!report?.residence?.some(r=>r.name==='window_1f')||!report?.residence?.some(r=>r.name==='window_2f')||!(report?.forestDensity?.after>=820&&report?.forestDensity?.after<=900&&report?.forestDensity?.farMountainAdded>0)||!(report?.valley70?.vertices>0&&report?.valley70?.edgeMaxAfter<.01&&report?.valley70?.clippedTiles>0)||!report?.rows?.some(r=>r.name==='valley_join')||!report?.rows?.some(r=>r.name==='far_mountain')||report?.leafTriangles!==372||!report?.rows?.length||!report.rows.some(r=>r.name.startsWith('forest')&&r.grassTufts>0)||report.rows.some(x=>x.contextLost||!x.calls)||errors.some(e=>/Shader Error|WebGLProgram.*error/i.test(e)))throw Error('Real scene verification incomplete or WebGL lost');
+}finally{ws?.close();chrome.kill();server.kill();}
