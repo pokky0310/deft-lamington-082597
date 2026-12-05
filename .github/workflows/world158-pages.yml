@@ -11,7 +11,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: ${{ github.ref == 'refs/heads/main' && 'pages' || format('validation-{0}', github.sha) }}
   cancel-in-progress: false
 jobs:
   deploy:

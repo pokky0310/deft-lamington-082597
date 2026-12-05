@@ -25,3 +25,5 @@ Airborne pitch-driven vertical movement prototype.
 Stage86: restore exterior input and live bidirectional residence/garage integration; gate publication on actual WebGL.
 
 Stage86 validation: terrace bidirectional interaction and passage (retry 2)
+
+Stage86 retry 3: common canvas, pedestrian speed/zoom and actual first-person and touch QA.

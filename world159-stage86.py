@@ -12,6 +12,38 @@ def stage86(src):
     # at the entry point; the legacy marine-specific branch keeps its convention.
     rep("if(human119?.active()){walkLook83(dx,dy,gain);return;}\n if(!guide118&&!marineMode18&&!diving52&&!transition){driveLook83(dx,dy,gain);return;}",
         "if(human119?.active()){walkLook83(dx,-dy,gain);return;}\n if(!volcanoAssist118&&!marineMode18&&!diving52&&!transition){driveLook83(dx,-dy,gain);return;}")
+    # Keep the same screen direction in the legacy water/assist fallback path.
+    # dy here is previous screen Y minus new screen Y.
+    for old,new in [
+        ("aim117.pitch=clamp52(aim117.pitch-dy*gainY,-.64,.64);","aim117.pitch=clamp52(aim117.pitch+dy*gainY,-.64,.64);"),
+        ("orbitPitch=clamp52(orbitPitch+dy*gain*.7,-1.55334,1.55334);","orbitPitch=clamp52(orbitPitch-dy*gain*.7,-1.55334,1.55334);"),
+        ("orbitPitch=THREE.MathUtils.clamp(orbitPitch+dy*gain*.7,-1.55334,1.55334);","orbitPitch=THREE.MathUtils.clamp(orbitPitch-dy*gain*.7,-1.55334,1.55334);")]:
+        rep(old,new)
+    old="diveOrbit63.pitch=clamp52(diveOrbit63.pitch+dy*gain*.7,-1.55334,1.55334);"
+    assert src.count(old)==2
+    src=src.replace(old,old.replace("+dy","-dy"))
+    # Single pedestrian movement speed and wheel/pinch zoom indoors and out.
+    rep("(window.world120Residence?.exploring71?.()?(run&&stance42==='stand'?3.5:1.55):(run&&stance42==='stand'?5.0:1.85))",
+        "(run&&stance42==='stand'?5.0:1.85)")
+    rep("canvas.addEventListener('wheel',e=>{e.preventDefault();if(diving52)",
+        "canvas.addEventListener('wheel',e=>{e.preventDefault();if(human119?.active()){walkDistance159=clamp52(walkDistance159+e.deltaY*.004,1.85,5.5);return;}if(diving52)")
+    rep("function apVisible159(on){if(!on)", """function apVisible159(on){
+ const liveWalk=on&&human119.state==='walk'&&(ap159.view==='walk'||ap159.inPassenger)&&!ap159.terminalOpen;
+ apView159.style.pointerEvents=liveWalk?'none':'';
+ if(!on)""")
+    # Keep the actual garage terminal tap working with the same live camera.
+    # The original overlay retained a stale miniature parking camera.
+    rep("apView159.addEventListener('pointerdown',e=>{", """let walkTap86=null;
+ renderer.domElement.addEventListener('pointerdown',e=>{if(apNearTerminal159()&&ap159.view==='walk')walkTap86={id:e.pointerId,x:e.clientX,y:e.clientY};});
+ renderer.domElement.addEventListener('pointerup',e=>{
+  const tap=walkTap86;walkTap86=null;
+  if(!tap||tap.id!==e.pointerId||Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>=7||!apNearTerminal159()||!parkingScene159)return;
+  const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);
+  ray.ray.origin.sub(parkingOrigin159());parkingScene159.scene.updateWorldMatrix(true,true);
+  if(ray.intersectObject(parkingScene159.terminal,true).length)apOpenTerminal159();
+ });
+ renderer.domElement.addEventListener('pointercancel',()=>{walkTap86=null;});
+ apView159.addEventListener('pointerdown',e=>{""")
     # Do not overwrite direct air aim or apply automatic recenter on release.
     rep("const aimed=!landManual69&&!human119?.active()&&!guide118&&!touchDevice40&&viewSteering117&&aim117.yaw!==null;",
         "const aimed=!human119?.active()&&!guide118&&(marineMode18||diving52)&&!touchDevice40&&viewSteering117&&aim117.yaw!==null;")
@@ -47,6 +79,16 @@ function ground83(x,y,z){""")
     # Anchor it to the actual sliding opening/sill so either approach can use it.
     rep("const b=new T.Box3(V(8.9,1.60,.1),V(12.6,2.7,2.1));actions.push({id:'glass'",
         "const b=new T.Box3(V(9.98,-.48,.012),V(10.86,.22,2.1));actions.push({id:'glass'")
+    # The irregular pool's bounding rectangle overlaps real terrace flooring.
+    # Do not let an AABB classify an actual dry walkable mesh as water.
+    rep("function makeLuxury33(T,root,house){","function makeLuxury33(T,root,house,dryFloor86){")
+    rep("luxury33=makeLuxury33(THREE,root,house);","luxury33=makeLuxury33(THREE,root,house,(x,y,z)=>collision159?.height(x,y,z));")
+    rep("if(poolB&&devices.get('pool')?.v<.999&&b.z<.45&&b.z>-.5&&b.x>poolB.min.x&&b.x<poolB.max.x&&b.y>poolB.min.y&&b.y<poolB.max.y)return true;",
+        """if(poolB&&devices.get('pool')?.v<.999&&b.z<.45&&b.z>-.5&&b.x>poolB.min.x&&b.x<poolB.max.x&&b.y>poolB.min.y&&b.y<poolB.max.y){
+   const support=dryFloor86?.(b.x,b.y,b.z);
+   if(support!=null&&Math.abs(support-b.z)<.36)return false;
+   return true;
+  }""")
     # An exterior visitor must not depend on the car's lift phase or the indoor
     # view flag to interact with an actual nearby door or furniture.
     rep("smart33.hidden&&!secret36?.busy&&ap159.atHouse&&!ap159.inPassenger&&ap159.view==='walk'",
@@ -61,7 +103,11 @@ function ground83(x,y,z){""")
  const near=collision159&&(estateDomain83(a)||houseDomain83(a)||estateDomain83(b)||houseDomain83(b));
  const hit=near?null:sweepQuery62(anchor.toArray(),desired.toArray(),[.13,.13,.13]);
  const localSafe=near?(secret36?.inside?secret36.cameraClear(a,b):null)||collision159.cameraClear(a,b):null;
- const safe=near?coords(localSafe.x,localSafe.y,localSafe.z):anchor.clone().lerp(desired,hit.t);""")
+ let safe=near?coords(localSafe.x,localSafe.y,localSafe.z):anchor.clone().lerp(desired,hit.t);
+ if(near&&!houseDomain83(a)&&!houseDomain83(b)){
+  const outside=sweepQuery62(anchor.toArray(),desired.toArray(),[.13,.13,.13]);const other=anchor.clone().lerp(desired,outside.t);
+  if(other.distanceToSquared(anchor)<safe.distanceToSquared(anchor))safe=other;
+ }""")
     # Classify the actor, not the car, and use a single shared world scene
     # even in the underground passenger and garage branches.
     a=src.index("if(human119.state==='walk'&&externalLift83&&lift145.phase==='outside')return apTick159(dt);")
@@ -78,7 +124,7 @@ function ground83(x,y,z){""")
   }
  }
 """+src[b:]
-    rep("apVisible159(true);dockDrivePose118();","apVisible159(true);if(!human119.active())dockDrivePose118();")
+    rep("apVisible159(true);dockDrivePose118();","apVisible159(true);if(human119.state==='walk')ap159.eye=window.world159WalkView75===1;if(!human119.active())dockDrivePose118();")
     # Same renderer, camera and world coordinates for the actual cabin and B1/B2/B3.
     # Keep standalone garage scene for deliberate showroom/vehicle cinematic modes.
     rep("   leaveResidence48();exterior40=false;\n   const parent=root.parent,cab=parkingScene159.cabin",
@@ -120,7 +166,7 @@ function ground83(x,y,z){""")
     rep("else if(ap159.eye){const a=carYaw+orbitYaw,pitch=",
         "else if(ap159.eye||window.world159WalkView75===1){const a=carYaw+orbitYaw,pitch=")
     rep("jumpPeak42:()=>window.world120Residence?.liftPhase145()==='outside'?1.05:window.world120Residence?.exploring71?.()?.70:.55,",
-        "jumpPeak42:()=>window.world120Residence?.exploring71?.()?.70:1.05,")
+        "jumpPeak42:()=>1.05,")
     # All pedestrian third-person views share the same eye-to-camera collision
     # function. No special indoor camera pitch conversion.
     rep("const anchor80=actor.position.clone().add(new THREE.Vector3(0,.30,0));camera.position.copy(houseCamera80(camera,anchor80,camera.position.clone(),dt));camera.lookAt(human119.cameraTarget41());avatarFade83(actor,camera.position.distanceTo(anchor80));",
@@ -152,6 +198,7 @@ function ground83(x,y,z){""")
    walk('terrace_to_world86',[10.42,.90,0],[10.42,-.85,.115],85);
    const o=parkingOrigin159();lift145.phase='basement';ap159.walkFloor=0;ap159.atHouse=false;human119.spawnWalk(o.clone().add(new THREE.Vector3(0,0,17)),0);orbitYaw=-carYaw;
    const garageBefore=actor.position.clone(),run=human119.motionProbe72('run',60),garageDistance=actor.position.distanceTo(garageBefore);
+   ap159.lastFrame=-Infinity;apTick159(.0167);shots.push({name:'garage_world86',image:renderer.domElement.toDataURL('image/png'),calls:renderer.info.render.calls,contextLost:renderer.getContext().isContextLost()});
    return {closed,fromOutside,opened,glassNearby,glassOpened,glassClosedBlocks,terraceProbe,rows,garageDistance,runSpeed:run.speed,shots};
   }finally{
    if(entry86&&entry86.on!==entryState86){human119.spawnWalk(coords(32.5,17.4,.1344),0);homeAction29.near=entry86;homeMore31.hidden=false;homeActionUse29();}
@@ -161,15 +208,16 @@ function ground83(x,y,z){""")
  };
  if(new URLSearchParams(location.search).has('verify86'))window.world159Input86=(mode)=>{
   if(!ready||!collision159)return null;
-  if(mode==='outside'||mode==='house'||mode==='car'){
+  if(['outside','house','garage','car','outsideEye','houseEye'].includes(mode)){
    lift145.phase='outside';ap159.atHouse=false;ap159.inPassenger=false;ap159.view='walk';apVisible159(false);window.world159WalkView75=0;
-   if(mode==='house'){human119.spawnWalk(coords(33.5,17.4,.1344),0);ap159.atHouse=true;ap159.walkFloor=homeLift159.height;apVisible159(true);}
+   if(mode==='house'||mode==='houseEye'){human119.spawnWalk(coords(33.5,17.4,.1344),0);ap159.atHouse=true;ap159.walkFloor=homeLift159.height;apVisible159(true);}
+   else if(mode==='garage'){lift145.phase='basement';ap159.walkFloor=0;human119.spawnWalk(parkingOrigin159().clone().add(new THREE.Vector3(0,0,17)),0);apVisible159(true);}
    else if(mode==='car'){human119.resetToCar();rig.position.set(0,worldGround83(0,.15,0)+.69,0);carYaw=0;rig.rotation.set(0,0,0);}
    else human119.spawnWalk(new THREE.Vector3(0,worldGround83(0,.15,0),0),0);
-   orbitYaw=0;orbitPitch=.15;
+   orbitYaw=0;orbitPitch=.15;walkDistance159=3.15;if(mode.endsWith('Eye'))window.world159WalkView75=1;
   }
   const el=document.elementFromPoint(innerWidth*.65,innerHeight*.45);
-  return {pitch:orbitPitch,yaw:carYaw+orbitYaw,heading:carYaw,view:ap159.view,atHouse:ap159.atHouse,actor:human119.state,target:el?.id||el?.tagName,width:innerWidth,height:innerHeight};
+  return {pitch:orbitPitch,renderPitch:camera.getWorldDirection(new THREE.Vector3()).y,zoom:walkDistance159,yaw:carYaw+orbitYaw,heading:carYaw,view:ap159.view,atHouse:ap159.atHouse,actor:human119.state,target:el?.id||el?.tagName,width:innerWidth,height:innerHeight};
  };
  if(new URLSearchParams(location.search).has('verify80'))window.world159Camera80=()=>{""")
     return src.encode() if binary else src
