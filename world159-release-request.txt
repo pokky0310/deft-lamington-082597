@@ -1,2 +1,2 @@
-WORLD159 Stage77
-Move actual settings DOM into independent native top-layer dialog when open. Restore root/body touch-action, isolate gameplay pointer input, allow native scrolling and controls. Preserve existing settings handlers and stored values, return original panel for HUD editor. Require actual Chromium touch open/close/reopen, checkbox toggle/revert, vertical touch scroll >25px and screenshots before deployment. Preserve Stage75/76 features.
+WORLD159 Stage78
+Fix screenshot-reported overlapping graphics card. Remove sticky positioning on graphics panel and its contents, make all settings one native scroll surface, move the original close button to a small non-overlapping toolbar. Preserve settings values, controls and native dialog. QA requires actual touch scroll movement of graphics section matching scrollTop, a stationary separate close toolbar, real checkbox change/revert and open-close-reopen. Preserve Stage77 and existing world.
