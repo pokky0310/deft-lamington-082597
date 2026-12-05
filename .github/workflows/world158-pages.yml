@@ -366,8 +366,10 @@ jobs:
           print("WORLD159 Stage69: speed-dependent road vehicle controls")
           preview = runpy.run_path("world159-stage70.py")["stage70"](preview)
           print("WORLD159 Stage70: expanded vertical camera, natural valley join and sparse mountain forest")
+          preview = runpy.run_path("world159-stage71.py")["stage71"](preview)
+          print("WORLD159 Stage71: residence navigation and interaction")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage70: camera, valley and sparse forest + Stage69\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage71: residence navigation + Stage70\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -387,13 +389,13 @@ jobs:
           node --check _site/WORLD119_INTEGRATION.js
       - name: Actual WebGL residence verification (software Chromium)
         timeout-minutes: 12
-        run: node world159-qa70.mjs
+        run: node world159-qa71.mjs
       - name: Upload residence verification screenshots and metrics
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: nature-qa70
+          name: nature-qa71
           path: residence-qa48
           if-no-files-found: warn
       - uses: actions/configure-pages@v5
