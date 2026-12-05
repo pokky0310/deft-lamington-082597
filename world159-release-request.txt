@@ -1,3 +1,5 @@
 WORLD159 Stage71
 Center reticle and pictogram stance/swim actions; direct single furniture action with same-device deduplication; physical elevator walking thresholds, passenger camera and floor selection; smooth garage pallet speed/contact; continuous enclosed archive capsule prototype instead of midpoint teleport; real staircase and terrace door guidance, indoor walking/camera distance and matte wall surface finish. Preserve Stage70 landscape and original vehicles, mechanisms and window prewarm. Require real WebGL, upper-floor/door captures and actual cabin ground query tests before release.
 Base: Stage70 5497799cd95aaa349cdbfff67f88b6b7ce47724c
+
+Retry: correct indoor walking speed patch for existing stance-aware expression.
