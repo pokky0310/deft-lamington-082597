@@ -1,3 +1,3 @@
-WORLD159 Stage66
-Mobile static architectural trim batches by exact material, attribute layout and spatial cell. Retain original nodes for collision and action references; exclude dynamic equipment and generic book models. Seamless precomputed daytime sky background; preserve underwater and other scene time modes. Verify actual batch reduction, sky, forest, grass and residence renders before publication.
-Base: Stage65 e090a88a38aa26d644d6c2d542a5f7bc98c57d0c
+WORLD159 Stage67
+Use a local 1024px CC0 photographic ground atlas from Poly Haven Forest Ground 01 and Withered Grass, generated during build and loaded before residence prewarm. Eight curved grass leaves per tuft, unchanged mobile tuft cap, stronger natural ground variation. Preserve geometry, collision and windows. Publish only after successful WebGL and photo asset verification.
+Base: Stage66 0df2255d492d82c8c02f2ef0a5c72d02ee3e7445
