@@ -13,7 +13,7 @@ def stage71(html):
     once("if(b.textContent!==label)b.textContent=label;",
          "stanceIcon71(b,swimming55?(a==='jump'?'surface':a==='crouch'?'dive':'depth'):(on?'stand':a),label);")
     once("renderer.render=function(s,c){\n if(s===scene&&ready&&c===camera)updateGrass56(c);",
-         "renderer.render=function(s,c){\n document.documentElement.classList.toggle('aimLive71',!!ready&&!garage56.previous&&!photos59.active);\n if(s===scene&&ready&&c===camera)updateGrass56(c);")
+         "renderer.render=function(s,c){\n document.documentElement.classList.toggle('aimLive71',!!ready&&!photos59.active&&(!garage56.previous||!human119?.active()));\n if(s===scene&&ready&&c===camera)updateGrass56(c);")
     # Direct action when only one distinct operation exists; collapse duplicate
     # targets for the same smart device (e.g. paired curtains).
     once("homeAction29.nearby=candidates.map(v=>v.item);",
