@@ -1,3 +1,3 @@
-WORLD159 Stage61
-Visible progressive curved grass, terrain mesh contact, reduced unnecessary road raycasts, less repetitive ground pattern, reduced sea glare, separate sand seabed shading, actual grass-ready QA.
-Base: Stage60 a44d3d5663180169fb8fdb9253dab69c6ef0d43e
+WORLD159 Stage62
+Fix released terrain height index while retaining only grass-region cells; pedestrian/swim minimap position and direction; cull offscreen roads; exact cached upright parking bounds; three shared rock profiles. Require visible grass in real browser QA.
+Base: Stage61 1b9c5bf7b8211b93a80386ed8e265379af9cb7ad
