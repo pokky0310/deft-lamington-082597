@@ -5,3 +5,5 @@ Run full WebGL QA before Pages deployment.
 Stage85 physical swimming boundary integration; rebuild and verify.
 
 Stage85 garage wall collision ordering verification.
+
+Stage85 land camera recenter removal.
