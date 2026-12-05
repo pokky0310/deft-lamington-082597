@@ -113,12 +113,13 @@ function ground83(x,y,z){
 }
 function walkBlocked83(a,b){
  if(houseDomain83(root.worldToLocal(b.clone()))||ap159.inPassenger){const f=liftGround71(b.x,b.y,b.z);if(f!==undefined)return f===null;}
- {const p=root.worldToLocal(b.clone());if(p.z<-.6&&houseDomain83(p)){const parking=parkingGround159(b.x,b.y,b.z);if(parking!==null&&parking!==undefined)return false;}}
  if(!collision159)return undefined;
  const la=root.worldToLocal(a.clone()),lb=root.worldToLocal(b.clone());
  if(secret36?.inside)return secret36.blocked(la,lb);
  if(!estateDomain83(la)&&!estateDomain83(lb)&&!houseDomain83(la)&&!houseDomain83(lb))return undefined;
  if(secret36?.blocked(la,lb)||luxury33?.blocked(la,lb)||collision159.blocked(la,lb))return true;
+ // A valid parking floor must not bypass wall collision checks.
+ if(lb.z<-.6&&houseDomain83(lb)&&parkingGround159(b.x,b.y,b.z)!=null)return false;
  // Actual house mesh governs entry; world obstacles govern the open terrain.
  if(houseDomain83(la)||houseDomain83(lb)||collision159.height(lb.x,lb.y,lb.z)!==null)return false;
  return undefined;
