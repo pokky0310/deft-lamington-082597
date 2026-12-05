@@ -1,3 +1,3 @@
-WORLD159 Stage59
-Asymmetric layered rock with two cubic profiles, existing 64-triangle topology, same bounding box, branch forks with shared curved centerlines, weathered diagonal strata shader; preserve previous world and QA.
-Base: Stage58 39484698fe3865ab994824494efe3d5dbd0a16c0
+WORLD159 Stage60
+Curve grass ribbons, bounded incremental 8m grass tile preparation/cache, swim depth hysteresis and labels, prewarm seabed near water surface, startup diagnostics. Preserve previous scene and geometry.
+Base: Stage59 34df354ec4d8f65e258c097f3371bae751a60e03
