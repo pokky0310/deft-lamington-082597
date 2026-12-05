@@ -1,3 +1,3 @@
-WORLD159 Stage68
-Reverse current vertical camera drag in ordinary world, residence and garage walking. Horizontal direction, sensitivity and zoom unchanged. Build from verified Stage66; Stage67 photo atlas patch remains in repository pending asset API correction. Require existing full WebGL nature and residence QA before publication.
-Base: Stage66 0df2255d492d82c8c02f2ef0a5c72d02ee3e7445
+WORLD159 Stage69
+Improve land steering at low speed, cap high-speed yaw by lateral acceleration, forward 110km/h and reverse 18km/h, independent brake priority, prevent immediate direction reversal, scaled joystick with deadzone and visible knob, decouple ordinary land camera from car heading, faster follow camera; same controls in garage. Preserve existing transformation models and collision, Stage68 vertical input. Browser QA includes deterministic drive equations and existing nature/residence tests. Stage67 photographic asset repair remains separate.
+Base: Stage68 5f110593f8ed8c1ed129d8e8f8abfad1ca37d98e
