@@ -67,6 +67,32 @@ def stage82(html):
          "if(ap159.atHouse||ap159.inPassenger&&ap159.passengerY>homeLift159.height-.04&&ap159.passengerPhase!=='moving'){")
     # Increase normal interior resolution, maintain automatic stabilization.
     once("Math.max(.82,1-s.pressure*.18)","Math.max(.91,1-s.pressure*.09)")
+    # Use the actual fixture positions already exported with the residence.
+    # Reuse the existing seven-light pool; keep window scenery and shader
+    # warmup independent of gaze direction.
+    once(" function refreshLights(){",
+         r""" let lastRoomLight82=-Infinity;
+ const roomLight82={updates:0,active:0};
+ function refreshHouseLights82(eye,now,force=false){
+  if(!force&&now-lastRoomLight82<300)return;lastRoomLight82=now;
+  const local=root.worldToLocal(eye.clone()),floor=local.z>3.8?4:0;
+  const list=sources.filter(v=>Array.isArray(v.pos)&&Math.abs(v.pos[2]-floor)<4&&v.world.distanceToSquared(eye)<196).map(v=>({v,d:v.world.distanceToSquared(eye)})).sort((a,b)=>a.d-b.d).slice(0,6);
+  for(let i=0;i<lights.length;i++){const l=lights[i],v=list[i]?.v;if(!v){l.intensity=0;continue;}l.position.copy(v.world);l.color.setRGB(...v.color);l.intensity=Math.max(0,Math.min(35,v.intensity*.72));l.distance=Math.min(10,v.range||8);}
+  garageLight.intensity=0;roomLight82.active=list.length;roomLight82.updates++;
+ }
+ function refreshLights(){""")
+    once("const oldFar=camera.far,oldFog=scene.fog,oldShadow=renderer.shadowMap.enabled,lampParent=liftLamp145.parent;",
+         "const oldFar=camera.far,oldFog=scene.fog,oldShadow=renderer.shadowMap.enabled,lampParent=liftLamp145.parent,oldPool82=pool.visible;")
+    once("try{renderer.render(scene,camera);}finally{for(const m of hiddenForest49)m.visible=true;hiddenForest49.length=0;}\n   const cpu=",
+         "pool.visible=true;refreshHouseLights82(camera.position,now,forcedOutside!==null);try{renderer.render(scene,camera);}finally{pool.visible=oldPool82;for(const m of hiddenForest49)m.visible=true;hiddenForest49.length=0;}\n   const cpu=")
+    # Keep residence material captures on exactly the same shader path.
+    once("const oldFog=scene.fog,shadow=renderer.shadowMap.enabled,lampParent=liftLamp145.parent,lampPosition=liftLamp145.position.clone(),scissorTest=renderer.getScissorTest();",
+         "const oldFog=scene.fog,shadow=renderer.shadowMap.enabled,lampParent=liftLamp145.parent,lampPosition=liftLamp145.position.clone(),scissorTest=renderer.getScissorTest(),oldPool82=pool.visible;")
+    once("try{renderer.render(scene,camera);}finally{for(const m of hiddenForest49)m.visible=true;hiddenForest49.length=0;}\n    warm52.views.push",
+         "pool.visible=true;refreshHouseLights82(camera.position,performance.now(),true);try{renderer.render(scene,camera);}finally{pool.visible=oldPool82;for(const m of hiddenForest49)m.visible=true;hiddenForest49.length=0;}\n    warm52.views.push")
+    # Report actual fixture activation, not a new synthetic room model.
+    once("home71:{interior81:{...interior81,comparison:comparison81},finish:",
+         "home71:{interior81:{...interior81,comparison:comparison81},lighting82:{...roomLight82,sources:sources.length},finish:")
     # Real geometry probe: both sides of both thresholds, with actual
     # floor height and collision test. Door state tested separately in QA.
     once("if(new URLSearchParams(location.search).has('verify80'))window.world159Camera80=",
