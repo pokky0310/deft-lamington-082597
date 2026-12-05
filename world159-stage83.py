@@ -13,6 +13,13 @@ def stage83(src):
     rep('<input id="sensitivity" type="range" min="1" max="20" value="12" />','<input id="sensitivity" type="range" min="1" max="20" value="12" /><label><input id="cameraX83" type="checkbox"> 左右の視点方向を反転</label><label><input id="cameraY83" type="checkbox"> 上下の視点方向を反転</label>')
     rep("function landYaw69(speed,steer,dt,garage=false){", """function dragLook83(dx,dy,gain){return {yaw:dx*gain*(document.getElementById('cameraX83')?.checked?-1:1),pitch:dy*gain*.8*(document.getElementById('cameraY83')?.checked?-1:1)};}
 function cameraDragGain83(e){return sensitivity*(e.pointerType==='touch'?Math.PI/(Math.max(360,innerWidth)*6):.00115);}
+let landViewInitialized83=false,walkSinceDrive83=false;
+function initialDriveView83(walking,land){
+ if(walking){walkSinceDrive83=true;return null;}
+ if(!land)return null;
+ if(!landViewInitialized83||walkSinceDrive83){landViewInitialized83=true;walkSinceDrive83=false;return 35*Math.PI/180;}
+ return null;
+}
 function driveLook83(dx,dy,gain){
  const v=dragLook83(dx,dy,gain);carYaw=wrap117(carYaw+v.yaw);
  orbitPitch=clamp52(orbitPitch+v.pitch,-1.55334,1.55334);rig.rotation.y=carYaw;
@@ -32,7 +39,7 @@ function landYaw69(speed,steer,dt,garage=false){""")
  return -steer*rate*dt*Math.sign(speed);""")
     rep("if(human119?.active()){orbitYaw=wrap117(orbitYaw-dx*gain);orbitPitch=clamp52(orbitPitch+dy*gain*.8,-1.55334,1.55334);return;}","if(human119?.active()){walkLook83(dx,dy,gain);return;}\n if(!guide118&&!marineMode18&&!diving52&&flight<.015&&!transition){driveLook83(dx,dy,gain);return;}")
     rep("if(!landManual69||performance.now()-lastDriveLook69>1100){const k=landManual69&&Math.abs(moveSpeed)>1?1.65:.22;orbitYaw=wrap117(orbitYaw+wrap117(-orbitYaw)*(1-Math.exp(-k*dt)));}","if(!landManual69){orbitYaw=wrap117(orbitYaw+wrap117(-orbitYaw)*(1-Math.exp(-.22*dt)));}")
-    rep("const aimed=!human119?.active()&&!guide118&&!touchDevice40&&viewSteering117&&aim117.yaw!==null;const landManual69=!human119?.active()&&!guide118&&!marineMode18&&!diving52&&!transition&&flight<.015;","const landManual69=!human119?.active()&&!guide118&&!marineMode18&&!diving52&&!transition&&flight<.015;const aimed=!landManual69&&!human119?.active()&&!guide118&&!touchDevice40&&viewSteering117&&aim117.yaw!==null;")
+    rep("const aimed=!human119?.active()&&!guide118&&!touchDevice40&&viewSteering117&&aim117.yaw!==null;const landManual69=!human119?.active()&&!guide118&&!marineMode18&&!diving52&&!transition&&flight<.015;","const landManual69=!human119?.active()&&!guide118&&!marineMode18&&!diving52&&!transition&&flight<.015;const aimed=!landManual69&&!human119?.active()&&!guide118&&!touchDevice40&&viewSteering117&&aim117.yaw!==null;const initialView83=initialDriveView83(human119?.state==='walk',landManual69);if(initialView83!==null)orbitYaw=initialView83;")
     rep("if(ap159.view==='walk'||ap159.inPassenger){orbitYaw-=(e.clientX-ap159.drag.x)*.007;orbitPitch=THREE.MathUtils.clamp(orbitPitch+(e.clientY-ap159.drag.y)*.005,-1.55334,1.55334);}else ap159.angle-=(e.clientX-ap159.drag.x)*.007;","if(ap159.view==='walk'||ap159.inPassenger){walkLook83(e.clientX-ap159.drag.x,e.clientY-ap159.drag.y,cameraDragGain83(e));}else ap159.angle-=(e.clientX-ap159.drag.x)*.007;")
     # Rest is not input suspension; a movement input stands at the original safe floor point.
     rep("if(window.world120Residence?.seated75?.()){pressed.clear();walkVelocity29.set(0,0,0);return;}","""if(window.world120Residence?.seated75?.()){
@@ -209,7 +216,7 @@ function houseCamera80(cam,anchor,desired,dt){""")
    if(route){const a=route.points.find(p=>p.source==='actual_mesh'),b=route.points.at(-1);human119.spawnWalk(coords(route.x,a.y,a.h),Math.PI);orbitYaw=Math.PI-carYaw;orbitPitch=.15;human119.motionProbe72('walk',210);const point=root.worldToLocal(actor.position.clone());point.z-=1.01;walked83={from:a.y,to:point.y,target:b.y};human119.camera(1);worldCamera83(actor,.0167);capture('world_walk83');}
 
    // Steering is evaluated without moving player or vehicle on the map.
-   const v=dragLook83(100,50,.007);drive={yaw:v.yaw,pitch:v.pitch,stopped:landYaw69(0,1,1/60),low:landYaw69(2,1,1),high:landYaw69(30,1,1)};
+   const savedView83=[landViewInitialized83,walkSinceDrive83];landViewInitialized83=false;walkSinceDrive83=false;const initial83=initialDriveView83(false,true),held83=initialDriveView83(false,true),transfer83=initialDriveView83(false,false),afterTransfer83=initialDriveView83(false,true);initialDriveView83(true,false);const remount83=initialDriveView83(false,true);[landViewInitialized83,walkSinceDrive83]=savedView83;const v=dragLook83(100,50,.007);drive={initial83,held83,transfer83,afterTransfer83,remount83,yaw:v.yaw,pitch:v.pitch,stopped:landYaw69(0,1,1/60),low:landYaw69(2,1,1),high:landYaw69(30,1,1)};
    const fade=[];for(const d of [3,1,.7,.3,.05]){avatarFade83(actor,d);fade.push(actor.material.opacity);}avatarFade83(actor,3);drive.fade=fade;
   }finally{
    if(homeAction29.rest)endSleep32();Object.assign(ap159,{atHouse:saved.atHouse,view:saved.view,eye:saved.eye,inPassenger:saved.inPassenger});orbitYaw=saved.orbitYaw;orbitPitch=saved.orbitPitch;carYaw=saved.carYaw;window.world159WalkView75=saved.walkView;homeAction29.near=saved.near;homeMore31.hidden=saved.hidden;human119.spawnWalk(saved.position.clone().add(new THREE.Vector3(0,-1.01,0)),saved.yaw);avatarFade83(actor,3);leaveResidence48();
