@@ -171,6 +171,25 @@ function ground83(x,y,z){""")
     # function. No special indoor camera pitch conversion.
     rep("const anchor80=actor.position.clone().add(new THREE.Vector3(0,.30,0));camera.position.copy(houseCamera80(camera,anchor80,camera.position.clone(),dt));camera.lookAt(human119.cameraTarget41());avatarFade83(actor,camera.position.distanceTo(anchor80));",
         "worldCamera83(actor,dt);")
+    # Walking through the cabin and using the explicit exit button must not
+    # reorient the camera. Keep the normal shoulder target for third person.
+    rep("const target=anchor.clone();if(origin)target.sub(origin);cam.lookAt(target);",
+        "const target=human119.cameraTarget41();if(origin)target.sub(origin);cam.lookAt(target);")
+    rep("orbitYaw=Math.atan2(dir.x,dir.z)-carYaw;orbitPitch=.16;human119.camera(1);clearInput41();return true;",
+        "human119.camera(1);clearInput41();return true;")
+    # Existing camera regression previously found zero walls because the B1
+    # walls are instanced. Test the actual transformed instance boxes, not
+    # the bounding rectangle of the entire instanced group.
+    rep("const candidates=index.items.filter(({o,b})=>{const z=b.getSize(new THREE.Vector3());return visible80(o)&&!o.isInstancedMesh&&z.y>2&&Math.min(z.x,z.z)<.55&&Math.max(z.x,z.z)>2;});",
+        """const candidates=[];
+  const bounds80=(o,b)=>{const z=b.getSize(new THREE.Vector3());if(z.y>2&&Math.min(z.x,z.z)<.55&&Math.max(z.x,z.z)>2)candidates.push({o,b});};
+  for(const {o,b} of index.items){
+   if(!visible80(o))continue;
+   if(!o.isInstancedMesh){bounds80(o,b);continue;}
+   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+   const mat=new THREE.Matrix4();
+   for(let i=0;i<o.count;i++){o.getMatrixAt(i,mat);mat.premultiply(o.matrixWorld);bounds80(o,o.geometry.boundingBox.clone().applyMatrix4(mat));}
+  }""")
     # Gate for direct, bidirectional door interactions, in both parking phases.
     rep(" if(new URLSearchParams(location.search).has('verify80'))window.world159Camera80=()=>{", """ if(new URLSearchParams(location.search).has('verify86'))window.world159Seam86=()=>{
   if(!ready||!collision159||human119.state!=='walk')return null;

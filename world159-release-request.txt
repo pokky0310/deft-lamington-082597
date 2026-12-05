@@ -27,3 +27,5 @@ Stage86: restore exterior input and live bidirectional residence/garage integrat
 Stage86 validation: terrace bidirectional interaction and passage (retry 2)
 
 Stage86 retry 3: common canvas, pedestrian speed/zoom and actual first-person and touch QA.
+
+Stage86 retry 4: actual garage wall instance regression and preserve lift exit view.
