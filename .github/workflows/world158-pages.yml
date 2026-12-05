@@ -334,8 +334,10 @@ jobs:
           print("WORLD159 Stage51: smaller foliage tiles, mobile memory budget and protected window view")
           preview = runpy.run_path("world159-stage52.py")["stage52"](preview)
           print("WORLD159 Stage52: prewarmed residence horizon and bounded GPU retention")
+          preview = runpy.run_path("world159-stage53.py")["stage53"](preview)
+          print("WORLD159 Stage53: refined northern rolling terrain and indoor prewarm")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage52: window prewarm and continuous scenery + Stage51\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage53: rolling northern terrain + Stage52\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -378,6 +380,6 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: residence-qa52
+          name: residence-qa53
           path: residence-qa48
           if-no-files-found: warn
