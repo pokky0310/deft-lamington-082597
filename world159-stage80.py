@@ -29,8 +29,8 @@ def stage80(html):
          "const high80=$('quality').value==='high',transitionCap=high80?1:(window.world159OutdoorCap48||1);if(!enabled)return desired*transitionCap;const pixels=Math.max(1,innerWidth*innerHeight),budget=high80?(mobile?5200000:9000000):(mobile?3000000:5500000);")
     once("Math.min(desired*factor*transitionCap,Math.sqrt(budget/pixels))",
          "Math.min(desired*(high80?Math.max(.78,factor):factor)*transitionCap,Math.sqrt(budget/pixels))")
-    once("t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());",
-         "t.anisotropy=Math.min(12,renderer.capabilities.getMaxAnisotropy());")
+    once("t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());",
+         "t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(12,renderer.capabilities.getMaxAnisotropy());")
     once("const sandMap56=sandTexture56();",
          "const sandMap56=sandTexture56();sandMap56.anisotropy=Math.min(12,renderer.capabilities.getMaxAnisotropy());")
     once("function setupHouse71(house){",
