@@ -46,5 +46,5 @@ try{
  report.input=input;fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));console.log('REAL POINTER',JSON.stringify(input));
  if(input.some(t=>!(t.down.pitch>t.first.pitch+.1)||Math.abs(t.held.pitch-t.down.pitch)>.05||!(t.up.pitch<t.down.pitch-.1)))throw Error('Stage86 real pointer direction/persistence gate failed');
  const rows=Object.fromEntries(report.rows.map(r=>[r.name,r.point]));
- if(!report.fromOutside||!report.opened||!(rows.entry_from_world86[0]<34.8)||!(rows.entry_to_world86[0]>35.05)||!(rows.terrace_from_world86[1]>.22)||!(rows.terrace_to_world86[1]<-.48)||!(report.garageDistance>1)||!(report.runSpeed>1)||report.shots.some(r=>!r.calls||r.contextLost))throw Error('Stage86 seamless movement gate failed');
+ if(!report.fromOutside||!report.opened||!report.glassNearby||!report.glassOpened||!(rows.entry_from_world86[0]<34.8)||!(rows.entry_to_world86[0]>35.05)||!(rows.terrace_from_world86[1]>.22)||!(rows.terrace_to_world86[1]<-.48)||!(report.garageDistance>1)||!(report.runSpeed>1)||report.shots.some(r=>!r.calls||r.contextLost))throw Error('Stage86 seamless movement gate failed');
 }finally{ws?.close();chrome.kill();server.kill();}

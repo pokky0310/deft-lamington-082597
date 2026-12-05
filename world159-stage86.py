@@ -43,6 +43,10 @@ function ground83(x,y,z){""")
         "if(houseDomain83(la)||houseDomain83(lb)||collision159.height(la.x,la.y,la.z)!==null||collision159.height(lb.x,lb.y,lb.z)!==null)return false;")
     rep("return ap159.inPassenger||houseDomain83(p)||(p.z<-.6&&parkingGround159(x,y,z)!=null);",
         "return ap159.inPassenger||parkingDomain86(x,y,z)||houseDomain83(p)||(collision159?.height(p.x,p.y,p.z)!=null);")
+    # The authored terrace action was placed 1.6m inside the facade.
+    # Anchor it to the actual sliding opening/sill so either approach can use it.
+    rep("const b=new T.Box3(V(8.9,1.60,.1),V(12.6,2.7,2.1));actions.push({id:'glass'",
+        "const b=new T.Box3(V(9.98,-.48,.012),V(10.86,.22,2.1));actions.push({id:'glass'")
     # An exterior visitor must not depend on the car's lift phase or the indoor
     # view flag to interact with an actual nearby door or furniture.
     rep("smart33.hidden&&!secret36?.busy&&ap159.atHouse&&!ap159.inPassenger&&ap159.view==='walk'",
@@ -125,7 +129,7 @@ function ground83(x,y,z){""")
     rep(" if(new URLSearchParams(location.search).has('verify80'))window.world159Camera80=()=>{", """ if(new URLSearchParams(location.search).has('verify86'))window.world159Seam86=()=>{
   if(!ready||!collision159||human119.state!=='walk')return null;
   const actor=human119.actor(),old={phase:lift145.phase,atHouse:ap159.atHouse,view:ap159.view,walkFloor:ap159.walkFloor,passenger:ap159.inPassenger,orbitYaw,orbitPitch,walkView:window.world159WalkView75,pos:actor.position.clone().add(new THREE.Vector3(0,-1.01,0)),yaw:actor.rotation.y};
-  const rows=[],shots=[],entry86=homeAction29.items.find(i=>i.kind==='door'),glass86=luxury33.devices.get('glass'),entryState86=entry86?.on,glassState86=glass86?.target;
+  const rows=[],shots=[],terraceProbe=[],entry86=homeAction29.items.find(i=>i.kind==='door'),glass86=luxury33.devices.get('glass'),entryState86=entry86?.on,glassState86=glass86?.target;
   const snap=(name)=>{human119.camera(1);worldCamera83(actor,.0167);renderResidence48(actor,performance.now(),true,false);shots.push({name,image:renderer.domElement.toDataURL('image/png'),calls:renderer.info.render.calls,contextLost:renderer.getContext().isContextLost()});};
   const walk=(name,a,b,frames)=>{const start=coords(...a),dir=coords(...b).sub(start),yaw=Math.atan2(dir.x,dir.z);human119.spawnWalk(start,yaw);orbitYaw=yaw-carYaw;orbitPitch=.15;ap159.view='walk';homeActionUpdate29();const result=human119.motionProbe72('walk',frames);const point=root.worldToLocal(actor.position.clone());point.z-=1.01;rows.push({name,point:point.toArray(),speed:result.speed});snap(name);};
   try{
@@ -136,12 +140,19 @@ function ground83(x,y,z){""")
    const opened=door?.on===true;
    walk('entry_from_world86',[36.1,17.4,.14],[33.9,17.4,.1344],105);
    walk('entry_to_world86',[33.95,17.4,.1344],[36.2,17.4,.14],105);
-   if(glass){const d=luxury33.devices.get('glass');human119.spawnWalk(coords(10.42,-.85,.115),0);homeActionUpdate29();if(homeAction29.nearby.includes(glass)&&d.target<.99){homeAction29.near=glass;homeActionUse29();}for(let i=0;i<100;i++)luxury33.tick(.02,luxuryActor33());root.updateWorldMatrix(true,true);}
+   let glassNearby=false,glassOpened=false,glassClosedBlocks=false;
+   if(glass){const d=luxury33.devices.get('glass');human119.spawnWalk(coords(10.42,-.85,.115),0);homeActionUpdate29();
+    glassNearby=homeAction29.nearby.includes(glass);
+    glassClosedBlocks=collision159.blocked(new THREE.Vector3(10.42,-.45,.115),new THREE.Vector3(10.42,.35,0));
+    if(glassNearby&&d.target<.99){homeAction29.near=glass;homeActionUse29();}
+    for(let i=0;i<100;i++)luxury33.tick(.02,luxuryActor33());root.updateWorldMatrix(true,true);glassOpened=d.v>.999;
+    for(let y=-.85;y<=.91;y+=.05){const a=new THREE.Vector3(10.42,y,.10),b=a.clone();b.y+=.04;const h=collision159.height(a.x,a.y,a.z);terraceProbe.push({y,h,blocked:collision159.blocked(a,b),luxury:luxury33.blocked(a,b),world:walkBlocked83(coords(a.x,a.y,a.z),coords(b.x,b.y,b.z))});}
+   }
    walk('terrace_from_world86',[10.42,-.85,.115],[10.42,.40,0],85);
    walk('terrace_to_world86',[10.42,.90,0],[10.42,-.85,.115],85);
    const o=parkingOrigin159();lift145.phase='basement';ap159.walkFloor=0;ap159.atHouse=false;human119.spawnWalk(o.clone().add(new THREE.Vector3(0,0,17)),0);orbitYaw=-carYaw;
    const garageBefore=actor.position.clone(),run=human119.motionProbe72('run',60),garageDistance=actor.position.distanceTo(garageBefore);
-   return {closed,fromOutside,opened,rows,garageDistance,runSpeed:run.speed,shots};
+   return {closed,fromOutside,opened,glassNearby,glassOpened,glassClosedBlocks,terraceProbe,rows,garageDistance,runSpeed:run.speed,shots};
   }finally{
    if(entry86&&entry86.on!==entryState86){human119.spawnWalk(coords(32.5,17.4,.1344),0);homeAction29.near=entry86;homeMore31.hidden=false;homeActionUse29();}
    if(glass86){luxury33.set('glass',glassState86,null);for(let i=0;i<20;i++)luxury33.tick(.1,null);}
