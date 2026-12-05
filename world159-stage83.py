@@ -21,7 +21,7 @@ function initialDriveView83(walking,land){
  return null;
 }
 function driveLook83(dx,dy,gain){
- const v=dragLook83(dx,dy,gain);carYaw=wrap117(carYaw+v.yaw+orbitYaw);orbitYaw=0;
+ const v=dragLook83(dx,dy,gain);carYaw=wrap117(carYaw+v.yaw);
  orbitPitch=clamp52(orbitPitch+v.pitch,-1.55334,1.55334);rig.rotation.y=carYaw;
  aim117.yaw=carYaw;aim117.turnRate=0;lastDriveLook69=performance.now();
 }
