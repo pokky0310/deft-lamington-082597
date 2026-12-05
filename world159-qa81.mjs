@@ -30,6 +30,12 @@ try{
   if(home.exceptionDetails)errors.push(home.exceptionDetails.exception?.description||home.exceptionDetails.text);
   if(home.result?.value?.rows){report.home71=home.result.value.home71;report.residence=home.result.value.rows.filter(r=>!r.name.startsWith('interior81_')).map(r=>({...r,image:undefined}));report.rows.push(...home.result.value.rows);}
  }
+ // Persist residential screenshots immediately, even if later transfer QA fails.
+ if(report?.home71?.interior81){
+  for(const row of report.rows.filter(x=>x.name.startsWith('interior81_'))){if(row.image?.startsWith('data:image/png;base64,'))fs.writeFileSync(out+'/'+row.name+'.png',Buffer.from(row.image.split(',')[1],'base64'));}
+  fs.writeFileSync(out+'/interior81-report.json',JSON.stringify({report:{home71:report.home71}},null,2));
+  console.log('Interior81 actual captures',JSON.stringify(report.home71.interior81));
+ }
  if(report?.rows){
   const cam80=await send('Runtime.evaluate',{expression:"window.world159Camera80?.()",returnByValue:true,awaitPromise:true});
   if(cam80.exceptionDetails)errors.push(cam80.exceptionDetails.exception?.description||cam80.exceptionDetails.text);
