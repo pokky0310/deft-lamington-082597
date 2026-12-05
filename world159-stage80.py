@@ -59,7 +59,15 @@ def stage80(html):
     if(rows.length>=4)break;
    }if(rows.length>=4)break;
   }
-  return {rows,audit:{...cameraAudit80},highTarget:qualityRatio38('high',innerWidth,innerHeight,devicePixelRatio,true),standardTarget:qualityRatio38('standard',innerWidth,innerHeight,devicePixelRatio,true),anisotropy:groundTexture54.anisotropy};
+  const residence80=[];
+  if(collision159?.walls)for(const wall of collision159.walls){
+   const b=wall.b;if(!b)continue;const sz=b.getSize(new THREE.Vector3());if(sz.z<1.5||Math.min(sz.x,sz.y)>.48||Math.max(sz.x,sz.y)<2)continue;
+   const center=b.getCenter(new THREE.Vector3()),axis=sz.x<sz.y?'x':'y',a=center.clone(),d=center.clone();a[axis]+=1.15;d[axis]-=2;
+   const safe=collision159.cameraClear(a,d);if(a.distanceTo(safe)>=a.distanceTo(d)-.2)continue;
+   residence80.push({name:wall.name,wanted:a.distanceTo(d),actual:a.distanceTo(safe),inside:b.containsPoint(safe)});
+   if(residence80.length>=5)break;
+  }
+  return {rows,residence80,audit:{...cameraAudit80},highTarget:qualityRatio38('high',innerWidth,innerHeight,devicePixelRatio,true),standardTarget:qualityRatio38('standard',innerWidth,innerHeight,devicePixelRatio,true),anisotropy:groundTexture54.anisotropy};
  };
  if(new URLSearchParams(location.search).has('verify79'))window.world159Delivery79=""")
     return html
