@@ -9,3 +9,5 @@ Stage85 garage wall collision ordering verification.
 Stage85 land camera recenter removal.
 
 Stage85 diagonal initial camera and transition persistence QA.
+
+Stage85 opposite-side 20-degree initial camera and matching QA.
