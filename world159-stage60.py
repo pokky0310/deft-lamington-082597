@@ -5,6 +5,9 @@ def stage60(html):
         old=old.encode();new=new.encode()
         assert html.count(old)==1,("Stage60 anchor",old[:120],html.count(old))
         html=html.replace(old,new,1)
+    # GLSL patch is a reserved keyword (observed actual Stage58 shader compile failure).
+    once("float patch=clamp(dot(broad,vec3(.25,.65,.10))*3.0,0.,1.);vec3 litter=mix(vec3(.115,.077,.040),fine*vec3(1.10,1.0,.80),.52+.42*patch);litter*=.74+.55*patch;",
+         "float groundPatch60=clamp(dot(broad,vec3(.25,.65,.10))*3.0,0.,1.);vec3 litter=mix(vec3(.115,.077,.040),fine*vec3(1.10,1.0,.80),.52+.42*groundPatch60);litter*=.74+.55*groundPatch60;")
     anchor="function mergedGeometry47(records){"
     once(anchor,Path(__file__).with_name("world159-grass60.js").read_text()+"\n"+anchor)
     start=html.index(b"function initGrass56(){")
