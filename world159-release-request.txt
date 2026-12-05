@@ -1,3 +1,2 @@
-WORLD159 Stage75
-Fix settings modal hit targets and separated elevator panel. Improve graphics targets, three pedestrian camera modes, first-person original-avatar arm geometry, seated avatar and action reach, new segment-based crouch/jump and running actions. Preserve verified Stage73 world; bypass unpublished Stage74. QA real browser input geometry, movement and captures. Room door construction still requires actual opening geometry audit.
-Base: published Stage73 b814677d97cf77839ffd6bcbedba589d4ac6f7d1
+WORLD159 Stage76
+Fix upper-right settings button itself: dedicated top layer, explicit open handler, suppress gesture propagation. Actual Chromium touch dispatch verifies open, close, reopen and captures settings. Include Stage75 (passed actual WebGL and controls tests but Pages deploy failed). Retry Pages deployment after artifact propagation. Preserve game state and prior features.
