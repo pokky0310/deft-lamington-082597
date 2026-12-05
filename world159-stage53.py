@@ -24,12 +24,13 @@ joinedGeo36E.rotateX(-Math.PI/2);
 const terrainKeep53=new Map(),terrainKeepCell53=48;
 function terrainProtectSegment53(ax,az,bx,bz,r){
  const s={ax,az,bx,bz,r},pad=r+28;
+ if(Math.max(ax,bx)+pad<-600||Math.min(ax,bx)-pad>600||Math.max(az,bz)+pad<-1380||Math.min(az,bz)-pad>-620)return;
  for(let x=Math.floor((Math.min(ax,bx)-pad)/terrainKeepCell53);x<=Math.floor((Math.max(ax,bx)+pad)/terrainKeepCell53);x++)
   for(let z=Math.floor((Math.min(az,bz)-pad)/terrainKeepCell53);z<=Math.floor((Math.max(az,bz)+pad)/terrainKeepCell53);z++){const k=x+','+z;if(!terrainKeep53.has(k))terrainKeep53.set(k,[]);terrainKeep53.get(k).push(s);}
 }
 for(const road of [...roadPaths45,...guardrailPaths20]){
  const pts=road.points;if(!pts||pts.length<2)continue;
- for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if(a.length!==2||b.length!==2)continue;terrainProtectSegment53(a[0],a[1],b[0],b[1],Math.max(14,(road.width||8)*.5+9));}
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if(a.length<2||b.length<2)continue;terrainProtectSegment53(a[0],a.length===3?a[2]:a[1],b[0],b.length===3?b[2]:b[1],Math.max(14,(road.width||8)*.5+9));}
 }
 for(const poly of [...lakePolys27.map(l=>l.poly),westLakeClosure27]){
  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];terrainProtectSegment53(a[0]-WATER_MAP_W*.5,a[1]-WATER_MAP_H*.5,b[0]-WATER_MAP_W*.5,b[1]-WATER_MAP_H*.5,22);}
@@ -54,7 +55,7 @@ function terrainRelief53(x,z,w){
  return w*(broad+small+gully);
 }
 function joinedHeight36E(x,z){
- const h=baseJoinedHeight53(x,z);return Math.max(h<0?h:0,h+terrainRelief53(x,z,terrainMask53(x,z,h)));
+ const h=baseJoinedHeight53(x,z),w=terrainMask53(x,z,h);return w===0?h:Math.max(0,h+terrainRelief53(x,z,w));
 }
 function baseJoinedHeight53(x,z){
  const modified=estateHeight122(x,z);""")
@@ -74,6 +75,11 @@ terrainAudit44.outputTriangles=idx44.length/3;""")
     # More terrain culling granularity without duplicating the shared attribute buffers.
     once("const key=Math.floor(x/3/256)+','+Math.floor(z/3/256);",
          "const key=Math.floor(x/3/160)+','+Math.floor(z/3/160);")
+    # Warm the interior sightline too; it was the largest remaining first-view upload spike.
+    once("['window_1f',[6.4,2.4,1.65],[6.4,-55,1.1]],",
+         """['room_1f',[6.4,2.4,1.65],[15,9,1.1]],
+    ['window_1f',[6.4,2.4,1.65],[6.4,-55,1.1]],""")
+    once("warm52.done=warm52.views.length===4", "warm52.done=warm52.views.length===5")
     # Keep additional verification separate from the residence's previous four test views.
     once("return {rows,warmup:warm52,perf:window.world159ResidencePerf48()};",
          """// Actual world terrain views, separate from the house frames.
