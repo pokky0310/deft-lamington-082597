@@ -7,3 +7,5 @@ Stage85 physical swimming boundary integration; rebuild and verify.
 Stage85 garage wall collision ordering verification.
 
 Stage85 land camera recenter removal.
+
+Stage85 diagonal initial camera and transition persistence QA.
