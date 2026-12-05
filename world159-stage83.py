@@ -24,6 +24,7 @@ function driveLook83(dx,dy,gain){
  const v=dragLook83(dx,dy,gain);carYaw=wrap117(carYaw+v.yaw);
  orbitPitch=clamp52(orbitPitch+v.pitch,-1.55334,1.55334);rig.rotation.y=carYaw;
  aim117.yaw=carYaw;aim117.turnRate=0;lastDriveLook69=performance.now();
+ if(flight>.95&&!transition)rig.rotation.x=clamp52(orbitPitch,-.65,.65);
 }
 function walkLook83(dx,dy,gain){const v=dragLook83(dx,dy,gain);orbitYaw=wrap117(orbitYaw+v.yaw);orbitPitch=clamp52(orbitPitch+v.pitch,-1.55334,1.55334);}
 function landYaw69(speed,steer,dt,garage=false){""")
@@ -37,7 +38,7 @@ function landYaw69(speed,steer,dt,garage=false){""")
  if(v<.02)return 0;
  const rate=Math.min(v*(garage?.50:.40),garage?2.0:1.85,(garage?3.0:6.2)/Math.max(v,.1));
  return -steer*rate*dt*Math.sign(speed);""")
-    rep("if(human119?.active()){orbitYaw=wrap117(orbitYaw-dx*gain);orbitPitch=clamp52(orbitPitch+dy*gain*.8,-1.55334,1.55334);return;}","if(human119?.active()){walkLook83(dx,dy,gain);return;}\n if(!guide118&&!marineMode18&&!diving52&&!transition&&flight<.015){driveLook83(dx,dy,gain);return;}")
+    rep("if(human119?.active()){orbitYaw=wrap117(orbitYaw-dx*gain);orbitPitch=clamp52(orbitPitch+dy*gain*.8,-1.55334,1.55334);return;}","if(human119?.active()){walkLook83(dx,dy,gain);return;}\n if(!guide118&&!marineMode18&&!diving52&&!transition){driveLook83(dx,dy,gain);return;}")
     rep("if(!landManual69||performance.now()-lastDriveLook69>1100){const k=landManual69&&Math.abs(moveSpeed)>1?1.65:.22;orbitYaw=wrap117(orbitYaw+wrap117(-orbitYaw)*(1-Math.exp(-k*dt)));}","if(!landManual69){orbitYaw=wrap117(orbitYaw+wrap117(-orbitYaw)*(1-Math.exp(-.22*dt)));}")
     rep("const aimed=!human119?.active()&&!guide118&&!touchDevice40&&viewSteering117&&aim117.yaw!==null;const landManual69=!human119?.active()&&!guide118&&!marineMode18&&!diving52&&!transition&&flight<.015;","const landManual69=!human119?.active()&&!guide118&&!marineMode18&&!diving52&&!transition&&flight<.015;const aimed=!landManual69&&!human119?.active()&&!guide118&&!touchDevice40&&viewSteering117&&aim117.yaw!==null;const initialView83=initialDriveView83(human119?.state==='walk',landManual69);if(initialView83!==null)orbitYaw=initialView83;")
     rep("if(ap159.view==='walk'||ap159.inPassenger){orbitYaw-=(e.clientX-ap159.drag.x)*.007;orbitPitch=THREE.MathUtils.clamp(orbitPitch+(e.clientY-ap159.drag.y)*.005,-1.55334,1.55334);}else ap159.angle-=(e.clientX-ap159.drag.x)*.007;","if(ap159.view==='walk'||ap159.inPassenger){walkLook83(e.clientX-ap159.drag.x,e.clientY-ap159.drag.y,cameraDragGain83(e));}else ap159.angle-=(e.clientX-ap159.drag.x)*.007;")
@@ -179,7 +180,7 @@ function houseCamera80(cam,anchor,desired,dt){""")
     # Restore opacity each frame before rendering (including carrier/bed switches).
     rep("else if(actor){human119.camera(dt);if(ap159.eye){","else if(actor){human119.camera(dt);if(homeAction29.rest?.kind==='bed'){avatarFade83(actor,3);}else if(homeAction29.rest?.kind==='seat'){/* seatCamera83 owns the orbit */}else if(ap159.eye){")
     rep("cam.updateProjectionMatrix();actor.visible=true;return true;","cam.updateProjectionMatrix();actor.visible=true;avatarFade83(actor,view.distanceTo(anchor));return true;")
-    rep("camera.position.lerp(cPos,dragging?1:1-Math.exp", "if(!human119.active()&&!marineMode18&&!diving52&&!transition&&flight<.015){const aimDirection83=new THREE.Vector3(Math.sin(carYaw)*Math.cos(orbitPitch),-Math.sin(orbitPitch),Math.cos(carYaw)*Math.cos(orbitPitch));camera.position.copy(cPos);camera.lookAt(cPos.clone().add(aimDirection83.multiplyScalar(100)));}else camera.position.lerp(cPos,dragging?1:1-Math.exp")
+    rep("camera.position.lerp(cPos,dragging?1:1-Math.exp", "if(!human119.active()&&!marineMode18&&!diving52&&!transition){const aimDirection83=new THREE.Vector3(Math.sin(carYaw)*Math.cos(orbitPitch),-Math.sin(orbitPitch),Math.cos(carYaw)*Math.cos(orbitPitch));camera.position.copy(cPos);camera.lookAt(cPos.clone().add(aimDirection83.multiplyScalar(100)));}else camera.position.lerp(cPos,dragging?1:1-Math.exp")
     rep("try{renderResidence48(actor,now);}finally{actor.visible=actorVisible;}", "try{updateTraffic55(dt);updateMap59(dt);updateDiveView52(dt);renderResidence48(actor,now,true,false);}finally{actor.visible=actorVisible;}")
     rep("sleeping32:()=>homeAction29.rest?.kind==='bed',seated75:", "ground83,walkBlocked83,waterBlocked83,worldCamera83,standFromSeat83,sleeping32:()=>homeAction29.rest?.kind==='bed',seated75:")
     rep(" if(new URLSearchParams(location.search).has('verify80'))window.world159Camera80=()=>{", """ if(new URLSearchParams(location.search).has('verify83'))window.world159Play83=()=>{
