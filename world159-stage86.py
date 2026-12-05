@@ -127,6 +127,12 @@ function ground83(x,y,z){""")
  }
 """+src[b:]
     rep("apVisible159(true);dockDrivePose118();","apVisible159(true);if(human119.state==='walk')ap159.eye=window.world159WalkView75===1;if(!human119.active())dockDrivePose118();")
+    # The unified walking renderer returns before the showroom-only cinematic
+    # branch. Clear the transfer CSS immediately on completion, so the actual
+    # B1 terminal is interactive again and a parked car can be retrieved.
+    rep("const plan=ap159.plan,p=parkingScene159.pose(plan,ap159.t),busy=ap159.state==='parking'||ap159.state==='retrieving',parked=ap159.state==='parked';",
+        """const plan=ap159.plan,p=parkingScene159.pose(plan,ap159.t),busy=ap159.state==='parking'||ap159.state==='retrieving',parked=ap159.state==='parked';
+  if(!busy||ap159.view!=='follow'||ap159.inPassenger||ap159.atHouse){document.documentElement.classList.remove('delivery79');deliveryCam79.active=false;}""")
     # Same renderer, camera and world coordinates for the actual cabin and B1/B2/B3.
     # Keep standalone garage scene for deliberate showroom/vehicle cinematic modes.
     rep("   leaveResidence48();exterior40=false;\n   const parent=root.parent,cab=parkingScene159.cabin",

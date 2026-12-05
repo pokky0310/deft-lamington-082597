@@ -33,3 +33,5 @@ Stage86 retry 4: actual garage wall instance regression and preserve lift exit v
 Stage86 retry 5: dry road, live frame and actual outdoor third-person pitch regression.
 
 Stage86: remove stale residence/basement HUD outside; gate actual rendered outdoor input.
+
+Stage86: release cinematic HUD on completion so B1 actual terminal can reopen and retrieve; strengthen delivery gate.
