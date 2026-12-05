@@ -1,3 +1,3 @@
-WORLD159 Stage54
-Restore Stage52 terrain geometry and heights; add shared 512px grass/dry grass/soil material with distance fade and preserve rock/coast; keep interior prewarm; actual same-camera before/after rendering QA.
-Base: Stage52 2ce503f29132b415d5601fe8bbfb025a319474bb
+WORLD159 Stage55
+Reference-based dark grass litter, bark and crown shading, irregular leaf geometry, water and seabed appearance, humanoid swimming and submerge/surface controls prototype, actual forest and shore QA. No terrain height changes; preserve existing world and window prewarm.
+Base: Stage54 cbbb3c899de586278a60b4653a77224206b8ac3e
