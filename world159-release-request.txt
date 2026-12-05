@@ -1,2 +1,4 @@
 WORLD159 Stage80
 Correct residence camera collision source; swept garage wall/near-plane obstacle avoidance with immediate shortening and gradual recovery. Include automatic delivery camera. Native high target up to DPR3 on mobile with 5.2M pixel cap; remove residence-only quality cap for explicit high; preserve adaptive control and low settings. Improve floor/ground texture anisotropy and wall pattern anti-aliasing. Actual garage wall renders, residence collision tests, real graphics change handler and measured framebuffer required, plus existing Stage79 settings and complete vehicle transfer. Avatar, doors, terrain and outside-world camera collision still need separate visual review. No iPhone FPS claim.
+
+QA follow-up: Stage79 native settings open/close/reopen passed; initial delivery terminal was not yet visible. Poll actual hit targets before touch instead of treating a single premature tap as a transfer failure.
