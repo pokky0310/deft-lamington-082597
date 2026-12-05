@@ -13,3 +13,5 @@ Stage85 diagonal initial camera and transition persistence QA.
 Stage85 opposite-side 20-degree initial camera and matching QA.
 
 Stage85 central vehicle aim and immediate heading alignment.
+
+Preserve diagonal camera offset during steering.
