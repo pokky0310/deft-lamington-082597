@@ -372,10 +372,10 @@ jobs:
           print("WORLD159 Stage72: readable HUD and continuous avatar motion")
           preview = runpy.run_path("world159-stage73.py")["stage73"](preview)
           print("WORLD159 Stage73: final low stance motion and crawl")
-          preview = runpy.run_path("world159-stage74.py")["stage74"](preview)
-          print("WORLD159 Stage74: articulated crouch and phased jump")
+          preview = runpy.run_path("world159-stage75.py")["stage75"](preview)
+          print("WORLD159 Stage75: UI input, view modes and new motion")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage74: crouch and jump correction + Stage73\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage75: controls and motion + verified Stage73\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -395,17 +395,17 @@ jobs:
           node --check _site/WORLD119_INTEGRATION.js
       - name: Actual WebGL residence verification (software Chromium)
         timeout-minutes: 12
-        run: node world159-qa74.mjs
+        run: node world159-qa75.mjs
       - name: Assemble actual motion capture board
         run: |
           python3 -c 'import PIL' || python3 -m pip install pillow
-          python3 world159-motion-board74.py
+          python3 world159-motion-board75.py
       - name: Upload residence verification screenshots and metrics
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: motion-qa74
+          name: motion-qa75
           path: residence-qa48
           if-no-files-found: warn
       - uses: actions/configure-pages@v5
