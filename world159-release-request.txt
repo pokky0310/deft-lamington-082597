@@ -3,3 +3,5 @@ Source 39620e8b5b8780f0ac15ec5be85b560739444efe
 Run full WebGL QA before Pages deployment.
 
 Stage85 physical swimming boundary integration; rebuild and verify.
+
+Stage85 garage wall collision ordering verification.
