@@ -1,3 +1,3 @@
-WORLD159 Stage74
-Correct unnatural airborne and crouch motion. Derive per-avatar hip, knee and ankle centers from actual rest mesh; articulate legs with weighted rotations rather than vertical compression. Preserve original jump anticipation and touchdown; use one airborne trajectory, knee tuck, no per-frame lowest-vertex reanchoring in flight. Retain all other controls and world. Require five distinct jump-phase checks and closer actual screenshots, prior crawl and world QA.
-Base: Stage73 b814677d97cf77839ffd6bcbedba589d4ac6f7d1
+WORLD159 Stage75
+Fix settings modal hit targets and separated elevator panel. Improve graphics targets, three pedestrian camera modes, first-person original-avatar arm geometry, seated avatar and action reach, new segment-based crouch/jump and running actions. Preserve verified Stage73 world; bypass unpublished Stage74. QA real browser input geometry, movement and captures. Room door construction still requires actual opening geometry audit.
+Base: published Stage73 b814677d97cf77839ffd6bcbedba589d4ac6f7d1
