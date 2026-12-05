@@ -378,8 +378,10 @@ jobs:
           print("WORLD159 Stage76: independent settings button")
           preview = runpy.run_path("world159-stage77.py")["stage77"](preview)
           print("WORLD159 Stage77: native settings modal and touch scrolling")
+          preview = runpy.run_path("world159-stage78.py")["stage78"](preview)
+          print("WORLD159 Stage78: single settings scroll surface")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage77: settings modal + Stage76\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage78: unified settings scroll + Stage77\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -399,7 +401,7 @@ jobs:
           node --check _site/WORLD119_INTEGRATION.js
       - name: Actual WebGL residence verification (software Chromium)
         timeout-minutes: 12
-        run: node world159-qa77.mjs
+        run: node world159-qa78.mjs
       - name: Assemble actual motion capture board
         run: |
           python3 -c 'import PIL' || python3 -m pip install pillow
@@ -409,7 +411,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: motion-qa77
+          name: motion-qa78
           path: residence-qa48
           if-no-files-found: warn
       - uses: actions/configure-pages@v5
