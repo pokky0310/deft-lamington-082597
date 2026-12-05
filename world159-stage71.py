@@ -93,6 +93,29 @@ def stage71(html):
          "if(ap159.inPassenger&&actor){cabinEye71(camera,actor);}")
     once("else if(ap159.inPassenger){pc.position.set(0,ap159.passengerY+1.70,53.35);pc.lookAt(0,ap159.passengerY+1.35,48);pc.fov=65;actor.visible=false;}",
          "else if(ap159.inPassenger){cabinEye71(pc,actor,origin);}")
+    # The keyboard shortcut and any legacy call path must not teleport a passenger.
+    start=html.index(b"function apLiftUse159(){")
+    end=html.index(b"function apLiftLeave159(){",start)
+    html=html[:start]+b"""function apLiftUse159(){if(!apNearLift159()||ap159.passengerPhase!=='idle')return false;apCloseTerminal159();if(Math.abs(ap159.passengerY-ap159.walkFloor)>.04)return apPassengerMove159(ap159.walkFloor);return false;}
+ """+html[end:]
+    once("function apPassengerMove159(to){if(ap159.passengerPhase!=='idle'",
+         "function apPassengerMove159(to){if(ap159.inPassenger){const a=human119.actor()?.position,o=parkingOrigin159();if(!a||Math.abs(a.x-o.x)>.72||a.z-o.z<50.60||a.z-o.z>53.40){toast('かごの中央まで歩いてください');return false;}liftWalkAudit71.rides++;}if(ap159.passengerPhase!=='idle'")
+    # Actual ground query diagnostic at known cabin/door coordinates; no player relocation.
+    once("function cabinEye71(cam,actor,origin=null){",
+         """function liftFloorAudit71(){
+  const saved={inPassenger:ap159.inPassenger,atHouse:ap159.atHouse,walkFloor:ap159.walkFloor,passengerY:ap159.passengerY,passengerPhase:ap159.passengerPhase,passengerDoor:ap159.passengerDoor};
+  const o=parkingOrigin159();try{
+   Object.assign(ap159,{inPassenger:false,atHouse:false,walkFloor:0,passengerY:0,passengerPhase:'idle',passengerDoor:1});
+   const b1=liftGround71(o.x,o.y,o.z+50.3)===o.y;
+   ap159.passengerDoor=0;const closed=liftGround71(o.x,o.y,o.z+50.3)===undefined;
+   Object.assign(ap159,{inPassenger:true,passengerDoor:1});const cabin=liftGround71(o.x,o.y,o.z+52)===o.y;
+   ap159.passengerPhase='moving';const moving=liftGround71(o.x,o.y,o.z+52)===null;
+   Object.assign(ap159,{inPassenger:true,atHouse:false,passengerY:homeLift159.height,passengerPhase:'idle',passengerDoor:1});
+   const top=liftGround71(o.x,o.y+homeLift159.height,o.z+54.4)===o.y+homeLift159.height;
+   return {b1,closed,cabin,moving,top};
+  }finally{Object.assign(ap159,saved);}
+ }
+ function cabinEye71(cam,actor,origin=null){""")
     # Ease vehicle transfer speed and fix the changing vertical offset on the pallet.
     once("const t=Math.min(1,lift145.age/18),f=inbound?t:1-t,link=vehicleLink159,",
          "const t=Math.min(1,lift145.age/18),u=t*t*(3-2*t),f=inbound?u:1-u,link=vehicleLink159,")
@@ -171,5 +194,5 @@ def stage71(html):
     ['glass_door_1f',[10.7,3.8,1.7],[10.7,.3,1.3],true],
     ['window_2f',[9.1,2.2,5.7],[9.1,-65,4.1],""")
     once("return {rows,warmup:warm52,perf:window.world159ResidencePerf48()};",
-         "return {rows,warmup:warm52,perf:window.world159ResidencePerf48(),home71:{finish:houseFinishAudit71,glass:homeAction29.items.some(i=>i.id==='glass'),reticle:!!document.getElementById('aimDot71'),lift:{...liftWalkAudit71}}};")
+         "return {rows,warmup:warm52,perf:window.world159ResidencePerf48(),home71:{finish:houseFinishAudit71,glass:homeAction29.items.some(i=>i.id==='glass'),reticle:!!document.getElementById('aimDot71'),lift:{...liftWalkAudit71},liftFloor:liftFloorAudit71()}};")
     return html
