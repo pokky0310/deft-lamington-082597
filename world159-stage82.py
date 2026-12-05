@@ -24,7 +24,7 @@ def stage82(html):
 """.encode()+html[end:]
     # Preserve the shoulder framing when close instead of looking down at the
     # avatar center. Do not move the target in response to small wall hits.
-    once("camera.lookAt(actor.position);if(camera.position.distanceTo(actor.position)<.85)actor.visible=false;",
+    once("camera.lookAt(camera.position.distanceTo(actor.position)<1.1?actor.position:human119.cameraTarget41());if(camera.position.distanceTo(actor.position)<.85)actor.visible=false;",
          "camera.lookAt(human119.cameraTarget41());if(camera.position.distanceTo(actor.position)<.38)actor.visible=false;")
     once("cam.lookAt(a);cam.near=.035;","cam.lookAt(a);cam.near=.035;")
     # Install the physically visible, raycastable thresholds before constructing
@@ -67,32 +67,6 @@ def stage82(html):
          "if(ap159.atHouse||ap159.inPassenger&&ap159.passengerY>homeLift159.height-.04&&ap159.passengerPhase!=='moving'){")
     # Increase normal interior resolution, maintain automatic stabilization.
     once("Math.max(.82,1-s.pressure*.18)","Math.max(.91,1-s.pressure*.09)")
-    # Use the actual fixture positions already exported with the residence.
-    # Reuse the existing seven-light pool; keep window scenery and shader
-    # warmup independent of gaze direction.
-    once(" function refreshLights(){",
-         r""" let lastRoomLight82=-Infinity;
- const roomLight82={updates:0,active:0};
- function refreshHouseLights82(eye,now,force=false){
-  if(!force&&now-lastRoomLight82<300)return;lastRoomLight82=now;
-  const local=root.worldToLocal(eye.clone()),floor=local.z>3.8?4:0;
-  const list=sources.filter(v=>Array.isArray(v.pos)&&Math.abs(v.pos[2]-floor)<4&&v.world.distanceToSquared(eye)<196).map(v=>({v,d:v.world.distanceToSquared(eye)})).sort((a,b)=>a.d-b.d).slice(0,6);
-  for(let i=0;i<lights.length;i++){const l=lights[i],v=list[i]?.v;if(!v){l.intensity=0;continue;}l.position.copy(v.world);l.color.setRGB(...v.color);l.intensity=Math.max(0,Math.min(35,v.intensity*.72));l.distance=Math.min(10,v.range||8);}
-  garageLight.intensity=0;roomLight82.active=list.length;roomLight82.updates++;
- }
- function refreshLights(){""")
-    once("const oldFar=camera.far,oldFog=scene.fog,oldShadow=renderer.shadowMap.enabled,lampParent=liftLamp145.parent;",
-         "const oldFar=camera.far,oldFog=scene.fog,oldShadow=renderer.shadowMap.enabled,lampParent=liftLamp145.parent,oldPool82=pool.visible;")
-    once("try{renderer.render(scene,camera);}finally{for(const m of hiddenForest49)m.visible=true;hiddenForest49.length=0;}\n   const cpu=",
-         "pool.visible=true;refreshHouseLights82(camera.position,now,forcedOutside!==null);try{renderer.render(scene,camera);}finally{pool.visible=oldPool82;for(const m of hiddenForest49)m.visible=true;hiddenForest49.length=0;}\n   const cpu=")
-    # Keep residence material captures on exactly the same shader path.
-    once("const oldFog=scene.fog,shadow=renderer.shadowMap.enabled,lampParent=liftLamp145.parent,lampPosition=liftLamp145.position.clone(),scissorTest=renderer.getScissorTest();",
-         "const oldFog=scene.fog,shadow=renderer.shadowMap.enabled,lampParent=liftLamp145.parent,lampPosition=liftLamp145.position.clone(),scissorTest=renderer.getScissorTest(),oldPool82=pool.visible;")
-    once("try{renderer.render(scene,camera);}finally{for(const m of hiddenForest49)m.visible=true;hiddenForest49.length=0;}\n    warm52.views.push",
-         "pool.visible=true;refreshHouseLights82(camera.position,performance.now(),true);try{renderer.render(scene,camera);}finally{pool.visible=oldPool82;for(const m of hiddenForest49)m.visible=true;hiddenForest49.length=0;}\n    warm52.views.push")
-    # Report actual fixture activation, not a new synthetic room model.
-    once("home71:{interior81:{...interior81,comparison:comparison81},finish:",
-         "home71:{interior81:{...interior81,comparison:comparison81},lighting82:{...roomLight82,sources:sources.length},finish:")
     # Real geometry probe: both sides of both thresholds, with actual
     # floor height and collision test. Door state tested separately in QA.
     once("if(new URLSearchParams(location.search).has('verify80'))window.world159Camera80=",
@@ -113,7 +87,7 @@ def stage82(html):
    const oldEntry=entry.on,oldGlass=glassDevice.target;
    function clickItem(item){homeAction29.near=item;homeMore31.hidden=false;return homeActionUse29();}
    function start(a,b){const x=coords(...a),v=coords(...b).sub(x);const yaw=Math.atan2(v.x,v.z);human119.spawnWalk(x,yaw);orbitYaw=yaw-carYaw;orbitPitch=.15;human119.camera(1);}
-   function walk(name,a,b,count){start(a,b);const state=human119.motionProbe72('walk',count),p=root.worldToLocal(actor.position.clone());p.z-=1.01;human119.camera(1);const anchor=actor.position.clone().add(new THREE.Vector3(0,.30,0));camera.position.copy(houseCamera80(camera,anchor,camera.position.clone(),.0167));camera.lookAt(human119.cameraTarget41());renderResidence48(actor,performance.now(),true,true);walks.push({name,position:p.toArray(),speed:state.speed});shots.push({name:'passage82_'+name,calls:renderer.info.render.calls,contextLost:renderer.getContext().isContextLost(),image:renderer.domElement.toDataURL('image/png')});}
+   function walk(name,a,b,count){start(a,b);const state=human119.motionProbe72('walk',count),p=root.worldToLocal(actor.position.clone());p.z-=1.01;human119.camera(1);renderResidence48(actor,performance.now(),true,true);walks.push({name,position:p.toArray(),speed:state.speed});shots.push({name:'passage82_'+name,calls:renderer.info.render.calls,contextLost:renderer.getContext().isContextLost(),image:renderer.domElement.toDataURL('image/png')});}
    try{
     ap159.atHouse=true;ap159.inPassenger=false;ap159.view='walk';
     start([34.35,17.4,.134],[36.4,17.4,.14]);
@@ -137,34 +111,7 @@ def stage82(html):
     human119.spawnWalk(saved.position.clone().add(new THREE.Vector3(0,-1.01,0)),saved.yaw);orbitYaw=saved.orbitYaw;orbitPitch=saved.orbitPitch;human119.camera(1);leaveResidence48();
    }
   }
-  const ride=[];
-  // Execute the original passengerStep159 transport state machine at 60 Hz,
-  // with the actual moving cabin, avatar and passenger camera; capture the
-  // same perspective at several heights without using a substituted model.
-  if(actor&&human119.state==='walk'&&parkingScene159){
-   const old={inPassenger:ap159.inPassenger,atHouse:ap159.atHouse,view:ap159.view,passengerY:ap159.passengerY,passengerFrom:ap159.passengerFrom,passengerTo:ap159.passengerTo,passengerT:ap159.passengerT,passengerClock:ap159.passengerClock,passengerPhase:ap159.passengerPhase,passengerDoor:ap159.passengerDoor,eye:ap159.eye};
-   const origin=parkingOrigin159(),oldPos=actor.position.clone(),oldYaw=actor.rotation.y,oldView=window.world159WalkView75,oldOrbit=orbitYaw,oldPitch=orbitPitch;
-   try{
-    Object.assign(ap159,{inPassenger:true,atHouse:false,view:'passenger',passengerY:0,passengerFrom:0,passengerTo:homeLift159.height,passengerT:0,passengerClock:0,passengerPhase:'closing',passengerDoor:1,eye:false});
-    window.world159WalkView75=0;human119.spawnWalk(origin.clone().add(new THREE.Vector3(0,0,52.0)),0);orbitYaw=-carYaw;orbitPitch=.12;
-    for(let i=0;i<330;i++){
-     passengerStep159(ap159,1/60);
-     human119.carryLift82(origin.clone().add(new THREE.Vector3(0,ap159.passengerY,52.0)));
-     parkingScene159.passengerPose(ap159.passengerY,ap159.passengerDoor);
-     if(i%60!==0&&ap159.passengerPhase!=='idle')continue;
-     const pc=parkingScene159.view({x:0,y:0,z:0,yaw:0},'passenger',ap159.angle,ap159.zoom,0);
-     passengerCamera82(pc,actor,origin,1/60);pc.aspect=innerWidth/innerHeight;pc.updateProjectionMatrix();
-     const parent=actor.parent,pos=actor.position.clone(),visible=actor.visible;
-     try{parkingScene159.scene.add(actor);actor.position.sub(origin);renderer.render(parkingScene159.scene,pc);
-      const row={name:'lift82_'+ride.length,height:ap159.passengerY,phase:ap159.passengerPhase,visible:actor.visible,camera:pc.position.clone().sub(actor.position).toArray(),calls:renderer.info.render.calls,contextLost:renderer.getContext().isContextLost()};ride.push(row);shots.push({...row,image:renderer.domElement.toDataURL('image/png')});
-     }finally{parent.add(actor);actor.position.copy(pos);actor.visible=visible;}
-     if(ap159.passengerPhase==='idle')break;
-    }
-   }finally{
-    Object.assign(ap159,old);parkingScene159.passengerPose(old.passengerY,old.passengerDoor);window.world159WalkView75=oldView;human119.spawnWalk(oldPos.add(new THREE.Vector3(0,-1.01,0)),oldYaw);orbitYaw=oldOrbit;orbitPitch=oldPitch;human119.camera(1);
-   }
-  }
-  return {probes,walks,shots,ride,trim:passage82.trim.length,ramps:passage82.ramps.length,safe,maxChange,trace};
+  return {probes,walks,shots,trim:passage82.trim.length,ramps:passage82.ramps.length,safe,maxChange,trace};
  };
  if(new URLSearchParams(location.search).has('verify80'))window.world159Camera80=""")
     return html

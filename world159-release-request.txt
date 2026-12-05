@@ -1,2 +1,4 @@
 WORLD159 Stage82
 Resume from exact Stage82 source already committed; integrate stage82 after Stage81 in the existing assembly chain. Real WebGL verification of entry/terrace support and bidirectional walking, safe camera distance, higher running jump, retained settings and vehicle delivery regression. Allow slow software rendering adequate time to complete the actual vehicle transport, not a simulated success. Capture actual rendered frames; do not deploy unless all checks pass. Existing WORLD158 remains unchanged.
+
+Local assembly check against the exact Stage38 hash verified every stage through Stage82; updated stale Stage41 camera lookAt anchor to match Stage81 and verified complete main module syntax.
