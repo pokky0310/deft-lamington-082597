@@ -360,8 +360,10 @@ jobs:
           print("WORLD159 Stage65: camera-based city LOD and terrain texture refinement")
           preview = runpy.run_path("world159-stage66.py")["stage66"](preview)
           print("WORLD159 Stage66: static architectural batches and day sky")
+          preview = runpy.run_path("world159-stage67.py")["stage67"](preview)
+          print("WORLD159 Stage67: photographic grass material and curved grass leaves")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage66: static decor and day sky + Stage65\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage67: photographic grass + Stage66\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -375,19 +377,23 @@ jobs:
           python3 world159-lod50.py _site/assets
           python3 world159-lod51.py _site/assets
           python3 world159-lod52.py _site/assets
+      - name: Prepare CC0 photographic ground atlas
+        run: |
+          python3 -c 'import PIL, numpy' || python3 -m pip install pillow numpy
+          python3 world159-ground67.py _site/assets
       - name: Check WORLD159 module syntax
         run: |
           node --check world159-check.mjs
           node --check _site/WORLD119_INTEGRATION.js
       - name: Actual WebGL residence verification (software Chromium)
         timeout-minutes: 12
-        run: node world159-qa66.mjs
+        run: node world159-qa67.mjs
       - name: Upload residence verification screenshots and metrics
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: nature-qa66
+          name: nature-qa67
           path: residence-qa48
           if-no-files-found: warn
       - uses: actions/configure-pages@v5
