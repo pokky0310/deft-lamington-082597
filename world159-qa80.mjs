@@ -76,11 +76,12 @@ try{
   const deliveryState=async(prepare=false)=>{const r=await send('Runtime.evaluate',{expression:'window.world159Delivery79?.('+prepare+')',returnByValue:true});return r.result?.value;};
   async function capture79(name){const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(shot.data)fs.writeFileSync(out+'/'+name+'.png',Buffer.from(shot.data,'base64'));return await deliveryState();}
   const prepared79=await deliveryState(true);await sleep(500);
-  const terminal79=await tap76('apTerminalOpen159');
+  async function waitTap80(id,tries=30){for(let i=0;i<tries;i++){const v=await tap76(id);if(v.ok)return v;await sleep(400);}return {ok:false,id,reason:'not hittable after 30 probes'};}
+  const terminal79=await waitTap80('apTerminalOpen159');
   const pref79=await send('Runtime.evaluate',{expression:"(()=>{const p=document.getElementById('apPrefs159');p.open=true;const c=document.getElementById('apFollowSetting159');c.scrollIntoView({block:'center'});return c.checked})()",returnByValue:true});
   let followTap79=null;if(pref79.result?.value===false)followTap79=await tap76('apFollowSetting159');
   await send('Runtime.evaluate',{expression:"document.getElementById('apPrefs159').open=false;document.getElementById('apPark159').scrollIntoView({block:'center'})",returnByValue:true});
-  const terminalShot79=await capture79('delivery_terminal79'),parkTap79=await tap76('apPark159'),parking79=[];
+  const terminalShot79=await capture79('delivery_terminal79'),parkTap79=await waitTap80('apPark159'),parking79=[];
   async function track79(prefix,goal){
    const rows=[],marks=new Set();
    for(let i=0;i<140;i++){const s=await deliveryState();if(!s)break;
@@ -90,9 +91,9 @@ try{
    }return rows;
   }
   parking79.push(...await track79('park','parked'));
-  const terminalAgain79=await tap76('apTerminalOpen159');
+  const terminalAgain79=await waitTap80('apTerminalOpen159');
   await send('Runtime.evaluate',{expression:"document.getElementById('apRetrieve159').scrollIntoView({block:'center'})",returnByValue:true});
-  const retrieveTap79=await tap76('apRetrieve159'),retrieving79=await track79('retrieve','ready');
+  const retrieveTap79=await waitTap80('apRetrieve159'),retrieving79=await track79('retrieve','ready');
   report.delivery79={prepared79,terminal79,followTap79,terminalShot79,parkTap79,parking79,terminalAgain79,retrieveTap79,retrieving79};
   const hud=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(hud.data)fs.writeFileSync(out+'/motion_hud.png',Buffer.from(hud.data,'base64'));
  }
