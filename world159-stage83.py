@@ -11,7 +11,7 @@ def stage83(src):
         src=src.replace(a,b,1)
     # One drag convention, in screen pixels, shared by the outdoor canvas and residence overlay.
     rep('<input id="sensitivity" type="range" min="1" max="20" value="12" />','<input id="sensitivity" type="range" min="1" max="20" value="12" /><label><input id="cameraX83" type="checkbox"> 左右の視点方向を反転</label><label><input id="cameraY83" type="checkbox"> 上下の視点方向を反転</label>')
-    rep("function landYaw69(speed,steer,dt,garage=false){", """function dragLook83(dx,dy,gain){return {yaw:dx*gain*(document.getElementById('cameraX83')?.checked?-1:1),pitch:-dy*gain*.8*(document.getElementById('cameraY83')?.checked?-1:1)};}
+    rep("function landYaw69(speed,steer,dt,garage=false){", """function dragLook83(dx,dy,gain){return {yaw:dx*gain*(document.getElementById('cameraX83')?.checked?-1:1),pitch:dy*gain*.8*(document.getElementById('cameraY83')?.checked?-1:1)};}
 function cameraDragGain83(e){return sensitivity*(e.pointerType==='touch'?Math.PI/(Math.max(360,innerWidth)*6):.00115);}
 function driveLook83(dx,dy,gain){
  const v=dragLook83(dx,dy,gain);carYaw=wrap117(carYaw+v.yaw);if(!driveLook83.initialized){orbitYaw=35*Math.PI/180;driveLook83.initialized=true;}
