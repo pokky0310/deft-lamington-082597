@@ -1,3 +1,3 @@
-WORLD159 Stage55
-Reference-based dark grass litter, bark and crown shading, irregular leaf geometry, water and seabed appearance, humanoid swimming and submerge/surface controls prototype, actual forest and shore QA. No terrain height changes; preserve existing world and window prewarm.
-Base: Stage54 cbbb3c899de586278a60b4653a77224206b8ac3e
+WORLD159 Stage56
+Break repeating ground texture with two scales; bounded near grass instancing; multi-lobed tree crowns and color; dry/wet sand texture; subdued sea glare; real scene shader QA. Preserve terrain heights, residence prewarm and swimming prototype.
+Base: Stage55 b6e327d20dbf1ea2822fa1fd4be6b0064391d59e
