@@ -384,8 +384,10 @@ jobs:
           print("WORLD159 Stage79: settings geometry and delivery camera")
           preview = runpy.run_path("world159-stage80.py")["stage80"](preview)
           print("WORLD159 Stage80: wall-safe cameras and native-resolution graphics")
+          preview = runpy.run_path("world159-stage81.py")["stage81"](preview)
+          print("WORLD159 Stage81: residential material and resolution refinement")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage80: wall-safe cameras and high graphics + Stage79\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage81: interior quality + Stage80\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -405,17 +407,24 @@ jobs:
           node --check _site/WORLD119_INTEGRATION.js
       - name: Actual WebGL residence verification (software Chromium)
         timeout-minutes: 18
-        run: node world159-qa80.mjs
+        run: node world159-qa81.mjs
       - name: Assemble actual motion capture board
         run: |
           python3 -c 'import PIL' || python3 -m pip install pillow
           python3 world159-motion-board75.py
+      - name: Assemble actual interior before-after board
+        if: always()
+        run: |
+          if [ -f residence-qa48/interior81-report.json ]; then
+            python3 -c 'import PIL' || python3 -m pip install pillow
+            python3 world159-interior-board81.py
+          fi
       - name: Upload residence verification screenshots and metrics
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: motion-qa80
+          name: motion-qa81
           path: residence-qa48
           if-no-files-found: warn
       - uses: actions/configure-pages@v5
