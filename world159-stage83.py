@@ -123,7 +123,7 @@ function walkBlocked83(a,b){
  if(houseDomain83(la)||houseDomain83(lb)||collision159.height(lb.x,lb.y,lb.z)!==null)return false;
  return undefined;
 }
-function waterBlocked83(x,y,z){const p=root.worldToLocal(new THREE.Vector3(x,y,z));return ap159.inPassenger||(lift145.phase==='basement'||externalLift83)&&!ap159.atHouse||houseDomain83(p);}
+function waterBlocked83(x,y,z){const p=root.worldToLocal(new THREE.Vector3(x,y,z));return ap159.inPassenger||houseDomain83(p)||(p.z<-.6&&parkingGround159(x,y,z)!=null);}
 function basementFloor145(x,y,z){""")
     # Render house using common game camera even when arrival is from the outside road.
     rep("if(lift145.phase==='basement'){labNav.hidden=true;", """if(human119.state==='walk'&&externalLift83&&lift145.phase==='outside')return apTick159(dt);
