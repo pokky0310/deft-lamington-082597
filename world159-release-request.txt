@@ -17,3 +17,5 @@ Stage85 central vehicle aim and immediate heading alignment.
 Preserve diagonal camera offset during steering.
 
 Stage85 independent chase camera aim direction experiment.
+
+Airborne direct look input and nose pitch experiment.
