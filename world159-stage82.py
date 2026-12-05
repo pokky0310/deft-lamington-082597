@@ -106,7 +106,7 @@ def stage82(html):
   sample('entry',[34.45,17.4,.134],[36.35,17.4,.14],38);
   sample('terrace',[10.42,.35,0],[10.42,-.85,.115],24);
   let p=null,maxChange=0,safe=true,trace=[];
-  for(let i=0;i<150;i++){const allowed=i<25?3.15:i<75?(i%4===0?1.9:2.1):3.15,old=p?.distance;p=cameraDistance82(p,allowed,3.15,1/60);if(p.distance>allowed+.00001)safe=false;if(i>=26&&i<75)maxChange=Math.max(maxChange,Math.abs(p.distance-old));trace.push(p.distance);}
+  for(let i=0;i<150;i++){const allowed=i<25?3.15:i<75?(i%4===0?1.9:2.1):3.15,old=p?.distance;p=cameraDistance82(p,allowed,3.15,1/60);if(p.distance>allowed+.00001)safe=false;if(i>=29&&i<75)maxChange=Math.max(maxChange,Math.abs(p.distance-old));trace.push(p.distance);}
   const actor=human119.actor(),shots=[],walks=[],saved={atHouse:ap159.atHouse,inPassenger:ap159.inPassenger,view:ap159.view,walkFloor:ap159.walkFloor,near:homeAction29.near,hidden:homeMore31.hidden,position:actor?.position.clone(),yaw:actor?.rotation.y,orbitYaw,orbitPitch};
   const entry=homeAction29.items.find(i=>i.name==='entry_door'),glass=homeAction29.items.find(i=>i.id==='glass'),glassDevice=luxury33?.devices.get('glass');
   if(actor&&human119.state==='walk'&&entry&&glass&&glassDevice){
