@@ -2,7 +2,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageChops
 import json
 src=Path('residence-qa48')
-report=json.loads((src/'report.json').read_text())['report']['home71']['interior81']
+report=json.loads((src/'interior81-report.json').read_text())['report']['home71']['interior81']
 w,h=1120,560
 board=Image.new('RGB',(2*w,3*h+110),(17,25,31))
 d=ImageDraw.Draw(board)
