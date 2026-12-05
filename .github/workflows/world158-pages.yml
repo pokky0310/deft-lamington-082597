@@ -386,8 +386,10 @@ jobs:
           print("WORLD159 Stage80: wall-safe cameras and native-resolution graphics")
           preview = runpy.run_path("world159-stage81.py")["stage81"](preview)
           print("WORLD159 Stage81: residential material and resolution refinement")
+          preview = runpy.run_path("world159-stage82.py")["stage82"](preview)
+          print("WORLD159 Stage82: stable camera, real passage floors, running jump and continuous passenger view")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage81: interior quality + Stage80\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage82: camera, passages, running jump, passenger lift\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -406,8 +408,8 @@ jobs:
           node --check world159-check.mjs
           node --check _site/WORLD119_INTEGRATION.js
       - name: Actual WebGL residence verification (software Chromium)
-        timeout-minutes: 18
-        run: node world159-qa81.mjs
+        timeout-minutes: 25
+        run: node world159-qa82.mjs
       - name: Assemble actual motion capture board
         run: |
           python3 -c 'import PIL' || python3 -m pip install pillow
@@ -419,12 +421,19 @@ jobs:
             python3 -c 'import PIL' || python3 -m pip install pillow
             python3 world159-interior-board81.py
           fi
+      - name: Assemble actual Stage82 passage capture board
+        if: always()
+        run: |
+          if [ -f residence-qa48/passages82-report.json ]; then
+            python3 -c 'import PIL' || python3 -m pip install pillow
+            python3 world159-board82.py
+          fi
       - name: Upload residence verification screenshots and metrics
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: motion-qa81
+          name: motion-qa82
           path: residence-qa48
           if-no-files-found: warn
       - uses: actions/configure-pages@v5
