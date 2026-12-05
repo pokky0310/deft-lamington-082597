@@ -1,5 +1,3 @@
-WORLD159 Stage60
-Curve grass ribbons, bounded incremental 8m grass tile preparation/cache, swim depth hysteresis and labels, prewarm seabed near water surface, startup diagnostics. Preserve previous scene and geometry.
-Base: Stage59 34df354ec4d8f65e258c097f3371bae751a60e03
-
-Hotfix: rename verified reserved GLSL identifier patch; enforce WebGL QA before publication.
+WORLD159 Stage61
+Visible progressive curved grass, terrain mesh contact, reduced unnecessary road raycasts, less repetitive ground pattern, reduced sea glare, separate sand seabed shading, actual grass-ready QA.
+Base: Stage60 a44d3d5663180169fb8fdb9253dab69c6ef0d43e
