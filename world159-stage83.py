@@ -100,7 +100,7 @@ function ground83(x,y,z){
  const p=root.worldToLocal(new THREE.Vector3(x,y,z));
  if(lift145.phase==='basement'||ap159.atHouse||ap159.inPassenger||externalLift83){
   const f=liftGround71(x,y,z);if(f!==undefined)return f;
-  if((lift145.phase==='basement'||externalLift83)&&!ap159.atHouse)return parkingGround159(x,y,z);
+  if(p.z<-.6&&!ap159.atHouse){const parking=parkingGround159(x,y,z);if(parking!==null&&parking!==undefined)return parking;}
  }
  if(!collision159)return undefined;
  if(secret36?.inside)return basementFloor145(x,y,z);
@@ -113,7 +113,7 @@ function ground83(x,y,z){
 }
 function walkBlocked83(a,b){
  if(lift145.phase==='basement'||ap159.atHouse||ap159.inPassenger||externalLift83){const f=liftGround71(b.x,b.y,b.z);if(f!==undefined)return f===null;}
- if((lift145.phase==='basement'||externalLift83)&&(ap159.inPassenger||!ap159.atHouse))return parkingGround159(b.x,b.y,b.z)===null;
+ if((lift145.phase==='basement'||externalLift83)&&(ap159.inPassenger||!ap159.atHouse)){const p=root.worldToLocal(b.clone());if(p.z<-.6&&houseDomain83(p)&&parkingGround159(b.x,b.y,b.z)!==null)return false;}
  if(!collision159)return undefined;
  const la=root.worldToLocal(a.clone()),lb=root.worldToLocal(b.clone());
  if(secret36?.inside)return secret36.blocked(la,lb);
@@ -131,7 +131,7 @@ function basementFloor145(x,y,z){""")
   const actor=human119.actor(),p=actor?root.worldToLocal(actor.position.clone()):null;if(p)p.z-=1.01;
   const visiting=!!p&&(houseDomain83(p)||estateDomain83(p)&&collision159.height(p.x,p.y,p.z)!==null);
   if(visiting){ap159.atHouse=true;ap159.view='walk';ap159.walkFloor=0;return apTick159(dt);}
-  if(ap159.atHouse){ap159.atHouse=false;apVisible159(false);}
+  if(ap159.atHouse){ap159.atHouse=false;}
  }
  if(lift145.phase==='basement'){labNav.hidden=true;""")
     rep("return lift145.phase!=='basement'||(!state.active&&", "return lift145.phase!=='basement'&&!ap159.atHouse&&!externalLift83||(!state.active&&")
@@ -171,7 +171,7 @@ function houseCamera80(cam,anchor,desired,dt){""")
     rep("else if(actor){human119.camera(dt);if(ap159.eye){","else if(actor){human119.camera(dt);if(homeAction29.rest?.kind==='bed'){avatarFade83(actor,3);}else if(homeAction29.rest?.kind==='seat'){/* seatCamera83 owns the orbit */}else if(ap159.eye){")
     rep("cam.updateProjectionMatrix();actor.visible=true;return true;","cam.updateProjectionMatrix();actor.visible=true;avatarFade83(actor,view.distanceTo(anchor));return true;")
     rep("camera.position.lerp(cPos,dragging?1:1-Math.exp", "camera.position.lerp(cPos,dragging||(!human119.active()&&!marineMode18&&!diving52&&!transition&&flight<.015)?1:1-Math.exp")
-    rep("try{renderResidence48(actor,now);}finally{actor.visible=actorVisible;}", "try{const outside83=!estateDomain83(root.worldToLocal(actor.position.clone()));if(outside83){updateTraffic55(dt);updateMap59(dt);updateDiveView52(dt);renderResidence48(actor,now,true,false);}else renderResidence48(actor,now);}finally{actor.visible=actorVisible;}")
+    rep("try{renderResidence48(actor,now);}finally{actor.visible=actorVisible;}", "try{const outside83=!estateDomain83(root.worldToLocal(actor.position.clone()));updateTraffic55(dt);updateMap59(dt);updateDiveView52(dt);renderResidence48(actor,now,true,false);}finally{actor.visible=actorVisible;}")
     rep("sleeping32:()=>homeAction29.rest?.kind==='bed',seated75:", "ground83,walkBlocked83,waterBlocked83,worldCamera83,standFromSeat83,sleeping32:()=>homeAction29.rest?.kind==='bed',seated75:")
     rep(" if(new URLSearchParams(location.search).has('verify80'))window.world159Camera80=()=>{", """ if(new URLSearchParams(location.search).has('verify83'))window.world159Play83=()=>{
   if(!ready||!collision159||human119.state!=='walk')return null;
