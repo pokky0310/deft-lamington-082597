@@ -338,8 +338,10 @@ jobs:
           print("WORLD159 Stage54: grass and soil material on original terrain")
           preview = runpy.run_path("world159-stage55.py")["stage55"](preview)
           print("WORLD159 Stage55: natural materials and swimming prototype")
+          preview = runpy.run_path("world159-stage56.py")["stage56"](preview)
+          print("WORLD159 Stage56: irregular foliage, terrain litter and coast surface")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage55: nature materials, water and swimming + Stage54\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage56: nature detail and near grass + Stage55\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -376,12 +378,12 @@ jobs:
       - name: Actual WebGL residence verification (software Chromium)
         continue-on-error: true
         timeout-minutes: 5
-        run: node world159-qa55.mjs
+        run: node world159-qa56.mjs
       - name: Upload residence verification screenshots and metrics
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: nature-qa55
+          name: nature-qa56
           path: residence-qa48
           if-no-files-found: warn
