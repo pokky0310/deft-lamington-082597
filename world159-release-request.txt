@@ -1,3 +1,3 @@
-WORLD159 Stage63
-Thin original 2400 procedural trees to 1200 existing positions, prioritizing natural spaced stands and glades. Increase near foliage detail and branch radial samples, single-pass double-sided foliage, avoid duplicate swimming updates and correct activity map player anchor. Keep residence vegetation, terrain, vehicles and far LOD. Gate publication on real WebGL, grass and forest counts.
-Base: Stage62 d5585c89e416af2c70441a163d5350e157f0c961
+WORLD159 Stage64
+Parametric leaf veins and edge/transmission shading without new triangles; orthogonal curved leaf axes; skip redundant stationary forest LOD scans and parked-car LOD during walking; reuse walking motion vector and stationary swim water query. Add actual 1F/2F window and residence captures to pre-publication QA. Keep Stage63 forest density, terrain, vehicles, house.
+Base: Stage63 e1da04103cba06fbbf87740ffaa82b96b46b1d1e
