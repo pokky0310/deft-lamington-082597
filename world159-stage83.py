@@ -17,7 +17,7 @@ let landViewInitialized83=false,walkSinceDrive83=false;
 function initialDriveView83(walking,land){
  if(walking){walkSinceDrive83=true;return null;}
  if(!land)return null;
- if(!landViewInitialized83||walkSinceDrive83){landViewInitialized83=true;walkSinceDrive83=false;return 35*Math.PI/180;}
+ if(!landViewInitialized83||walkSinceDrive83){landViewInitialized83=true;walkSinceDrive83=false;return (-20*Math.PI/180);}
  return null;
 }
 function driveLook83(dx,dy,gain){
