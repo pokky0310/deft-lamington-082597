@@ -34,6 +34,11 @@ def stage61(html):
          "roughnessFactor=mix(roughnessFactor,.57+.15*coastRipple139,coastFade139);")
     once("outgoingLight=mix(outgoingLight,horizonWater118,smoothstep(1920.,2198.,waterXZ63.y));",
          "float wave61=.5+.5*sin(dot(waterXZ63,vec2(.24,.58))-waterTime63*.8)*sin(dot(waterXZ63,vec2(-.77,.31))+waterTime63*.52);vec3 blue61=mix(vec3(.025,.075,.19),vec3(.045,.122,.23),wave61);outgoingLight=mix(outgoingLight,blue61,.42);outgoingLight=mix(outgoingLight,horizonWater118,smoothstep(1920.,2198.,waterXZ63.y));")
+    # Keep the prior material shader cache identity when adding sand detail.
+    once("const prev=m.onBeforeCompile;\n m.onBeforeCompile=function(s,r){",
+         "const prev=m.onBeforeCompile,key61=m.customProgramCacheKey.bind(m),baseKey61=key61();\n m.onBeforeCompile=function(s,r){")
+    once("m.customProgramCacheKey=()=>wet?'sand56-wet':'sand56-dry';",
+         "m.customProgramCacheKey=()=>baseKey61+(wet?'|sand61-wet':'|sand61-dry');")
     # Different sand and rock shaders: do not apply rock strata to the entire ocean floor.
     once("bedEco52=bedMaterial52.clone();textureNature55(bedEco52,'rock');",
          "bedEco52=bedMaterial52.clone();sandFinish56(bedEco52,true);")
