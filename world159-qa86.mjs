@@ -31,20 +31,24 @@ try{
  for(const row of report.shots){if(row.image?.startsWith('data:image/png;base64,'))fs.writeFileSync(out+'/'+row.name+'.png',Buffer.from(row.image.split(',')[1],'base64'));delete row.image;}
  fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));console.log(JSON.stringify({report,errors}));
  const q=async(mode)=>{const e=await send('Runtime.evaluate',{expression:'window.world159Input86('+JSON.stringify(mode)+')',returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result.value;};
+ const nextFrame=async(previous)=>{const finish=Date.now()+45000;let v;
+  do{await sleep(250);v=await q(null);if(v.frame!==previous.frame)return v;}while(Date.now()<finish);
+  throw Error('Live render did not advance after input');
+ };
  const input=[];
  for(const mode of ['outside','house','garage','car','outsideEye','houseEye']){
-  await q(mode);await sleep(600);const first=await q(null),x=Math.round(first.width*.65),y=Math.round(first.height*.45);
+  const current=await q(mode);await sleep(600);const first=await nextFrame(current),x=Math.round(first.width*.65),y=Math.round(first.height*.45);
   await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y:y+60,button:'left',buttons:1});
   await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y:y+60,button:'left',buttons:0,clickCount:1});await sleep(400);
-  const down=await q(null);await sleep(900);const held=await q(null);
+  const down=await nextFrame(await q(null));await sleep(900);const held=await nextFrame(down);
   await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y:y-60,button:'left',buttons:1});
   await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y:y-60,button:'left',buttons:0,clickCount:1});await sleep(400);
-  const up=await q(null);
-  const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(shot.data)fs.writeFileSync(out+'/view_'+mode+'.png',Buffer.from(shot.data,'base64'));
+  const up=await nextFrame(await q(null));
+  if(['outside','house','car','outsideEye','houseEye'].includes(mode)){const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(shot.data)fs.writeFileSync(out+'/view_'+mode+'.png',Buffer.from(shot.data,'base64'));}
   let zoom=null;if(mode!=='car'){await send('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY:100});await sleep(300);zoom=await q(null);}
-  input.push({mode,first,down,held,up,zoom});
+  input.push({mode,first,down,held,up,zoom});console.log('LIVE CAMERA',mode,JSON.stringify({first,down,held,up,zoom}));
  }
  const touch=[];
  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
@@ -61,7 +65,8 @@ try{
  report.input=input;fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));console.log('REAL POINTER',JSON.stringify(input));
  if(input.some(t=>!(t.down.pitch>t.first.pitch+.1)||Math.abs(t.held.pitch-t.down.pitch)>.05||!(t.up.pitch<t.down.pitch-.1)))throw Error('Stage86 real pointer direction/persistence gate failed');
  if(input.some(t=>t.first.target!=='CANVAS'||(t.mode!=='car'&&!(t.zoom.zoom>t.up.zoom+.2))))throw Error('Stage86 shared canvas and pedestrian zoom gate failed');
- if(input.filter(t=>t.mode.endsWith('Eye')).some(t=>!(t.down.renderPitch<t.first.renderPitch-.15)||!(t.up.renderPitch>t.down.renderPitch+.15)))throw Error('Stage86 actual first-person rendered direction gate failed');
+ if(input.filter(t=>['outside','car','outsideEye'].includes(t.mode)).some(t=>t.first.wet||t.first.swimming||t.first.marine||t.down.wet||t.down.swimming||t.down.marine))throw Error('Dry land QA moved onto water');
+ if(input.some(t=>!(t.down.renderPitch<t.first.renderPitch-.15)||!(t.up.renderPitch>t.down.renderPitch+.15)))throw Error('Stage86 actual rendered direction gate failed');
  const rows=Object.fromEntries(report.rows.map(r=>[r.name,r.point]));
  if(!report.fromOutside||!report.opened||!report.glassNearby||!report.glassOpened||!(rows.entry_from_world86[0]<34.8)||!(rows.entry_to_world86[0]>35.05)||!(rows.terrace_from_world86[1]>.22)||!(rows.terrace_to_world86[1]<-.48)||!(report.garageDistance>1)||!(report.runSpeed>1)||report.shots.some(r=>!r.calls||r.contextLost))throw Error('Stage86 seamless movement gate failed');
 }finally{ws?.close();chrome.kill();server.kill();}

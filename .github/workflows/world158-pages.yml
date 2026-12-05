@@ -412,7 +412,7 @@ jobs:
           node --check world159-check.mjs
           node --check _site/WORLD119_INTEGRATION.js
       - name: Stage86 bidirectional exterior and garage verification
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: node world159-qa86.mjs
       - name: Upload Stage86 actual captures
         if: always()

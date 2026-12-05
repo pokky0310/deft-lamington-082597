@@ -174,9 +174,15 @@ function ground83(x,y,z){""")
     # Walking through the cabin and using the explicit exit button must not
     # reorient the camera. Keep the normal shoulder target for third person.
     rep("const target=anchor.clone();if(origin)target.sub(origin);cam.lookAt(target);",
-        "const target=human119.cameraTarget41();if(origin)target.sub(origin);cam.lookAt(target);")
+        "cam.quaternion.copy(camera.quaternion);")
     rep("orbitYaw=Math.atan2(dir.x,dir.z)-carYaw;orbitPitch=.16;human119.camera(1);clearInput41();return true;",
         "human119.camera(1);clearInput41();return true;")
+    # Wall avoidance may shorten the camera position, but must not replace
+    # the directional input with a new lookAt angle. This caused apparent
+    # inversion and jumps whenever the shoulder camera approached a wall.
+    old="camera.position.copy(recoverCamera80(camera,anchor,desired,safe,dt));camera.lookAt(human119.cameraTarget41());avatarFade83(actor,camera.position.distanceTo(anchor));"
+    assert src.count(old)==2
+    src=src.replace(old,old.replace("camera.lookAt(human119.cameraTarget41());",""))
     # Existing camera regression previously found zero walls because the B1
     # walls are instanced. Test the actual transformed instance boxes, not
     # the bounding rectangle of the entire instanced group.
@@ -228,15 +234,23 @@ function ground83(x,y,z){""")
  if(new URLSearchParams(location.search).has('verify86'))window.world159Input86=(mode)=>{
   if(!ready||!collision159)return null;
   if(['outside','house','garage','car','outsideEye','houseEye'].includes(mode)){
+   // Choose an actual dry drive mesh, not a hard-coded sea position.
+   let road=null;
+   for(let d=0;d<=160&&!road;d+=10)for(const [x,z] of [[-350+d,215],[-350-d,215],[-350,215+d],[-350,215-d]]){
+    const ground=probeDrivePoint11(x,.69,z);
+    if(ground!=null&&!waterAt52(x,z)){road=new THREE.Vector3(x,ground-.69,z);break;}
+   }
+   if(!road)throw Error('No dry outdoor road for camera verification');
    lift145.phase='outside';ap159.atHouse=false;ap159.inPassenger=false;ap159.view='walk';apVisible159(false);window.world159WalkView75=0;
-   if(mode==='house'||mode==='houseEye'){human119.spawnWalk(coords(33.5,17.4,.1344),0);ap159.atHouse=true;ap159.walkFloor=homeLift159.height;apVisible159(true);}
+   if(mode==='house'||mode==='houseEye'){human119.spawnWalk(coords(10.42,1.70,0),0);ap159.atHouse=true;ap159.walkFloor=homeLift159.height;apVisible159(true);}
    else if(mode==='garage'){lift145.phase='basement';ap159.walkFloor=0;human119.spawnWalk(parkingOrigin159().clone().add(new THREE.Vector3(0,0,17)),0);apVisible159(true);}
-   else if(mode==='car'){human119.resetToCar();rig.position.set(0,worldGround83(0,.15,0)+.69,0);carYaw=0;rig.rotation.set(0,0,0);}
-   else human119.spawnWalk(new THREE.Vector3(0,worldGround83(0,.15,0),0),0);
-   orbitYaw=0;orbitPitch=.15;walkDistance159=3.15;if(mode.endsWith('Eye'))window.world159WalkView75=1;
+   else if(mode==='car'){human119.resetToCar();dockDrivePose118();rig.position.copy(road).y+=.69;carYaw=0;rig.rotation.set(0,0,0);}
+   else{dockDrivePose118();rig.position.copy(road).add(new THREE.Vector3(5,.69,0));human119.spawnWalk(road,0);}
+   orbitYaw=-carYaw;orbitPitch=.15;walkDistance159=3.15;if(mode.endsWith('Eye'))window.world159WalkView75=1;
   }
   const el=document.elementFromPoint(innerWidth*.65,innerHeight*.45);
-  return {pitch:orbitPitch,renderPitch:camera.getWorldDirection(new THREE.Vector3()).y,zoom:walkDistance159,yaw:carYaw+orbitYaw,heading:carYaw,view:ap159.view,atHouse:ap159.atHouse,actor:human119.state,target:el?.id||el?.tagName,width:innerWidth,height:innerHeight};
+  const foot=human119.active()?human119.actor()?.position:rig.position;
+  return {pitch:orbitPitch,renderPitch:camera.getWorldDirection(new THREE.Vector3()).y,frame:renderer.info.render.frame,wet:!!waterAt52(foot.x,foot.z),marine:marineMode18,swimming:!!human119.snapshot().swimming,zoom:walkDistance159,yaw:carYaw+orbitYaw,heading:carYaw,view:ap159.view,atHouse:ap159.atHouse,actor:human119.state,target:el?.id||el?.tagName,width:innerWidth,height:innerHeight};
  };
  if(new URLSearchParams(location.search).has('verify80'))window.world159Camera80=()=>{""")
     return src.encode() if binary else src
