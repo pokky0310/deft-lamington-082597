@@ -344,8 +344,10 @@ jobs:
           print("WORLD159 Stage57: individual leaf silhouettes and textured rocks")
           preview = runpy.run_path("world159-stage58.py")["stage58"](preview)
           print("WORLD159 Stage58: curve-based tree branches and rocks")
+          preview = runpy.run_path("world159-stage59.py")["stage59"](preview)
+          print("WORLD159 Stage59: layered curve rocks and branch forks")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage58: curve-defined geometry + Stage57\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage59: layered curve surfaces + Stage58\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -388,6 +390,6 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: nature-qa58
+          name: nature-qa59
           path: residence-qa48
           if-no-files-found: warn
