@@ -22,14 +22,19 @@ def stage72(html):
     once("function walking(m,t){const dur=(m.counts.start-1)/15;if(t<=dur)return pose(m,'start',t);return pose(m,'walk',t-dur)}",
          "function walking(m,t){return pose(m,'walk',t);}")
     once("function gaitRate31(speed,run){return run?Math.max(.12,Math.min(1.12,speed/4.6)):Math.max(.12,Math.min(1,speed/2.97));}",
-         "function gaitRate31(speed,run){return run?Math.max(.06,Math.min(1.18,speed/5.0)):Math.max(.06,Math.min(1.10,speed/2.97));}")
+         "function gaitRate31(speed,run){return run?Math.max(.06,Math.min(1.55,speed/3.3)):Math.max(.06,Math.min(2.05,speed/1.05));}")
     once("if(kind!==nextKind){const oldKind=kind;change(nextKind);gaitClock30=nextKind==='walk'&&oldKind==='run'?(m.counts.start-1)/15:0;}",
          """if(kind!==nextKind){const oldKind=kind;change(nextKind);
- if(oldKind==='walk'&&nextKind==='run')gaitClock30=gaitClock30*Math.max(1,m.counts.run-1)/Math.max(1,m.counts.walk-1)*.5;
- else if(oldKind==='run'&&nextKind==='walk')gaitClock30=gaitClock30*Math.max(1,m.counts.walk-1)/Math.max(1,m.counts.run-1)*2;
+ if(oldKind==='walk'&&nextKind==='run')gaitClock30=gaitClock30*m.counts.run/m.counts.walk;
+ else if(oldKind==='run'&&nextKind==='walk')gaitClock30=gaitClock30*m.counts.walk/m.counts.run;
  }""")
     once("if(moving)gaitClock30+=dt*gaitRate31(actualSpeed,nextKind==='run');",
          "if(moving)gaitClock30+=dt*gaitRate31(actualSpeed,nextKind==='run');")
+    # Original walk/run clips both run at 15 fps; actual stance foot speed is
+    # about 1.0 m/s walking and 3.3 m/s running. Keep sprint available, but
+    # use natural walking speed and match the cycle rate to translation.
+    once("targetSpeed=moving?(window.world120Residence?.exploring71?.()?(run&&stance42==='stand'?3.5:2.35):(run&&stance42==='stand'?5.0:2.97))*",
+         "targetSpeed=moving?(window.world120Residence?.exploring71?.()?(run&&stance42==='stand'?3.5:1.55):(run&&stance42==='stand'?5.0:1.85))*")
     # Keep the original vertex animation, with grounded feet, a gentler flexion
     # and a stable jump blend source. No mesh resampling or new skeleton.
     once("let stance42='stand',crouch42=0,prone42=0,air42=0,land42=0,airTime42=0,airDuration42=.65,airPeak42=.45;",
@@ -40,7 +45,12 @@ def stage72(html):
          "if(t>=1)air42=0;")
     a=html.index(b" function stancePose42(p,t,moving){")
     b=html.index(b" function eyeHeight42(){",a)
-    html=html[:a]+r""" function groundPose72(p,air=0){
+    html=html[:a]+r""" const footCache72=new WeakMap();
+ function correctFeet72(p,m){
+  let feet=footCache72.get(m);if(!feet){const idle=m.frames.idle,left=[],right=[];for(let i=0;i<m.nv;i++){const x=idle[i*3]*2,y=idle[i*3+1]*2;if(y<-.32&&Math.abs(x)>.035){const weight=1-T.MathUtils.smoothstep(y,-.78,-.32);(x<0?left:right).push({i:i*3+1,w:weight});}}feet=[left,right];footCache72.set(m,feet);}
+  for(const foot of feet){let low=Infinity;for(const v of foot)if(v.w>.98)low=Math.min(low,p[v.i]*2);const lift=Math.min(.26,Math.max(0,-1.01-low));if(lift>.0001)for(const v of foot)p[v.i]+=lift*v.w*.5;}
+ }
+ function groundPose72(p,air=0){
   let low=Infinity,high=-Infinity;for(let i=1;i<p.length;i+=3){low=Math.min(low,p[i]*2);high=Math.max(high,p[i]*2);}
   if(!Number.isFinite(low)||!Number.isFinite(high))return p;
   const shift=(-1.01+air-low)*.5;for(let i=1;i<p.length;i+=3)p[i]+=shift;
@@ -79,7 +89,7 @@ def stage72(html):
     once("if(prev&&blendTime<(kind==='idle'?.18:.12)){const blendDuration=kind==='idle'?.18:.12;",
          "if(prev&&blendTime<(kind==='idle'?.23:.20)){const blendDuration=kind==='idle'?.23:.20;")
     once("blend(p,prev,1-ease(blendTime/blendDuration));}}if(mesh.parent!==game.scene)",
-         "blend(p,prev,1-ease(blendTime/blendDuration));}}if(!swimming55)groundPose72(p,air42);motion72.frames++;motion72.lastSpeed=actualSpeed;if(mesh.parent!==game.scene)")
+         "blend(p,prev,1-ease(blendTime/blendDuration));}}if(!swimming55){if(kind==='walk'&&jump<0&&crouch42+prone42<.08)correctFeet72(p,m);groundPose72(p,air42);}motion72.frames++;motion72.lastSpeed=actualSpeed;if(mesh.parent!==game.scene)")
     # Expose an opt-in QA control inside the actual avatar closure; step() is
     # the gameplay function and queries the real garage floor/collision system.
     once("snapshot:()=>({person,state,loaded:!!data,kind,jump,swimming:swimming55,submerged:submerge55})",
