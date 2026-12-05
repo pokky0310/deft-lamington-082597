@@ -1,3 +1,3 @@
-WORLD159 Stage70
-Reverse current vertical drag direction, extend vertical camera orbit to +/-89 degrees and preserve selected angle; align camera target and orbit. Blend imported coastal terrain north edge into natural mountains, precisely clip overlapping terrain triangles. Thin procedural forest to up to 900 trees, including up to 80 newly grounded anchors on the opposite western slope. Preserve residence, road, volcano, vehicles and prior driving changes. Add valley and distant mountain screenshots and mesh QA before release.
-Base: Stage69 26064d799824346da850033127fac51b1850946c
+WORLD159 Stage71
+Center reticle and pictogram stance/swim actions; direct single furniture action with same-device deduplication; physical elevator walking thresholds, passenger camera and floor selection; smooth garage pallet speed/contact; continuous enclosed archive capsule prototype instead of midpoint teleport; real staircase and terrace door guidance, indoor walking/camera distance and matte wall surface finish. Preserve Stage70 landscape and original vehicles, mechanisms and window prewarm. Require real WebGL, upper-floor/door captures and actual cabin ground query tests before release.
+Base: Stage70 5497799cd95aaa349cdbfff67f88b6b7ce47724c
