@@ -23,3 +23,5 @@ Airborne direct look input and nose pitch experiment.
 Airborne pitch-driven vertical movement prototype.
 
 Stage86: restore exterior input and live bidirectional residence/garage integration; gate publication on actual WebGL.
+
+Stage86 validation: terrace bidirectional interaction and passage (retry 2)
