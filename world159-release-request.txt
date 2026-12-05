@@ -1,2 +1,2 @@
-WORLD159 Stage76
-Fix upper-right settings button itself: dedicated top layer, explicit open handler, suppress gesture propagation. Actual Chromium touch dispatch verifies open, close, reopen and captures settings. Include Stage75 (passed actual WebGL and controls tests but Pages deploy failed). Retry Pages deployment after artifact propagation. Preserve game state and prior features.
+WORLD159 Stage77
+Move actual settings DOM into independent native top-layer dialog when open. Restore root/body touch-action, isolate gameplay pointer input, allow native scrolling and controls. Preserve existing settings handlers and stored values, return original panel for HUD editor. Require actual Chromium touch open/close/reopen, checkbox toggle/revert, vertical touch scroll >25px and screenshots before deployment. Preserve Stage75/76 features.
