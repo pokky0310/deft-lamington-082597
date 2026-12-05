@@ -67,7 +67,7 @@ const qualityQuick38=document.createElement('div');""")
     # first-person gameplay, not screenshots or third-person cameras.
     once("if(!replace)return renderBeforeGrass56(s,c);",
          """view75.hidden=!ready||human119.state!=='walk'||document.documentElement.classList.contains('autoParking159')||photos59.active;
- const actor75=human119.actor(),fp75=ready&&human119.state==='walk'&&window.world159WalkView75===1&&c.isPerspectiveCamera&&!photos59.active;
+ const actor75=ready?human119.actor():null,fp75=ready&&human119.state==='walk'&&window.world159WalkView75===1&&c.isPerspectiveCamera&&!photos59.active;
  const prevVisible75=actor75?.visible;let arms75=null;
  if(fp75&&actor75){actor75.visible=false;arms75=human119.viewArms75(c,s);}
  if(!replace){try{return renderBeforeGrass56(s,c);}finally{arms75?.removeFromParent();if(actor75)actor75.visible=prevVisible75;}}""")
@@ -78,11 +78,11 @@ const qualityQuick38=document.createElement('div');""")
          "homeAction29.rest=item;human119.seatPose75();return true;}if(item.kind==='tap'")
     once("if(homeAction29.rest?.kind==='bed')human119.finishSleep32();",
          "if(homeAction29.rest?.kind==='bed'||homeAction29.rest?.kind==='seat')human119.finishSleep32();")
-    once("const item=homeAction29.near;if(!item||!ap159.atHouse||homeActionButton29.hidden)return false;",
-         "const item=homeAction29.near;if(!item||!ap159.atHouse||homeActionButton29.hidden)return false;if(item.kind!=='seat'&&item.kind!=='bed')human119.reach75();")
+    once("const item=homeAction29.near;if(!item||!ap159.atHouse||homeMore31.hidden)return false;",
+         "const item=homeAction29.near;if(!item||!ap159.atHouse||homeMore31.hidden)return false;if(item.kind!=='seat'&&item.kind!=='bed')human119.reach75();")
     start=html.index(b"else{const eye=coords(c.x,c.y,item.b.max.z+.78);")
     end=html.index(b"actor.visible=false;}",start)+len(b"actor.visible=false;}")
-    html=html[:start]+r"""else{human119.seatPose75();actor.position.copy(coords(c.x,c.y,item.b.max.z+.19));actor.visible=!ap159.eye;
+    html=html[:start]+r"""else{actor.position.copy(coords(c.x,c.y,item.b.max.z+.19));actor.visible=!ap159.eye;
  const eye=coords(c.x,c.y,item.b.max.z+.76),a=carYaw+orbitYaw,pitch=THREE.MathUtils.clamp(-orbitPitch,-1.55334,1.55334);
  if(ap159.eye){camera.position.copy(eye);camera.lookAt(eye.clone().add(new THREE.Vector3(Math.sin(a)*Math.cos(pitch),Math.sin(pitch),Math.cos(a)*Math.cos(pitch))));}
  else{const t=new THREE.Vector3(c.x,c.y,item.b.max.z+.45),d=new THREE.Vector3(c.x+1.65,c.y-1.55,item.b.max.z+1.20),safe=collision159?.cameraClear(t,d)||d;camera.position.copy(coords(safe.x,safe.y,safe.z));camera.lookAt(coords(t.x,t.y,t.z));}}""".encode()+html[end:]
@@ -91,4 +91,26 @@ const qualityQuick38=document.createElement('div');""")
          "if(['walk','run','runJump','runCrouch'].includes(mode))pressed.add('KeyW');if(['run','runJump','runCrouch'].includes(mode))pressed.add('ShiftLeft');if(mode==='runJump')action42('jump');if(mode==='runCrouch')action42('crouch');if(['jump','crouch','prone'].includes(mode))")
     once("capture('motion_jump_1','jump',8);capture('motion_jump_2','idle',12);capture('motion_land','idle',60);",
          "capture('motion_jump_1','jump',10);capture('motion_jump_2','idle',17);capture('motion_land','idle',60);capture('motion_running_jump','runJump',25);capture('motion_running_land','idle',65);capture('motion_running_crouch','runCrouch',35);capture('motion_running_recover','crouch',35);")
+    # Seat motion is frozen while resting; do not rebuild/upload the same pose each frame.
+    once("if(game.sleeping?.()){pressed.clear();",
+         "if(window.world120Residence?.seated75?.()){pressed.clear();walkVelocity29.set(0,0,0);return;}if(game.sleeping?.()){pressed.clear();")
+    once("sleeping32:()=>homeAction29.rest?.kind==='bed',",
+         "sleeping32:()=>homeAction29.rest?.kind==='bed',seated75:()=>homeAction29.rest?.kind==='seat',")
+    # Test actual modal hit targets and elevator button rectangles on the mobile viewport.
+    once("return {rows,icons:[...document.querySelectorAll('#stanceActions42 button')].map",
+         """const settings=$('settings'),lift=apLiftPanel159,oldSettings=settingsVisible,oldLift=lift.hidden,ui75={};
+   function hit(e){const b=e.getBoundingClientRect(),target=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return b.width>0&&b.height>0&&!!target&&(target===e||e.contains(target));}
+   try{
+    settingsVisible=true;applySettingsVisibility();
+    ui75.settingsClose=hit($('closeSettings38'));ui75.quality=hit($('quality'));
+    settingsVisible=false;applySettingsVisibility();lift.hidden=false;
+    const floors=[...lift.querySelectorAll('[data-floor]')],rects=floors.map(e=>e.getBoundingClientRect());
+    ui75.liftCount=floors.length;ui75.liftOverlap=rects.some((a,i)=>rects.slice(i+1).some(b=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom));
+    ui75.liftHits=floors.map(hit);
+   }finally{lift.hidden=oldLift;settingsVisible=oldSettings;applySettingsVisibility();}
+   const oldView=window.world159WalkView75;let rear,front;
+   try{window.world159WalkView75=0;human119.camera(1);rear=camera.position.clone();window.world159WalkView75=2;human119.camera(1);front=camera.position.clone();ui75.frontDistance=rear.distanceTo(front);
+    const probe=human119.viewArms75(cam,parkingScene159.scene);ui75.armTriangles=probe?probe.geometry.attributes.position.count/3:0;probe?.removeFromParent();
+   }finally{window.world159WalkView75=oldView;human119.camera(1);}
+   return {rows,ui75,icons:[...document.querySelectorAll('#stanceActions42 button')].map""")
     return html
