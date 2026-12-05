@@ -2,9 +2,10 @@
 // carry the camera through an obstacle. Release only after persistent clearance.
 function cameraDistance82(prev,allowed,wanted,dt){
  const t=Math.max(.001,Math.min(.1,dt)),limit=Math.max(.06,Math.min(wanted,allowed));
- if(!prev)return {distance:limit,hold:limit<wanted-.10?.42:0};
+ const obstructed=limit<wanted-.10, cushion=obstructed?.25:0;
+ if(!prev)return {distance:Math.max(.06,limit-cushion),hold:obstructed?.42:0};
  let distance=prev.distance,hold=Math.max(0,prev.hold-t);
- if(limit<distance){distance=limit;hold=.42;}
+ if(limit<distance){distance=Math.max(.06,limit-cushion);hold=obstructed?.42:0;}
  else if(limit<wanted-.10){hold=.42;/* maintain previous safe distance while near a wall */}
  else if(hold===0){distance+=(limit-distance)*(1-Math.exp(-t*2.6));if(limit-distance<.012)distance=limit;}
  return {distance:Math.min(limit,distance),hold};

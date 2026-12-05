@@ -2,7 +2,7 @@ from pathlib import Path
 from PIL import Image, ImageOps, ImageDraw, ImageFont
 import json
 p=Path("residence-qa48")
-names=[("passage82_entry_out","01  ENTRY / OUT"),("passage82_entry_in","02  ENTRY / IN"),("passage82_terrace_out","03  TERRACE / OUT"),("passage82_terrace_in","04  TERRACE / IN"),("motion_running_jump","05  RUNNING JUMP"),("interior81_living_after","06  RESIDENCE MATERIALS")]
+names=[("passage82_entry_out","01  ENTRY / OUT"),("passage82_entry_in","02  ENTRY / IN"),("passage82_terrace_out","03  TERRACE / OUT"),("passage82_terrace_in","04  TERRACE / IN"),("motion_running_jump","05  RUNNING JUMP"),("interior81_living_after","06  RESIDENCE MATERIALS"),("lift82_0","07  LIFT / START"),("lift82_2","08  LIFT / TRAVEL")]
 found=[(p/(n+".png"),label) for n,label in names if (p/(n+".png")).is_file()]
 if not found: raise SystemExit("No actual rendered frames")
 w,h=1280,720
