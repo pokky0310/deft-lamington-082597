@@ -1,3 +1,3 @@
-WORLD159 Stage52
-Mobile startup prewarm of actual window, terrace and garden views; fixed residence horizon; bounded nearby GPU retention; smooth framebuffer scale; further fern and forest floor reductions; room-to-window diagnostic
-Base: Stage51 1230eb061cef3e5c46652e0a3d439af78d1b0eb7
+WORLD159 Stage53
+Refine natural northern hills with road and lake protection, irregular slopes, earth/grass color, shared height function; finer terrain culling; add interior boot prewarm and two terrain QA views. Preserve coast, house, vehicles and existing Stage52 window scenery.
+Base: Stage52 2ce503f29132b415d5601fe8bbfb025a319474bb
