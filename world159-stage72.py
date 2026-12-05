@@ -33,7 +33,7 @@ def stage72(html):
     # Keep the original vertex animation, with grounded feet, a gentler flexion
     # and a stable jump blend source. No mesh resampling or new skeleton.
     once("let stance42='stand',crouch42=0,prone42=0,air42=0,land42=0,airTime42=0,airDuration42=.65,airPeak42=.45;",
-         "let stance42='stand',crouch42=0,prone42=0,air42=0,land42=0,airTime42=0,airDuration42=.65,airPeak42=.45,jumpFrom72=null;const motion72={frames:0,groundError:0,lastSpeed:0,lastMin:0,lastHeight:0};")
+         "let stance42='stand',crouch42=0,prone42=0,air42=0,land42=0,airTime42=0,airDuration42=.65,airPeak42=.45,jumpFrom72=null;const verifyMotion72=new URLSearchParams(location.search).has('verify72'),motion72={frames:0,groundError:0,lastSpeed:0,lastMin:0,lastHeight:0};")
     once("airTime42=0;jump=0;return true;",
          "airTime42=0;jumpFrom72=shown?.slice()||null;jump=0;return true;")
     once("if(t>=1){air42=0;land42=1;}",
@@ -44,7 +44,7 @@ def stage72(html):
   let low=Infinity,high=-Infinity;for(let i=1;i<p.length;i+=3){low=Math.min(low,p[i]*2);high=Math.max(high,p[i]*2);}
   if(!Number.isFinite(low)||!Number.isFinite(high))return p;
   const shift=(-1.01+air-low)*.5;for(let i=1;i<p.length;i+=3)p[i]+=shift;
-  motion72.lastMin=low+shift*2;motion72.lastHeight=high-low;motion72.groundError=Math.max(motion72.groundError,Math.abs(motion72.lastMin+1.01-air));return p;
+  motion72.lastMin=low+shift*2;motion72.lastHeight=high-low;if(verifyMotion72){let actual=Infinity;for(let i=1;i<p.length;i+=3)actual=Math.min(actual,p[i]*2);motion72.lastMin=actual;}motion72.groundError=Math.max(motion72.groundError,Math.abs(motion72.lastMin+1.01-air));return p;
  }
  function stancePose42(p,t,moving){
   if(swimming55)return p;
@@ -55,7 +55,7 @@ def stage72(html):
    for(let i=0;i<p.length;i+=3){
     let x=p[i]*2,y=p[i+1]*2,z=p[i+2]*2;
     const thigh=S(-.91,-.47,y),hip=S(-.59,-.18,y),torso=S(-.12,.64,y);
-    const knee=Math.exp(-((y+.49)/.24)**2);
+    const knee=Math.exp(-Math.pow((y+.49)/.24,2));
     y-=c*(.19*thigh+.15*hip+.055*torso);
     z+=c*(.20*knee-.105*hip+.11*torso);
     if(q>.002){
@@ -65,7 +65,7 @@ def stage72(html):
     p[i]=x*.5;p[i+1]=y*.5;p[i+2]=z*.5;
    }
   }
-  return groundPose72(p,air42);
+  return p;
  }
 """.encode()+html[b:]
     # Match the vertical arc and the source clip to one normalized clock.
