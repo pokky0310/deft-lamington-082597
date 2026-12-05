@@ -367,6 +367,17 @@ jobs:
         run: |
           node --check world159-check.mjs
           node --check _site/WORLD119_INTEGRATION.js
+      - name: Actual WebGL residence verification (software Chromium)
+        timeout-minutes: 12
+        run: node world159-qa60.mjs
+      - name: Upload residence verification screenshots and metrics
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: nature-qa60
+          path: residence-qa48
+          if-no-files-found: warn
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -383,15 +394,3 @@ jobs:
           echo "Pages artifact visibility not confirmed; attempting deployment"
       - uses: actions/deploy-pages@v4
         id: deployment
-      - name: Actual WebGL residence verification (software Chromium)
-        continue-on-error: true
-        timeout-minutes: 12
-        run: node world159-qa60.mjs
-      - name: Upload residence verification screenshots and metrics
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: nature-qa60
-          path: residence-qa48
-          if-no-files-found: warn
