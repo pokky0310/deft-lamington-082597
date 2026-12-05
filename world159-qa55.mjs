@@ -1,0 +1,31 @@
+// Actual game smoke probe using Chromium CDP, not a mock renderer.
+import fs from 'node:fs';
+import {spawn} from 'node:child_process';
+import {setTimeout as sleep} from 'node:timers/promises';
+const port=9222, out='residence-qa48';
+fs.mkdirSync(out,{recursive:true});
+const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir=/tmp/world159-qa48','--window-size=1000,650','about:blank'],{stdio:'ignore'});
+const server=spawn('python3',['-m','http.server','8765','--directory','_site'],{stdio:'ignore'});
+let ws;
+try{
+ let tab;
+ for(let i=0;i<40;i++){try{tab=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page');if(tab)break;}catch{}await sleep(500);}
+ if(!tab)throw Error('Chromium CDP unavailable');
+ ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
+ let seq=0;const pending=new Map(),errors=[];
+ ws.addEventListener('message',e=>{let m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);}}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails?.exception?.description||m.params.exceptionDetails?.text);}});
+ function send(method,params={}){const id=++seq;return new Promise((resolve,reject)=>{pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
+ await send('Runtime.enable');await send('Page.enable');
+ await send('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:2,mobile:true});
+ await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+ await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify55=1'});
+ let report=null;
+ for(let i=0;i<100;i++){
+  const r=await send('Runtime.evaluate',{expression:"typeof window.world159Verify55==='function'?window.world159Verify55():null",returnByValue:true,awaitPromise:true});
+  if(r.exceptionDetails){errors.push(r.exceptionDetails.exception?.description||r.exceptionDetails.text);break;}
+  report=r.result?.value;if(report)break;await sleep(1800);
+ }
+ if(report?.rows)for(const row of report.rows){if(row.image?.startsWith('data:image/png;base64,')){fs.writeFileSync(out+'/'+row.name+'.png',Buffer.from(row.image.split(',')[1],'base64'));delete row.image;}}
+ const result={report,errors};fs.writeFileSync(out+'/report.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+ if(!report?.rows?.length||report.rows.some(x=>x.contextLost||!x.calls))throw Error('Real scene verification incomplete or WebGL lost');
+}finally{ws?.close();chrome.kill();server.kill();}
