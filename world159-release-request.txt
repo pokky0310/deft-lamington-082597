@@ -19,3 +19,5 @@ Preserve diagonal camera offset during steering.
 Stage85 independent chase camera aim direction experiment.
 
 Airborne direct look input and nose pitch experiment.
+
+Airborne pitch-driven vertical movement prototype.
