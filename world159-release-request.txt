@@ -1,5 +1,3 @@
-WORLD159 Stage71
-Center reticle and pictogram stance/swim actions; direct single furniture action with same-device deduplication; physical elevator walking thresholds, passenger camera and floor selection; smooth garage pallet speed/contact; continuous enclosed archive capsule prototype instead of midpoint teleport; real staircase and terrace door guidance, indoor walking/camera distance and matte wall surface finish. Preserve Stage70 landscape and original vehicles, mechanisms and window prewarm. Require real WebGL, upper-floor/door captures and actual cabin ground query tests before release.
-Base: Stage70 5497799cd95aaa349cdbfff67f88b6b7ce47724c
-
-Retry: correct indoor walking speed patch for existing stance-aware expression.
+WORLD159 Stage72
+Replace thin action glyphs with clearly distinguishable bold silhouettes. Preserve icon-only HUD and user layouts. Remove repeated walk start clip; retain gait phase when changing walk/run, unify jump time and vertical arc, ground actual final pose after blend, refine stance deformation. Actual WebGL QA drives real avatar step at 60Hz with garage collision and stance button clicks, captures 13 avatar poses plus live HUD; publish photo board only after successful QA. Keep Stage71 house and Stage70 terrain.
+Base: Stage71 b19cfb10a9ebeab1324088e198fb684df916df86
