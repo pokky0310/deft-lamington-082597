@@ -36,6 +36,7 @@ function updateGrass56(cam){
  if(!grassRequest60&&(cx!==grass56.cx||cz!==grass56.cz)||grassRequest60&&(cx!==grassRequest60.cx||cz!==grassRequest60.cz)){
   const tiles=[];for(let r=0;r<=2;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++)if(Math.max(Math.abs(dx),Math.abs(dz))===r)tiles.push([cx+dx,cz+dz]);
   grassRequest60={cx,cz,tiles,index:0};
+  for(const k of grassTiles60.keys()){const [tx,tz]=k.split(':').map(Number);if(Math.max(Math.abs(tx-cx),Math.abs(tz-cz))>3)grassTiles60.delete(k);}
  }
  const req=grassRequest60;if(!req)return;
  let remaining=touchDevice40?2:5;
