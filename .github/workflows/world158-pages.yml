@@ -348,8 +348,10 @@ jobs:
           print("WORLD159 Stage59: layered curve rocks and branch forks")
           preview = runpy.run_path("world159-stage60.py")["stage60"](preview)
           print("WORLD159 Stage60: bounded grass, swimming UI and seabed preload")
+          preview = runpy.run_path("world159-stage61.py")["stage61"](preview)
+          print("WORLD159 Stage61: gradual grass and ocean material refinement")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage60: nature, swimming and streaming + Stage59\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage61: natural grass and blue sea + Stage60\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -375,7 +377,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: nature-qa60
+          name: nature-qa61
           path: residence-qa48
           if-no-files-found: warn
       - uses: actions/configure-pages@v5
