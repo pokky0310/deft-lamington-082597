@@ -31,3 +31,5 @@ Stage86 retry 3: common canvas, pedestrian speed/zoom and actual first-person an
 Stage86 retry 4: actual garage wall instance regression and preserve lift exit view.
 
 Stage86 retry 5: dry road, live frame and actual outdoor third-person pitch regression.
+
+Stage86: remove stale residence/basement HUD outside; gate actual rendered outdoor input.

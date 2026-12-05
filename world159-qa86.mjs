@@ -65,6 +65,7 @@ try{
  report.input=input;fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));console.log('REAL POINTER',JSON.stringify(input));
  if(input.some(t=>!(t.down.pitch>t.first.pitch+.1)||Math.abs(t.held.pitch-t.down.pitch)>.05||!(t.up.pitch<t.down.pitch-.1)))throw Error('Stage86 real pointer direction/persistence gate failed');
  if(input.some(t=>t.first.target!=='CANVAS'||(t.mode!=='car'&&!(t.zoom.zoom>t.up.zoom+.2))))throw Error('Stage86 shared canvas and pedestrian zoom gate failed');
+ if(input.filter(t=>['outside','car','outsideEye'].includes(t.mode)).some(t=>t.first.legacyLift||t.first.homeGuide))throw Error('Stale house or basement HUD in outside world');
  if(input.filter(t=>['outside','car','outsideEye'].includes(t.mode)).some(t=>t.first.wet||t.first.swimming||t.first.marine||t.down.wet||t.down.swimming||t.down.marine))throw Error('Dry land QA moved onto water');
  if(input.some(t=>!(t.down.renderPitch<t.first.renderPitch-.15)||!(t.up.renderPitch>t.down.renderPitch+.15)))throw Error('Stage86 actual rendered direction gate failed');
  const rows=Object.fromEntries(report.rows.map(r=>[r.name,r.point]));

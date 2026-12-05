@@ -30,6 +30,7 @@ def stage86(src):
     rep("function apVisible159(on){if(!on)", """function apVisible159(on){
  const liveWalk=on&&human119.state==='walk'&&(ap159.view==='walk'||ap159.inPassenger)&&!ap159.terminalOpen;
  apView159.style.pointerEvents=liveWalk?'none':'';
+ if(!on){guide71.hidden=true;marker71.hidden=true;if(lift145.phase==='outside')liftLabel145.style.display='none';}
  if(!on)""")
     # Keep the actual garage terminal tap working with the same live camera.
     # The original overlay retained a stale miniature parking camera.
@@ -113,6 +114,7 @@ function ground83(x,y,z){""")
     a=src.index("if(human119.state==='walk'&&externalLift83&&lift145.phase==='outside')return apTick159(dt);")
     b=src.index(" if(lift145.phase==='basement'){labNav.hidden=true;",a)
     src=src[:a]+"""if(human119.state==='walk'&&collision159){
+  labNav.hidden=true;liftBtn145.style.display='none';liftLabel145.style.display='none';
   const actor=human119.actor(),foot=actor?.position.clone();if(foot)foot.y-=1.01;
   if(foot){
    const p=root.worldToLocal(foot.clone()),garage=parkingDomain86(foot.x,foot.y,foot.z);
@@ -250,7 +252,7 @@ function ground83(x,y,z){""")
   }
   const el=document.elementFromPoint(innerWidth*.65,innerHeight*.45);
   const foot=human119.active()?human119.actor()?.position:rig.position;
-  return {pitch:orbitPitch,renderPitch:camera.getWorldDirection(new THREE.Vector3()).y,frame:renderer.info.render.frame,wet:!!waterAt52(foot.x,foot.z),marine:marineMode18,swimming:!!human119.snapshot().swimming,zoom:walkDistance159,yaw:carYaw+orbitYaw,heading:carYaw,view:ap159.view,atHouse:ap159.atHouse,actor:human119.state,target:el?.id||el?.tagName,width:innerWidth,height:innerHeight};
+  return {pitch:orbitPitch,renderPitch:camera.getWorldDirection(new THREE.Vector3()).y,frame:renderer.info.render.frame,legacyLift:liftLabel145.style.display!=='none',homeGuide:!guide71.hidden,wet:!!waterAt52(foot.x,foot.z),marine:marineMode18,swimming:!!human119.snapshot().swimming,zoom:walkDistance159,yaw:carYaw+orbitYaw,heading:carYaw,view:ap159.view,atHouse:ap159.atHouse,actor:human119.state,target:el?.id||el?.tagName,width:innerWidth,height:innerHeight};
  };
  if(new URLSearchParams(location.search).has('verify80'))window.world159Camera80=()=>{""")
     return src.encode() if binary else src
