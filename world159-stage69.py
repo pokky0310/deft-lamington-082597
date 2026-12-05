@@ -74,7 +74,7 @@ function driveAudit69(){
     once("orbitYaw=THREE.MathUtils.lerp(orbitYaw,0,Math.min(1,dt*.22));",
          """if(!landManual69||performance.now()-lastDriveLook69>1100){const k=landManual69&&Math.abs(moveSpeed)>1?1.65:.22;orbitYaw=wrap117(orbitYaw+wrap117(-orbitYaw)*(1-Math.exp(-k*dt)));}""")
     once("camera.position.lerp(cPos,dragging?1:1-Math.exp(-7.67*dt));",
-         "camera.position.lerp(cPos,dragging?1:1-Math.exp(-(landManual69?13:7.67)*dt));")
+         "camera.position.lerp(cPos,dragging?1:1-Math.exp(-((!marineMode18&&!diving52&&!transition&&flight<.015)?13:7.67)*dt));")
     # Apply the same acceleration/reverse behavior in the residence basement.
     once("moveSpeed=THREE.MathUtils.damp(moveSpeed,pedal*3.3,8,dt);if(keys.Space)moveSpeed*=Math.exp(-14*dt);\n  carYaw-=steer*2.15*dt*Math.min(1,Math.abs(moveSpeed)/.40)*(moveSpeed<0?-1:1);",
          "moveSpeed=landSpeed69(moveSpeed,pedal,!!keys.Space,dt,true);\n  carYaw+=landYaw69(moveSpeed,steer,dt,true);")
