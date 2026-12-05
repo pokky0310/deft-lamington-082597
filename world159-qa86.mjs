@@ -1,0 +1,50 @@
+// Actual game smoke probe using Chromium CDP, not a mock renderer.
+import fs from 'node:fs';
+import {spawn} from 'node:child_process';
+import {setTimeout as sleep} from 'node:timers/promises';
+const port=9222, out='residence-qa86';
+fs.mkdirSync(out,{recursive:true});
+const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir=/tmp/world159-qa48','--window-size=1000,650','about:blank'],{stdio:'ignore'});
+const server=spawn('python3',['-m','http.server','8765','--directory','_site'],{stdio:'ignore'});
+let ws;
+try{
+ let tab;
+ for(let i=0;i<40;i++){try{tab=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page');if(tab)break;}catch{}await sleep(500);}
+ if(!tab)throw Error('Chromium CDP unavailable');
+ ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
+ let seq=0;const pending=new Map(),errors=[];
+ ws.addEventListener('message',e=>{let m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);}}else if(m.method==='Log.entryAdded'&&/Shader Error|WebGLProgram.*error/i.test(m.params.entry.text)){errors.push(m.params.entry.text);}else if(m.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type)){errors.push(m.params.args.map(a=>a.value??a.description??a.type).join(' ').slice(0,3000));}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails?.exception?.description||m.params.exceptionDetails?.text);}});
+ function send(method,params={}){const id=++seq;return new Promise((resolve,reject)=>{pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
+ await send('Runtime.enable');await send('Page.enable');await send('Log.enable');
+ await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
+ await send('Emulation.setTouchEmulationEnabled',{enabled:false,maxTouchPoints:1});
+ await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify72=1&verify86=1'});
+
+ let report=null;
+ for(let i=0;i<180;i++){
+ const r=await send('Runtime.evaluate',{expression:'window.world159Seam86?.()',returnByValue:true,awaitPromise:true});
+ if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+ if(r.result?.value){report=r.result.value;break;}
+ if(i%10===0){const p=await send('Runtime.evaluate',{expression:'JSON.stringify(window.boot47?.state)',returnByValue:true}); console.log('boot',i,p.result?.value,errors.slice(-2));}await sleep(1200);
+ }
+ if(!report)throw Error('Game not ready: '+JSON.stringify(errors));
+ for(const row of report.shots){if(row.image?.startsWith('data:image/png;base64,'))fs.writeFileSync(out+'/'+row.name+'.png',Buffer.from(row.image.split(',')[1],'base64'));delete row.image;}
+ fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));console.log(JSON.stringify({report,errors}));
+ const q=async(mode)=>{const e=await send('Runtime.evaluate',{expression:'window.world159Input86('+JSON.stringify(mode)+')',returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result.value;};
+ const input=[];
+ for(const mode of ['outside','house','car']){
+  await q(mode);await sleep(600);const first=await q(null),x=Math.round(first.width*.65),y=Math.round(first.height*.45);
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y:y+60,button:'left',buttons:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y:y+60,button:'left',buttons:0,clickCount:1});await sleep(400);
+  const down=await q(null);await sleep(900);const held=await q(null);
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y:y-60,button:'left',buttons:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y:y-60,button:'left',buttons:0,clickCount:1});await sleep(400);
+  const up=await q(null);input.push({mode,first,down,held,up});
+ }
+ report.input=input;fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));console.log('REAL POINTER',JSON.stringify(input));
+ if(input.some(t=>!(t.down.pitch>t.first.pitch+.1)||Math.abs(t.held.pitch-t.down.pitch)>.05||!(t.up.pitch<t.down.pitch-.1)))throw Error('Stage86 real pointer direction/persistence gate failed');
+ const rows=Object.fromEntries(report.rows.map(r=>[r.name,r.point]));
+ if(!report.fromOutside||!report.opened||!(rows.entry_from_world86[0]<34.8)||!(rows.entry_to_world86[0]>35.05)||!(rows.terrace_from_world86[1]>.22)||!(rows.terrace_to_world86[1]<-.48)||!(report.garageDistance>1)||!(report.runSpeed>1)||report.shots.some(r=>!r.calls||r.contextLost))throw Error('Stage86 seamless movement gate failed');
+}finally{ws?.close();chrome.kill();server.kill();}

@@ -2,7 +2,7 @@ name: WORLD158 Pages
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, stage86-seamless]
     paths:
       - 'world159-release-request.txt'
 permissions:
@@ -17,7 +17,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment:
-      name: github-pages
+      name: ${{ github.ref == 'refs/heads/main' && 'github-pages' || 'world159-validation' }}
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
@@ -390,8 +390,10 @@ jobs:
           print("WORLD159 Stage82: stable camera, real passage floors, running jump and continuous passenger view")
           preview = runpy.run_path("world159-stage83.py")["stage83"](preview)
           print("WORLD159 Stage83: continuous terrain, seated action and immediate vehicle heading")
+          preview = runpy.run_path("world159-stage86.py")["stage86"](preview)
+          print("WORLD159 Stage86: shared pedestrian world, garage support and exterior drag")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage83: unified world support, seated orbit and actions, avatar fade, direct steering\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage86: shared pedestrian world, garage support and exterior camera\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -409,6 +411,16 @@ jobs:
         run: |
           node --check world159-check.mjs
           node --check _site/WORLD119_INTEGRATION.js
+      - name: Stage86 bidirectional exterior and garage verification
+        timeout-minutes: 10
+        run: node world159-qa86.mjs
+      - name: Upload Stage86 actual captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seamless-qa86
+          path: residence-qa86
+          if-no-files-found: warn
       - name: Actual WebGL residence verification (software Chromium)
         timeout-minutes: 25
         run: node world159-qa83.mjs
@@ -445,11 +457,14 @@ jobs:
           name: motion-qa83
           path: residence-qa48
           if-no-files-found: warn
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
       - name: Check Pages artifact visibility
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -460,13 +475,15 @@ jobs:
           done
           echo "Pages artifact visibility not confirmed; attempting deployment"
       - name: Allow artifact metadata to propagate
+        if: github.ref == 'refs/heads/main'
         run: sleep 20
-      - uses: actions/deploy-pages@v4
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/deploy-pages@v4
         id: deployment
         continue-on-error: true
       - name: Retry delay if Pages metadata was unavailable
-        if: steps.deployment.outcome == 'failure'
+        if: github.ref == 'refs/heads/main' && steps.deployment.outcome == 'failure'
         run: sleep 45
       - uses: actions/deploy-pages@v4
         id: deployment_retry
-        if: steps.deployment.outcome == 'failure'
+        if: github.ref == 'refs/heads/main' && steps.deployment.outcome == 'failure'
