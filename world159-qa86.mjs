@@ -50,6 +50,15 @@ try{
   let zoom=null;if(mode!=='car'){await send('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY:100});await sleep(300);zoom=await q(null);}
   input.push({mode,first,down,held,up,zoom});console.log('LIVE CAMERA',mode,JSON.stringify({first,down,held,up,zoom}));
  }
+ const car= input.find(t=>t.mode==='car');
+ if(!car||[car.first,car.down,car.up].some(v=>!Number.isFinite(v.carScreenX)||Math.abs(v.carScreenX)>.055))throw Error('Stage87 car not centered on steering axis: '+JSON.stringify(car));
+ const carStart=await q('car');const aligned=await nextFrame(carStart),cx=Math.round(aligned.width*.65),cy=Math.round(aligned.height*.45);
+ await send('Input.dispatchMouseEvent',{type:'mousePressed',x:cx,y:cy,button:'left',buttons:1,clickCount:1});
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:cx+55,y:cy,button:'left',buttons:1});
+ await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:cx+55,y:cy,button:'left',buttons:0,clickCount:1});const carTurn=await nextFrame(await q(null));
+ const headingDelta=Math.atan2(Math.sin(carTurn.heading-aligned.heading),Math.cos(carTurn.heading-aligned.heading));
+ if(Math.abs(headingDelta)<.15||!Number.isFinite(carTurn.carScreenX)||Math.abs(carTurn.carScreenX)>.055)throw Error('Stage87 direct car turn lost center: '+JSON.stringify({aligned,carTurn,headingDelta}));
+ report.carCenter87={aligned,carTurn,headingDelta};const carShot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(carShot.data)fs.writeFileSync(out+'/car_center87.png',Buffer.from(carShot.data,'base64'));
  const touch=[];
  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
  for(const mode of ['outside','house']){

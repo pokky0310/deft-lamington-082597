@@ -39,3 +39,4 @@ Stage86: release cinematic HUD on completion so B1 actual terminal can reopen an
 Stage86: rerun unchanged strict full real-WebGL gate with sufficient execution time after 25-minute infrastructure timeout.
 
 Stage87: preserve exterior car while exploring B1; continuous round trips, actual camera and remote vehicle rendering gates.
+Stage87 visual review: align real car and reticle axes; require actual rendered screen projection and direct steering.

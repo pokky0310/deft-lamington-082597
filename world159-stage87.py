@@ -46,6 +46,19 @@ def stage87(src):
  if(!volcanoAssist118&&!marineMode18&&!diving52&&!transition){driveLook83(screenDx,-screenDy,gain);return;}
  const dx=screenDx*(document.getElementById('cameraX83')?.checked?-1:1),dy=screenDy*(document.getElementById('cameraY83')?.checked?-1:1);
  if(viewSteering117""")
+    # The prior 20-degree startup orbit moved the car to the right of the
+    # crosshair while the camera still looked straight along the car heading.
+    # Direct steering now shares the same axis for aim and camera placement.
+    # Deliberate front-view mode uses the opposite axis instead of looking away.
+    rep("walkSinceDrive83=false;return (-20*Math.PI/180);",
+        "walkSinceDrive83=false;return 0;")
+    rep("const v=dragLook83(dx,dy,gain);carYaw=wrap117(carYaw+v.yaw);",
+        "const v=dragLook83(dx,dy,gain);carYaw=wrap117(carYaw+v.yaw);orbitYaw=0;")
+    rep("const angle=carYaw+orbitYaw+(frontView108?Math.PI:0);",
+        """const directView87=!marineMode18&&!diving52&&!transition;
+   const angle=carYaw+(directView87?0:orbitYaw)+(frontView108?Math.PI:0);""")
+    rep("const aimDirection83=new THREE.Vector3(Math.sin(carYaw)*Math.cos(orbitPitch),-Math.sin(orbitPitch),Math.cos(carYaw)*Math.cos(orbitPitch));",
+        "const aimDirection83=new THREE.Vector3(Math.sin(angle)*Math.cos(orbitPitch),-Math.sin(orbitPitch),Math.cos(angle)*Math.cos(orbitPitch));")
     # Avoid paying for a second pedestrian camera update when the joined
     # renderer delegates to the cabin camera (passengerCamera82 owns it).
     rep("   human119.camera(dt);\n   if(ap159.inPassenger){cabinEye71(camera,actor,null,dt);}",
@@ -96,7 +109,8 @@ def stage87(src):
   const el=document.elementFromPoint(innerWidth*.65,innerHeight*.45);""")
     rep("return {pitch:orbitPitch,renderPitch:camera.getWorldDirection",
         """const localFoot=human119.active()?root.worldToLocal(foot.clone()):null;if(localFoot)localFoot.z-=1.01;
-  return {localFoot:localFoot?.toArray()||null,pitch:orbitPitch,renderPitch:camera.getWorldDirection""")
+  camera.updateMatrixWorld(true);const carScreenX=rig.position.clone().project(camera).x;
+  return {carScreenX,localFoot:localFoot?.toArray()||null,pitch:orbitPitch,renderPitch:camera.getWorldDirection""")
     return src.encode() if binary else src
 
 
