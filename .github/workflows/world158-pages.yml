@@ -2,7 +2,7 @@ name: WORLD158 Pages
 on:
   workflow_dispatch:
   push:
-    branches: [main, stage86-seamless, stage88-transport-draft]
+    branches: [main, stage86-seamless, stage88-transport-draft, stage90-world-draft]
     paths:
       - 'world159-release-request.txt'
 permissions:
@@ -396,8 +396,10 @@ jobs:
           print("WORLD159 Stage87: actual vehicle location and uninterrupted passage")
           preview = runpy.run_path("world159-stage88.py")["stage88"](preview)
           print("WORLD159 Stage88: transport and smart devices continue outside active view")
+          preview = runpy.run_path("world159-stage90.py")["stage90"](preview)
+          print("WORLD159 Stage90: physical garage, link, lift and residence in the continuous world")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage88: continuous transport, garage and smart devices across views\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage90: one continuous world scene for house, city, garage and lift\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -415,9 +417,16 @@ jobs:
         run: |
           node --check world159-check.mjs
           node --check _site/WORLD119_INTEGRATION.js
-      - name: Stage88 exterior, garage and background transport verification
+      - name: Stage90 actual exterior lift and unified world verification
         timeout-minutes: 45
         run: node world159-qa86.mjs
+      - name: Assemble Stage90 actual lift capture board
+        if: always()
+        run: |
+          if [ -f residence-qa86/lift_exit90.png ]; then
+            python3 -c 'import PIL' || python3 -m pip install pillow
+            python3 world159-board90.py
+          fi
       - name: Upload Stage86 actual captures
         if: always()
         uses: actions/upload-artifact@v4

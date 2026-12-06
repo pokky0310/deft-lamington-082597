@@ -43,3 +43,5 @@ Stage87 visual review: align real car and reticle axes; require actual rendered 
 Stage88 draft: keep vehicle transfer, elevator and house devices advancing off-screen; add strict real world background state gate.
 
 Stage87: keep exact door round-trip thresholds; use simulation-frame bounded live keyboard watchdog and record progress. Run background state gate before the keyboard trip.
+
+Stage90 draft: eliminate lift/garage/link black auxiliary rendering. Real world scene, positions and camera; same-world ascent screenshots and permanent scene parent gate.

@@ -30,6 +30,13 @@ try{
  if(!report)throw Error('Game not ready: '+JSON.stringify(errors));
  for(const row of report.shots){if(row.image?.startsWith('data:image/png;base64,'))fs.writeFileSync(out+'/'+row.name+'.png',Buffer.from(row.image.split(',')[1],'base64'));delete row.image;}
  fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));console.log(JSON.stringify({report,errors}));
+ const l90=await send('Runtime.evaluate',{expression:'window.world159Lift90?.()',returnByValue:true});
+ if(l90.exceptionDetails)throw Error(l90.exceptionDetails.exception?.description||l90.exceptionDetails.text);
+ const lift90=l90.result?.value;
+ if(!lift90)throw Error('Stage90 live world lift probe unavailable');
+ for(const row of lift90.rows){if(row.image?.startsWith('data:image/png;base64,'))fs.writeFileSync(out+'/'+row.name+'.png',Buffer.from(row.image.split(',')[1],'base64'));delete row.image;}
+ report.lift90=lift90;fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));console.log('Stage90 SAME WORLD LIFT',JSON.stringify(lift90));
+ if(!lift90.worldGarage||!lift90.worldLink||!lift90.houseParent||!lift90.rigParent||lift90.rows.length!==5||lift90.rows.some(r=>!r.main||!r.background||r.contextLost||!r.calls)||lift90.rows.slice(0,4).some((r,i,a)=>i>0&&r.rig[1]<=a[i-1].rig[1])||lift90.rows[3].kind!=='exterior-exit'||lift90.rows[3].phase!=='outside'||lift90.rows[4].kind!=='vehicle-link')throw Error('Stage90 actual common-scene ascent gate failed: '+JSON.stringify(lift90));
  const q=async(mode)=>{const e=await send('Runtime.evaluate',{expression:'window.world159Input86('+JSON.stringify(mode)+')',returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result.value;};
  const nextFrame=async(previous)=>{const finish=Date.now()+45000;let v;
   do{await sleep(250);v=await q(null);if(v.frame!==previous.frame)return v;}while(Date.now()<finish);
@@ -120,7 +127,7 @@ try{
  const entry=continuous.entry,terrace=continuous.terrace;
  if(!entry||!terrace||!(entry.inward[0]<34.8&&entry.returned[0]>35.05&&terrace.inward[1]>.22&&terrace.returned[1]<-.48))throw Error('Stage87 uninterrupted door round trip failed: '+JSON.stringify(report.continuous87));
  const local=report.garageCar87,remote=report.remoteCar87;
- if(!local?.garageParent||local.phase!=='basement'||!remote||remote.phase!=='outside'||remote.garageParent||!remote.sameWorldPosition||!remote.sameParent||!remote.avatarParent||!(remote.distanceFromGarage>10))throw Error('Stage87 actual vehicle location gate failed: '+JSON.stringify({local,remote}));
+ if(!local?.garageAttached||!local.rigInWorld||local.garageParent||!local.sameParent||local.phase!=='basement'||!remote||remote.phase!=='outside'||!remote.garageAttached||!remote.rigInWorld||remote.garageParent||!remote.sameWorldPosition||!remote.sameParent||!remote.avatarParent||!(remote.distanceFromGarage>10))throw Error('Stage87 actual vehicle location gate failed: '+JSON.stringify({local,remote}));
  console.log('Stage87 uninterrupted movement and vehicle location',JSON.stringify({continuous,local,remote}));
  const rows=Object.fromEntries(report.rows.map(r=>[r.name,r.point]));
  if(!report.fromOutside||!report.opened||!report.glassNearby||!report.glassOpened||!(rows.entry_from_world86[0]<34.8)||!(rows.entry_to_world86[0]>35.05)||!(rows.terrace_from_world86[1]>.22)||!(rows.terrace_to_world86[1]<-.48)||!(report.garageDistance>1)||!(report.runSpeed>1)||report.shots.some(r=>!r.calls||r.contextLost))throw Error('Stage86 seamless movement gate failed');
