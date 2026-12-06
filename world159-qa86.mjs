@@ -77,24 +77,6 @@ try{
  if(input.filter(t=>['outside','car','outsideEye'].includes(t.mode)).some(t=>t.first.legacyLift||t.first.homeGuide))throw Error('Stale house or basement HUD in outside world');
  if(input.filter(t=>['outside','car','outsideEye'].includes(t.mode)).some(t=>t.first.wet||t.first.swimming||t.first.marine||t.down.wet||t.down.swimming||t.down.marine))throw Error('Dry land QA moved onto water');
  if(input.some(t=>!(t.down.renderPitch<t.first.renderPitch-.15)||!(t.up.renderPitch>t.down.renderPitch+.15)))throw Error('Stage86 actual rendered direction gate failed');
- // Real keyboard events, with a single initial placement and no teleport on return.
- const liveStart=await q('entryLive');await nextFrame(liveStart);
- const liveLeg=async(name,predicate)=>{
-  const key={key:'w',code:'KeyW',windowsVirtualKeyCode:87,nativeVirtualKeyCode:87};
-  await send('Input.dispatchKeyEvent',{type:'keyDown',...key});
-  let v=null;
-  try{const deadline=Date.now()+120000;do{await sleep(350);v=await q(null);if(v.localFoot&&predicate(v.localFoot))break;}while(Date.now()<deadline);
-   if(!v?.localFoot||!predicate(v.localFoot))throw Error('Stage87 live keyboard '+name+' failed: '+JSON.stringify(v));
-  }finally{await send('Input.dispatchKeyEvent',{type:'keyUp',...key});}
-  const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(shot.data)fs.writeFileSync(out+'/live_'+name+'87.png',Buffer.from(shot.data,'base64'));
-  return v;
- };
- const liveIn=await liveLeg('entry_in',p=>p[0]<34.65);
- await q('entryReverse');
- const liveOut=await liveLeg('entry_out',p=>p[0]>35.05);
- report.liveContinuous87={start:liveStart,inward:liveIn,returned:liveOut};
- fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));
- console.log('Stage87 live keyboard round trip',JSON.stringify(report.liveContinuous87));
  // Visit the real city road, then verify the same world tick advances
  // the actual remote garage, passenger lift and home device state.
  const outside88=await q('outside');await nextFrame(outside88);
@@ -104,6 +86,36 @@ try{
  if(!result88||!result88.outside||!result88.parked||!result88.retrieved||!result88.liftMoved||!result88.houseDeviceMoved||!result88.actorUnchanged)throw Error('Stage88 background state gate failed: '+JSON.stringify(result88));
  report.background88=result88;console.log('Stage88 real outdoor world background',JSON.stringify(result88));
  fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));
+ // Real keyboard events, with a single initial placement and no teleport on return.
+ const liveStart=await q('entryLive');await nextFrame(liveStart);
+ const liveLeg=async(name,predicate)=>{
+  const key={key:'w',code:'KeyW',windowsVirtualKeyCode:87,nativeVirtualKeyCode:87};
+  const start=await q(null),history=[{frame:start.frame,foot:start.localFoot}];
+  await send('Input.dispatchKeyEvent',{type:'keyDown',...key});
+  let v=start,lastLog=start.frame;
+  try{
+   // SwiftShader can take seconds per rendered frame. Budget actual simulation
+   // frames, not just elapsed time, while retaining a bounded CI watchdog.
+   const deadline=Date.now()+15*60*1000,frameBudget=180;
+   do{
+    await sleep(350);v=await q(null);
+    if(v.frame>=lastLog+10){history.push({frame:v.frame,foot:v.localFoot});lastLog=v.frame;console.log('Stage87 live keyboard progress',name,JSON.stringify(history.at(-1)));}
+    if(v.localFoot&&predicate(v.localFoot))break;
+   }while(Date.now()<deadline&&v.frame-start.frame<frameBudget);
+   if(!v?.localFoot||!predicate(v.localFoot))throw Error('Stage87 live keyboard '+name+' failed: '+JSON.stringify({start,v,history,frames:v.frame-start.frame}));
+  }finally{
+   await send('Input.dispatchKeyEvent',{type:'keyUp',...key});
+   fs.writeFileSync(out+'/live_'+name+'87.json',JSON.stringify({start,end:v,history},null,2));
+  }
+  const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(shot.data)fs.writeFileSync(out+'/live_'+name+'87.png',Buffer.from(shot.data,'base64'));
+  return v;
+ };
+ const liveIn=await liveLeg('entry_in',p=>p[0]<34.65);
+ await q('entryReverse');
+ const liveOut=await liveLeg('entry_out',p=>p[0]>35.05);
+ report.liveContinuous87={start:liveStart,inward:liveIn,returned:liveOut};
+ fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));
+ console.log('Stage87 live keyboard round trip',JSON.stringify(report.liveContinuous87));
  const continuous=Object.fromEntries(report.continuous87.map(r=>[r.name,r]));
  const entry=continuous.entry,terrace=continuous.terrace;
  if(!entry||!terrace||!(entry.inward[0]<34.8&&entry.returned[0]>35.05&&terrace.inward[1]>.22&&terrace.returned[1]<-.48))throw Error('Stage87 uninterrupted door round trip failed: '+JSON.stringify(report.continuous87));
