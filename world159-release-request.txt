@@ -1,1 +1,1 @@
-Stage94 restore original B1 boot and interaction; continuous departure actual input gate
+Stage95 preserve original play flow: bounded simulation catchup and exact static exhibit batching; all actual gates retained

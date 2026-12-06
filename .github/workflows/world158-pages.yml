@@ -406,8 +406,10 @@ jobs:
           print("WORLD159 Stage93: physical garage-floor ownership and live terminal approach")
           preview = runpy.run_path("world159-stage94.py")["stage94"](preview)
           print("WORLD159 Stage94: active-player interaction and original B1 start flow")
+          preview = runpy.run_path("world159-stage95.py")["stage95"](preview)
+          print("WORLD159 Stage95: bounded elapsed simulation and exact static exhibit batching")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage94: one world, physical garage terminal and original startup flow\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage95: one world, responsive clocks and original startup flow\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -430,6 +432,7 @@ jobs:
           node --check world159-check.mjs
           node --check world159-human-check.js
           node --check world159-qa94.mjs
+          node world159-stage95-check.mjs
           node --check _site/WORLD119_INTEGRATION.js
       - name: Stage93 actual shaft, garage terminal, input and unified world verification
         timeout-minutes: 60
