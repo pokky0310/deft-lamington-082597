@@ -1,1 +1,1 @@
-Stage100: permanent physical world transport tunnel, exact transfer endpoints, mesh-resolved residence wall/camera collision and floor-specific garage support; retain all previous gates, add twelve actual route captures and physical wall survey.
+Stage101: restore recognizable physical elevator entrance at original B1–B3 landing, preserve original sliding doors and open walking corridor, prioritized actual in-world screenshots and strict line-of-sight gate before full regression.

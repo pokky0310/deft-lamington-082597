@@ -2,9 +2,9 @@
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 import {setTimeout as sleep} from 'node:timers/promises';
-const port=9222, out='residence-qa99';
+const quick=process.argv.includes('--entrance-only'),port=9222,out=quick?'residence-qa101-early':'residence-qa99';
 fs.mkdirSync(out,{recursive:true});
-const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir=/tmp/world159-qa94','--window-size=1000,650','about:blank'],{stdio:'ignore'});
+const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir=/tmp/world159-qa101-'+(quick?'early':'full'),'--window-size=1000,650','about:blank'],{stdio:'ignore'});
 const server=spawn('python3',['-m','http.server','8765','--directory','_site'],{stdio:'ignore'});
 let ws;
 try{
@@ -18,10 +18,10 @@ try{
  await send('Runtime.enable');await send('Page.enable');await send('Log.enable');
  await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
  await send('Emulation.setTouchEmulationEnabled',{enabled:false,maxTouchPoints:1});
- await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify99=1&verify86=1&verify100=1'});
+ await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify99=1&verify86=1&verify100=1&verify101=1'});
 
 
- const report={rows:[],controls:[],ride:[],route:[],houseCollision:null,errors};
+ const report={rows:[],controls:[],ride:[],route:[],entrance:[],houseCollision:null,errors};
  const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));
  const run=async(expression)=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;};
  const q=mode=>run('window.world159Input86?.('+JSON.stringify(mode)+')');
@@ -36,6 +36,16 @@ try{
   if(!v.main||!v.background||v.lost||!v.calls||!v.floor)throw Error('Unsupported or disconnected survey '+JSON.stringify(v));
   return v;
  }
+ // Publish entrance screenshots promptly, independently from the long regressions.
+ async function entrance(floor,name){
+  await survey(name);
+  const v=await run('window.world159Entrance101('+floor+')');report.entrance.push(v);save();
+  if(!v?.main||!v.header.belongs||!v.left.belongs||!v.right.belongs)throw Error('Stage101 physical elevator entrance obstructed '+JSON.stringify(v));
+ }
+ if(quick){
+  await survey('terminal:forward');await survey('galleryRear:forward');
+  await entrance(0,'liftApproach:forward');
+ }else{
  // Sample the real transport on the live world renderer at many points.
  for(const age of [0,.7,2,4,6,8,10,12,14,16,17.3,17.95]){
   const v=await run('window.world159Route100('+age+')');
@@ -81,7 +91,7 @@ try{
  await send('Emulation.setTouchEmulationEnabled',{enabled:false,maxTouchPoints:1});await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
  // Enter from a supported aisle position with the actual W key, not an
  // inPassenger setter. Select 1F using the real cabin UI and observe travel.
- await q('garage');await survey('liftApproach:forward');
+ await q('garage');await entrance(0,'liftApproach:forward');
  const key={key:'w',code:'KeyW',windowsVirtualKeyCode:87,nativeVirtualKeyCode:87};
  await send('Input.dispatchKeyEvent',{type:'keyDown',...key});
  let entered;try{entered=await until('walk inside elevator',lift,v=>v.inCabin&&v.foot[2]>=50.8&&v.foot[2]<53.4&&v.button?.hit&&!v.button.hidden,420000);}
@@ -92,4 +102,5 @@ try{
  const arrived=await until('1F doors open',lift,v=>v.inCabin&&Math.abs(v.y-6.106)<.04&&v.phase==='idle'&&v.door>.97&&v.visible&&v.main,300000);report.ride.push({label:'arrived',...arrived});save();await capture('elevator_1F');
  if(!(arrived.foot[1]>entered.foot[1]+5.9)||arrived.camera[1]<moving.camera[1])throw Error('Stage99 passenger or camera did not travel continuously');
  console.log('Stage99 physical room, signed pointer/touch and actual elevator PASS');save();
+ }
 }finally{ws?.close();chrome.kill();server.kill();}
