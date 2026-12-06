@@ -1,0 +1,16 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const s=fs.readFileSync(process.argv[2]||'world159-check.mjs','utf8');
+const sec=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>=0&&j>i);return s.slice(i,j);};
+const ctx=vm.createContext({console});
+vm.runInContext('const o={x:-891.3,y:30.024,z:235.04}; const parkingOrigin159=()=>o;const homeLift159={height:6.106};const ap159={inPassenger:false,atHouse:false,walkFloor:0,passengerY:0,passengerPhase:"idle",passengerDoor:1,state:"ready"};'+sec('function liftDoorOpen71','function liftWalkStep71')+'\n'+sec('function parkingGround159','const apUi159=')+'\nglobalThis.api={ap159,ground:(x,z,y=0)=>{const g=liftGround71(o.x+x,o.y+y,o.z+z);return g===undefined?parkingGround159(o.x+x,o.y+y,o.z+z,y):g},landing:(x,z,y)=>liftGround71(o.x+x,o.y+y,o.z+z)};',ctx);
+const {ap159,ground,landing}=ctx.api;
+for(let x=2.8;x>=0;x-=.05)assert(Number.isFinite(ground(x,4.95)));
+for(let z=4.95;z<=50.3;z+=.05)assert(Number.isFinite(ground(0,z)), 'missing floor '+z);
+assert.equal(ground(2.8,7.15),null,'terminal not solid');
+assert.equal(ground(.5,50.3),null,'door clearance not enforced');
+ap159.passengerDoor=0;assert.equal(ground(0,50.3),null,'closed door bypassed');
+ap159.passengerDoor=1;ap159.inPassenger=true;for(let z=50;z<=53.6;z+=.05)assert(Number.isFinite(ground(0,z)));
+ap159.passengerY=6.106;for(let z=53.6;z<=55.5;z+=.05)assert(Number.isFinite(landing(0,z,6.106)));
+ap159.passengerPhase='moving';assert.equal(landing(0,52,6.106),null);
+assert(!s.includes('function apLiftLeave159(){'));
+console.log('Stage102 real production support functions: terminal bypass, continuous center aisle, closed door/cabin clearance, 1F exit PASS');

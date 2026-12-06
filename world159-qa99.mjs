@@ -21,7 +21,7 @@ try{
  await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify99=1&verify86=1&verify100=1&verify101=1'});
 
 
- const report={rows:[],controls:[],ride:[],route:[],entrance:[],houseCollision:null,errors};
+ const report={rows:[],controls:[],ride:[],route:[],entrance:[],walkRoute:[],houseCollision:null,errors};
  const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));
  const run=async(expression)=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;};
  const q=mode=>run('window.world159Input86?.('+JSON.stringify(mode)+')');
@@ -92,7 +92,31 @@ try{
  // Enter from a supported aisle position with the actual W key, not an
  // inPassenger setter. Select 1F using the real cabin UI and observe travel.
  await q('garage');await entrance(0,'liftApproach:forward');
+ // Start at the actual initial B1 terminal position and navigate continuously.
+ // No survey, teleport, camera reseed or pose setter is used after this point.
+ await survey('terminal:forward');
  const key={key:'w',code:'KeyW',windowsVirtualKeyCode:87,nativeVirtualKeyCode:87};
+ const lateral=(positive)=>({key:positive?'a':'d',code:positive?'KeyA':'KeyD',windowsVirtualKeyCode:positive?65:68,nativeVirtualKeyCode:positive?65:68});
+ async function hold(k,label,predicate,ms=180000){await send('Input.dispatchKeyEvent',{type:'keyDown',...k});try{return await until(label,lift,predicate,ms);}finally{await send('Input.dispatchKeyEvent',{type:'keyUp',...k});}}
+ const sampleWalk=async(label,v)=>{if(!v?.main||!v.visible||v.lost||!v.background)throw Error('Stage102 pedestrian disconnected '+JSON.stringify(v));report.walkRoute.push({label,...v});save();await capture('walkroute_'+label);};
+ let centered=await lift();await sampleWalk('01_terminal',centered);
+ for(let n=0;n<8&&Math.abs(centered.foot[0])>.32;n++){
+  const positive=centered.foot[0]<0;
+  centered=await hold(lateral(positive),'center aisle',v=>positive?v.foot[0]>=-.20:v.foot[0]<=.20);
+  centered=await until('release lateral',lift,v=>v.frame>centered.frame,90000);
+ }
+ if(Math.abs(centered.foot[0])>.32)throw Error('Stage102 could not reach entrance centerline '+JSON.stringify(centered));
+ await sampleWalk('02_centerline',centered);
+ const shift={key:'Shift',code:'ShiftLeft',windowsVirtualKeyCode:16,nativeVirtualKeyCode:16};
+ await send('Input.dispatchKeyEvent',{type:'keyDown',...shift});await send('Input.dispatchKeyEvent',{type:'keyDown',...key});
+ try{
+  for(const z of [12,24,36,45]){
+   const v=await until('walk full B1 aisle '+z,lift,v=>v.foot[2]>=z,420000);
+   if(Math.abs(v.foot[0])>.42||v.inCabin)throw Error('Stage102 route drift '+JSON.stringify(v));
+   await sampleWalk('at_'+z,v);
+  }
+ }finally{await send('Input.dispatchKeyEvent',{type:'keyUp',...key});await send('Input.dispatchKeyEvent',{type:'keyUp',...shift});}
+
  await send('Input.dispatchKeyEvent',{type:'keyDown',...key});
  let entered;try{entered=await until('walk inside elevator',lift,v=>v.inCabin&&v.foot[2]>=50.8&&v.foot[2]<53.4&&v.button?.hit&&!v.button.hidden,420000);}
  finally{await send('Input.dispatchKeyEvent',{type:'keyUp',...key});}
@@ -101,6 +125,9 @@ try{
  const moving=await until('elevator physically moving',lift,v=>v.inCabin&&v.y>.3&&v.y<5.9&&v.visible&&v.main,300000);report.ride.push({label:'moving',...moving});save();await capture('elevator_moving');
  const arrived=await until('1F doors open',lift,v=>v.inCabin&&Math.abs(v.y-6.106)<.04&&v.phase==='idle'&&v.door>.97&&v.visible&&v.main,300000);report.ride.push({label:'arrived',...arrived});save();await capture('elevator_1F');
  if(!(arrived.foot[1]>entered.foot[1]+5.9)||arrived.camera[1]<moving.camera[1])throw Error('Stage99 passenger or camera did not travel continuously');
+ const exited=await hold(key,'walk through 1F rear door',v=>!v.inCabin&&v.foot[2]>54.28&&v.foot[2]<56.0&&Math.abs(v.foot[1]-6.106)<.35,420000);
+ await sampleWalk('07_house_exit',exited);
+
  console.log('Stage99 physical room, signed pointer/touch and actual elevator PASS');save();
  }
 }finally{ws?.close();chrome.kill();server.kill();}

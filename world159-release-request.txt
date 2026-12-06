@@ -1,1 +1,1 @@
-Stage101: restore recognizable physical elevator entrance at original B1–B3 landing, preserve original sliding doors and open walking corridor, prioritized actual in-world screenshots and strict line-of-sight gate before full regression. Correct physical sign orientation from the actual approach camera, verified by render and unit test.
+Stage102: continuous pedestrian path from actual terminal to passenger elevator, existing gallery preserved, flush guide inlays, real .42m center clearance, dead teleport exit removed, full real input walk and 1F physical exit evidence.
