@@ -38,6 +38,8 @@ try{
  report.lift90=lift90;fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));console.log('Stage90 SAME WORLD LIFT',JSON.stringify(lift90));
  if(!lift90.worldGarage||!lift90.worldLink||!lift90.houseParent||!lift90.rigParent||lift90.rows.length!==5||lift90.rows.some(r=>!r.main||!r.background||r.contextLost||!r.calls)||lift90.rows.slice(0,4).some((r,i,a)=>i>0&&r.rig[1]<=a[i-1].rig[1])||lift90.rows[3].kind!=='exterior-exit'||lift90.rows[3].phase!=='outside'||lift90.rows[4].kind!=='vehicle-link')throw Error('Stage90 actual common-scene ascent gate failed: '+JSON.stringify(lift90));
  if(lift90.rows.some(r=>r.radius>3.35||!r.carScreen?.every(Number.isFinite)||Math.abs(r.carScreen[0])>.06||Math.abs(r.carScreen[1])>.06))throw Error("Stage91 shaft camera or projected car failed "+JSON.stringify(lift90));
+ if(!(lift90.aperture92?.cutTriangles>0)||lift90.rows.some(r=>!r.occlusion92?.valid||r.occlusion92.blocked||r.occlusion92.land!==null||!Number.isFinite(r.occlusion92.edgeLand)))throw Error('Stage92 terrain still occludes the actual vehicle or aperture edge missing: '+JSON.stringify(lift90));
+ console.log('Stage92 physical terrain aperture, clear camera rays',JSON.stringify(lift90.aperture92));
  const q=async(mode)=>{const e=await send('Runtime.evaluate',{expression:'window.world159Input86('+JSON.stringify(mode)+')',returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result.value;};
  const nextFrame=async(previous)=>{const finish=Date.now()+45000;let v;
   do{await sleep(250);v=await q(null);if(v.frame!==previous.frame)return v;}while(Date.now()<finish);
@@ -56,7 +58,7 @@ try{
   const direction=Math.hypot(...b.cameraDir91.map((v,i)=>v-a.cameraDir91[i]));
   const heading=Math.abs(Math.atan2(Math.sin(b.heading-a.heading),Math.cos(b.heading-a.heading)));
   locked91.push({mode,a,b,direction,heading});report.locked91=locked91;fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));
-  if(a.target!=='CANVAS'||b.phase91!==a.phase91||!(b.pitch>a.pitch+.06)||!(direction>.06)||heading>.025)throw Error('Stage91 locked transport real drag gate failed '+JSON.stringify({mode,a,b,direction,heading}));
+  if((mode==='liftControl91'&&(!a.shaft92?.valid||a.shaft92.blocked||!b.shaft92?.valid||b.shaft92.blocked))||a.target!=='CANVAS'||b.phase91!==a.phase91||!(b.pitch>a.pitch+.06)||!(direction>.06)||heading>.025)throw Error('Stage91 locked transport real drag gate failed '+JSON.stringify({mode,a,b,direction,heading}));
  }
  console.log('Stage91 real transport drag',JSON.stringify(locked91));
  const input=[];

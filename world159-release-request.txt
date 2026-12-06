@@ -48,3 +48,5 @@ Stage90 draft: eliminate lift/garage/link black auxiliary rendering. Real world 
 
 
 Stage91: fix shaft camera crossing terrain, shared garage vehicle drag, bounded physical lighting, real mouse captures and full simulation completion.
+
+Stage92: remove actual terrain spanning the original physical ring; interpolate original mesh vertex colors, rebuild terrain collision index, and require zero camera-to-car terrain occlusion in real WebGL captures.

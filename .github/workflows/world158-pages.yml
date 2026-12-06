@@ -400,8 +400,10 @@ jobs:
           print("WORLD159 Stage90: physical garage, link, lift and residence in the continuous world")
           preview = runpy.run_path("world159-stage91.py")["stage91"](preview)
           print("WORLD159 Stage91: collision-bounded lift camera and shared transport gesture")
+          preview = runpy.run_path("world159-stage92.py")["stage92"](preview)
+          print("WORLD159 Stage92: physical shaft aperture and ray occlusion checks")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage91: one world, physical lift camera and shared transport gesture\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage92: one world, actual circular terrain aperture and shared transport gesture\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -419,7 +421,7 @@ jobs:
         run: |
           node --check world159-check.mjs
           node --check _site/WORLD119_INTEGRATION.js
-      - name: Stage91 actual lift, shared input and unified world verification
+      - name: Stage92 actual shaft aperture, camera occlusion and unified world verification
         timeout-minutes: 60
         run: node world159-qa86.mjs
       - name: Assemble Stage90 actual lift capture board
@@ -429,6 +431,7 @@ jobs:
             python3 -c 'import PIL' || python3 -m pip install pillow
             python3 world159-board90.py
             python3 world159-board91.py
+            python3 world159-board92.py
           fi
       - name: Upload Stage86 actual captures
         if: always()
