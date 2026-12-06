@@ -1,1 +1,1 @@
-Stage96 repair scoped camera recovery, execute real camera branch regression, retain all WebGL gates
+Stage97 repair isolated exhibit and camera-cache ownership; verify display add, swap and removal with real Three

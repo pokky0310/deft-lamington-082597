@@ -74,14 +74,22 @@ def stage95(src):
   }
   clone.userData.batch95={before,after,triangles};
  }
+ function invalidateDisplay97(){scene.userData.displayRevision97=(scene.userData.displayRevision97||0)+1;}
  function displayAudit95(){let before=0,after=0,triangles=0;for(const clone of displayClones.values()){const a=clone.userData.batch95;if(a){before+=a.before;after+=a.after;triangles+=a.triangles;}}return {count:displayClones.size,before,after,triangles};}
  """)
     rep("clone.removeFromParent();displayClones.delete(id);continue;",
-        "clone.traverse(o=>{if(o.userData.ownedDisplay95)o.geometry.dispose();});clone.removeFromParent();displayClones.delete(id);garageCameraCache80.delete(scene);continue;")
+        "clone.traverse(o=>{if(o.userData.ownedDisplay95)o.geometry.dispose();});clone.removeFromParent();displayClones.delete(id);invalidateDisplay97();continue;")
     rep("clone.name='B1 static '+id;clone.visible=true;const p=parkingPlan159(ids,id);",
         "clone.name='B1 static '+id;clone.visible=true;compactDisplay95(clone);const p=parkingPlan159(ids,id);")
     rep("displayClones.set(id,clone);nextCloneAt159=now+500;",
-        "displayClones.set(id,clone);garageCameraCache80.delete(scene);nextCloneAt159=now+500;")
+        "displayClones.set(id,clone);invalidateDisplay97();nextCloneAt159=now+500;")
+    # Moving a favorite to another bay changes the physical collision index.
+    rep("positionDisplay159(clone,p);clone.userData.slot159=fav.indexOf(id);}}if(!show",
+        "positionDisplay159(clone,p);if(clone.userData.slot159!==fav.indexOf(id))invalidateDisplay97();clone.userData.slot159=fav.indexOf(id);}}if(!show")
+    rep("let index=garageCameraCache80.get(s);if(index)return index;",
+        "const revision97=s.userData.displayRevision97||0;let index=garageCameraCache80.get(s);if(index&&index.revision97===revision97)return index;")
+    rep("index={grid,large,items,cell};garageCameraCache80.set(s,index);",
+        "index={grid,large,items,cell,revision97};garageCameraCache80.set(s,index);")
     rep("view,physicalView90,lightNear91,decks,passengerPose,setDisplays,",
         "view,physicalView90,lightNear91,decks,passengerPose,setDisplays,displayAudit95,")
     rep("calls:renderer.info.render.calls,render:lastWorldRender90?.kind",

@@ -86,3 +86,52 @@ assert(result.garage>0&&result.garage<=2,'garage wall must obstruct');
 assert.equal(result.cameraStep96,.05);assert.equal(result.trafficDt96,.05);assert.equal(result.rendered96,1);
 assert(Math.abs(result.fade96-result.garage)<1e-8);
 console.log('Stage96 generated exterior/residence/garage camera execution, occlusion and smooth recovery PASS',result);
+
+// Execute exhibit creation/reposition/removal in its own scope, then query the
+// actual garage camera index from a different scope (same architecture as game).
+const displaySource=section(' const displayClones=new Map();',' const columnParts=[]');
+const indexSource=section('function garageIndex80(s){','function visible80(');
+vm.runInContext(`
+let favorite97=['a','b'];
+const displayScene97=new T.Scene(),gallery97=new T.Group();
+displayScene97.add(gallery97);
+const ids97=['a','b','c'],src97=new T.Group(),geo97=new T.BoxGeometry(1,1,1),mat97=new T.MeshStandardMaterial();
+for(let i=0;i<4;i++){const m=new T.Mesh(geo97,mat97);m.position.x=i;src97.add(m);}
+function createGallery97(){
+ const scene=displayScene97,b1Gallery=gallery97,ids=ids97;
+ const loadParkingFavorites159=()=>favorite97,parkingPlan159=(ids,id)=>({x:favorite97.indexOf(id)*10,yaw:0,z:0});
+ const parkingMinY39=()=>-.5;
+ `+displaySource+`
+ return {setDisplays,displayAudit95};
+}
+const displays97=createGallery97();
+function createIndex97(){
+ const garageCameraCache80=new WeakMap(),cameraAudit80={};
+ const rig=new T.Group(),human119={actor:()=>null},parkingScene159={};
+ `+indexSource+`
+ return garageIndex80;
+}
+const index97=createIndex97();
+globalThis.displayTest97=()=>{
+ const initial=index97(displayScene97);
+ displays97.setDisplays(()=>src97,'none',true,true,1000);
+ const added=index97(displayScene97);
+ displays97.setDisplays(()=>src97,'none',true,true,2000);
+ const second=index97(displayScene97);
+ favorite97=['b','a'];
+ displays97.setDisplays(()=>src97,'none',true,true,3000);
+ const swapped=index97(displayScene97);
+ const a=gallery97.children.find(x=>x.name==='B1 static a');
+ const b=gallery97.children.find(x=>x.name==='B1 static b');
+ const aX=a.position.x,bX=b.position.x;
+ favorite97=['b'];
+ displays97.setDisplays(()=>src97,'none',true,true,4000);
+ const removed=index97(displayScene97);
+ const reused=index97(displayScene97);
+ return {initial:initial.items.length,added:added.items.length,second:second.items.length,swapped:swapped.items.length,removed:removed.items.length,reused:removed===reused,revisions:[initial.revision97,added.revision97,second.revision97,swapped.revision97,removed.revision97],aX,bX,sourceCount:src97.children.length};
+};`,context);
+const displayResult=context.displayTest97();
+assert.equal(displayResult.initial,0);assert.equal(displayResult.added,1);assert.equal(displayResult.second,2);assert.equal(displayResult.swapped,2);assert.equal(displayResult.removed,1);assert.equal(displayResult.reused,true);
+assert.deepEqual(Array.from(displayResult.revisions),[0,1,2,4,5]);
+assert.equal(displayResult.aX,10);assert.equal(displayResult.bX,0);assert.equal(displayResult.sourceCount,4);
+console.log('Stage97 real exhibit lifecycle and physical camera index refresh PASS',displayResult);
