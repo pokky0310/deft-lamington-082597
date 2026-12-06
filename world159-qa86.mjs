@@ -45,7 +45,9 @@ try{
   do{await sleep(250);v=await q(null);if(v.frame!==previous.frame)return v;}while(Date.now()<finish);
   throw Error('Live render did not advance after input');
  };
- // Real CDP drag in the normally ticking lift and parked-car follow view.
+ // Real CDP drag in parked-car follow and a controlled ascent slice. Only
+ // lift age is held for screenshot/input latency; renderer and real input tick.
+ // The independent verify94 startup/departure test never uses this fixture.
  const locked91=[];
  for(const mode of ['garageVehicle91','liftControl91']){
   const seed=await q(mode),a=await nextFrame(seed),x=Math.round(a.width*.65),y=Math.round(a.height*.45);
@@ -58,7 +60,14 @@ try{
   const direction=Math.hypot(...b.cameraDir91.map((v,i)=>v-a.cameraDir91[i]));
   const heading=Math.abs(Math.atan2(Math.sin(b.heading-a.heading),Math.cos(b.heading-a.heading)));
   locked91.push({mode,a,b,direction,heading});report.locked91=locked91;fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));
-  if((mode==='liftControl91'&&(!a.shaft92?.valid||a.shaft92.blocked||!b.shaft92?.valid||b.shaft92.blocked))||a.target!=='CANVAS'||b.phase91!==a.phase91||!(b.pitch>a.pitch+.06)||!(direction>.06)||heading>.025)throw Error('Stage91 locked transport real drag gate failed '+JSON.stringify({mode,a,b,direction,heading}));
+  if((mode==='liftControl91'&&(!a.hold98||!b.hold98||a.phase91!=='ascending'||b.age98!==a.age98||Math.abs(a.rig91[1]-b.rig91[1])>.0001||!a.shaft92?.valid||a.shaft92.blocked||!b.shaft92?.valid||b.shaft92.blocked))||b.frame<=a.frame||a.target!=='CANVAS'||b.phase91!==a.phase91||!(b.pitch>a.pitch+.06)||!(direction>.06)||heading>.025)throw Error('Stage91 locked transport real drag gate failed '+JSON.stringify({mode,a,b,direction,heading}));
+  if(mode==='liftControl91'){
+   const released=await q('releaseLift98');
+   const resumed=await nextFrame(released);
+   locked91.at(-1).release98={released,resumed};
+   fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));
+   if(released.hold98||resumed.hold98||resumed.frame<=released.frame||resumed.phase91!=='ascending'||!(resumed.age98>released.age98)||!(resumed.rig91[1]>released.rig91[1]))throw Error('Stage98 ascent failed to resume after real drag '+JSON.stringify({released,resumed}));
+  }
  }
  console.log('Stage91 real transport drag',JSON.stringify(locked91));
  // Independent B1 terminal check before slower city/house regressions.

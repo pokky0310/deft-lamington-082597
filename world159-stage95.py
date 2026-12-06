@@ -94,6 +94,19 @@ def stage95(src):
         "view,physicalView90,lightNear91,decks,passengerPose,setDisplays,displayAudit95,")
     rep("calls:renderer.info.render.calls,render:lastWorldRender90?.kind",
         "calls:renderer.info.render.calls,batch95:parkingScene159.displayAudit95(),render:lastWorldRender90?.kind")
+    # Stage98: isolate the existing seeded ascent drag fixture from wall-clock
+    # screenshot/CDP latency. Only the lift age is held; real rendering and
+    # camera/input continue. Normal startup verify94 never activates this.
+    rep("const lift145={phase:'outside',age:0,armed:true,parts:[],start:null,heading:0,level:.13};",
+        "const lift145={phase:'outside',age:0,armed:true,parts:[],start:null,heading:0,level:.13};let liftDragHold98=false;")
+    rep("window.world159Input86=(mode)=>{\n  if(!ready||!collision159)return null;",
+        "window.world159Input86=(mode)=>{\n  if(!ready||!collision159)return null;\n  if(mode!=null)liftDragHold98=false;")
+    rep("else{lift145.phase='ascending';lift145.age=.8;setLiftLevel145(liftFloor145);liftPlace145(liftFloor145);apVisible159(false);}",
+        "else{lift145.phase='ascending';lift145.age=.8;liftDragHold98=true;setLiftLevel145(liftFloor145);liftPlace145(liftFloor145);apVisible159(false);}")
+    rep("lift145.age+=dt;const phase=lift145.phase;",
+        "lift145.age+=liftDragHold98&&lift145.phase==='ascending'?0:dt;const phase=lift145.phase;")
+    rep("phase91:lift145.phase,camera91:",
+        "phase91:lift145.phase,age98:lift145.age,hold98:liftDragHold98,camera91:")
     return src.encode() if binary else src
 
 if __name__=='__main__':

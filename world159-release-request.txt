@@ -1,1 +1,1 @@
-Stage97 repair isolated exhibit and camera-cache ownership; verify display add, swap and removal with real Three
+Stage98: isolate seeded ascent drag camera measurement from CDP capture latency; verify real render frames and resumed lift; preserve independent uninterrupted departure gate
