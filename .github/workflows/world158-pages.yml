@@ -409,7 +409,7 @@ jobs:
           preview = runpy.run_path("world159-stage95.py")["stage95"](preview)
           print("WORLD159 Stage95: bounded elapsed simulation and exact static exhibit batching")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage95: one world, responsive clocks and original startup flow\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage96: one world, responsive clocks and scoped camera recovery\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main

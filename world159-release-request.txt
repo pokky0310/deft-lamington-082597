@@ -1,1 +1,1 @@
-Stage95 preserve original play flow: bounded simulation catchup and exact static exhibit batching; all actual gates retained
+Stage96 repair scoped camera recovery, execute real camera branch regression, retain all WebGL gates

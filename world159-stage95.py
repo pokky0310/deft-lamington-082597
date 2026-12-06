@@ -27,8 +27,10 @@ def stage95(src):
     # physical clocks catch up; a slow renderer must not snap the viewpoint.
     rep("  if(!ap159.inPassenger)human119.camera(dt);",
         "  const cameraDt95=Math.min(dt,.05);if(!ap159.inPassenger)human119.camera(cameraDt95);")
-    rep("recoverCamera80(camera,anchor,desired,safe,dt));avatarFade83",
-        "recoverCamera80(camera,anchor,desired,safe,cameraDt95));avatarFade83")
+    # Match the garage-only collision recovery with its lookAt anchor;
+    # the ordinary worldCamera83 has its own dt and must stay unchanged.
+    rep("recoverCamera80(camera,anchor,desired,safe,dt));camera.lookAt(anchor);avatarFade83",
+        "recoverCamera80(camera,anchor,desired,safe,cameraDt95));camera.lookAt(anchor);avatarFade83")
     rep("  if(ap159.inPassenger)cabinEye71(camera,actor,null,dt);",
         "  if(ap159.inPassenger)cabinEye71(camera,actor,null,cameraDt95);")
     rep("updateTraffic55(dt);updateMap59(dt);renderMain90('garage-walk',dt);",
