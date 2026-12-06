@@ -12,7 +12,8 @@ Use the exact commit SHA printed by a run to reproduce it, never the moving main
 | 90 | 1400bf61 / 47598411781 | Unified world focused passed; full timed out; camera obstruction |
 | 91 | 4a4a2627 / 47617441124 | Focused passed; actual grass obstruction; full failed |
 | 92 | 4ac8bb28 / 47622258984 | Focused passed; physical shaft clear in actual capture; full terminal regression failed |
-| 93 | Current candidate | Pending actual CI; no release claim |
+| 93 | fc5f5f53 / 47640090010 | Actual supported terminal view fixed; keyboard F intercepted by earlier human listener; focused failed |
+| 94 | Current candidate | Pending actual CI; no release claim |
 
 ## Repeatable validation
 - Checkout the exact candidate. Follow the workflow's original archive assembly and ordered stage transforms; the SHA-256 marker is generated from the preview.
@@ -25,3 +26,6 @@ Use the exact commit SHA printed by a run to reproduce it, never the moving main
 ## Stage93 terminal reproduction
 Start on B1 next to the physical terminal, at local (2.8, 0, 5.55), not its solid center (2.8, 0, 7.15).
 The actor must be supported, be on actual B1, and face the terminal; the same local volume owns UI while airborne. F opens/closes, and actual touch opens/closes, without a house action stealing input. Park, wait for parked, reopen, retrieve, and wait for ready using the usual controls. The old 20-second simulation and camera gate remain unchanged.
+
+## Stage94 original play flow
+Fresh browser start must spawn on the B1 aisle (2.8,0,4.95); no QA relocation is used by `node world159-qa94.mjs`. Real F opens/closes the terminal, real S walks back to the car, actual Ride and Exit clicks start the normal connection and lift animation. The gate captures actual game WebGL at startup, terminal, walking, ride, connection midpoint, ascent midpoint and surface, without advancing time or changing scene in QA. The new gate is additive to the Stage93 terminal/mobile UI, old full transport, house and city checks.
