@@ -30,6 +30,9 @@ try{
  if(!report)throw Error('Game not ready: '+JSON.stringify(errors));
  for(const row of report.shots){if(row.image?.startsWith('data:image/png;base64,'))fs.writeFileSync(out+'/'+row.name+'.png',Buffer.from(row.image.split(',')[1],'base64'));delete row.image;}
  fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));console.log(JSON.stringify({report,errors}));
+ const foliage=report.foliage89,after89=foliage?.after,before89=foliage?.before;
+ if(!foliage?.restored||!foliage.samePose||before89?.registered!==10||before89?.changed?.length!==0||after89?.registered!==10||!after89?.hits?.length||after89.changed.length!==after89.hits.length||after89.changed.some(x=>x.opacity>.20||!after89.hits.includes(x.name)))throw Error('Stage89 original foliage visibility gate failed: '+JSON.stringify(foliage));
+ console.log('Stage89 same-camera foliage gate',JSON.stringify(foliage));
  const q=async(mode)=>{const e=await send('Runtime.evaluate',{expression:'window.world159Input86('+JSON.stringify(mode)+')',returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result.value;};
  const nextFrame=async(previous)=>{const finish=Date.now()+45000;let v;
   do{await sleep(250);v=await q(null);if(v.frame!==previous.frame)return v;}while(Date.now()<finish);
