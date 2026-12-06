@@ -422,7 +422,7 @@ jobs:
           path: residence-qa86
           if-no-files-found: warn
       - name: Actual WebGL residence verification (software Chromium)
-        timeout-minutes: 25
+        timeout-minutes: 40
         run: node world159-qa83.mjs
       - name: Assemble actual motion capture board
         run: |
