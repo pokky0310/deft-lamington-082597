@@ -1,1 +1,1 @@
-Stage98: isolate seeded ascent drag camera measurement from CDP capture latency; verify real render frames and resumed lift; preserve independent uninterrupted departure gate
+Stage99: repair physical receiving-room enclosure, cut overlapping house geometry only within B1 and passenger passage, restore default horizontal look direction; actual multi-point WebGL survey, signed touch/mouse and live elevator input

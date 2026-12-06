@@ -408,8 +408,10 @@ jobs:
           print("WORLD159 Stage94: active-player interaction and original B1 start flow")
           preview = runpy.run_path("world159-stage95.py")["stage95"](preview)
           print("WORLD159 Stage95: bounded elapsed simulation and exact static exhibit batching")
+          preview = runpy.run_path("world159-stage99.py")["stage99"](preview)
+          print("WORLD159 Stage99: physical B1 enclosure, elevator corridor and signed camera")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage98: one world, live camera drag and uninterrupted departure\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage99: physical garage enclosure and shared elevator, signed camera\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -433,7 +435,26 @@ jobs:
           node --check world159-human-check.js
           node --check world159-qa94.mjs
           node world159-stage95-check.mjs
+          node world159-stage99-check.mjs
+          node --check world159-qa99.mjs
           node --check _site/WORLD119_INTEGRATION.js
+      - name: Stage99 actual multi-point garage/elevator survey and signed mouse/touch
+        timeout-minutes: 65
+        run: node world159-qa99.mjs
+      - name: Assemble Stage99 comprehensive actual capture board
+        if: always()
+        run: |
+          if [ -d residence-qa99 ]; then
+            python3 -c 'import PIL' || python3 -m pip install pillow
+            python3 world159-board99.py
+          fi
+      - name: Upload Stage99 actual location survey and interaction captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: garage-elevator-qa99
+          path: residence-qa99
+          if-no-files-found: warn
       - name: Stage93 actual shaft, garage terminal, input and unified world verification
         timeout-minutes: 60
         run: node world159-qa86.mjs
