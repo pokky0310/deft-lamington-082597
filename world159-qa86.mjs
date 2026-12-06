@@ -81,11 +81,23 @@ try{
  const liveStart=await q('entryLive');await nextFrame(liveStart);
  const liveLeg=async(name,predicate)=>{
   const key={key:'w',code:'KeyW',windowsVirtualKeyCode:87,nativeVirtualKeyCode:87};
+  const start=await q(null),history=[{frame:start.frame,foot:start.localFoot}];
   await send('Input.dispatchKeyEvent',{type:'keyDown',...key});
-  let v=null;
-  try{const deadline=Date.now()+120000;do{await sleep(350);v=await q(null);if(v.localFoot&&predicate(v.localFoot))break;}while(Date.now()<deadline);
-   if(!v?.localFoot||!predicate(v.localFoot))throw Error('Stage87 live keyboard '+name+' failed: '+JSON.stringify(v));
-  }finally{await send('Input.dispatchKeyEvent',{type:'keyUp',...key});}
+  let v=start,lastLog=start.frame;
+  try{
+   // SwiftShader can take seconds per rendered frame. Budget actual simulation
+   // frames, not just elapsed time, while retaining a bounded CI watchdog.
+   const deadline=Date.now()+15*60*1000,frameBudget=180;
+   do{
+    await sleep(350);v=await q(null);
+    if(v.frame>=lastLog+10){history.push({frame:v.frame,foot:v.localFoot});lastLog=v.frame;console.log('Stage87 live keyboard progress',name,JSON.stringify(history.at(-1)));}
+    if(v.localFoot&&predicate(v.localFoot))break;
+   }while(Date.now()<deadline&&v.frame-start.frame<frameBudget);
+   if(!v?.localFoot||!predicate(v.localFoot))throw Error('Stage87 live keyboard '+name+' failed: '+JSON.stringify({start,v,history,frames:v.frame-start.frame}));
+  }finally{
+   await send('Input.dispatchKeyEvent',{type:'keyUp',...key});
+   fs.writeFileSync(out+'/live_'+name+'87.json',JSON.stringify({start,end:v,history},null,2));
+  }
   const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(shot.data)fs.writeFileSync(out+'/live_'+name+'87.png',Buffer.from(shot.data,'base64'));
   return v;
  };

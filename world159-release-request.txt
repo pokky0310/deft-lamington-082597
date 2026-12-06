@@ -40,3 +40,5 @@ Stage86: rerun unchanged strict full real-WebGL gate with sufficient execution t
 
 Stage87: preserve exterior car while exploring B1; continuous round trips, actual camera and remote vehicle rendering gates.
 Stage87 visual review: align real car and reticle axes; require actual rendered screen projection and direct steering.
+
+Stage87: keep exact door round-trip thresholds; use simulation-frame bounded live keyboard watchdog and record progress. Retry focused and full WebGL.
