@@ -95,9 +95,16 @@ try{
   // Actual terminal buttons and normal gameplay animation loop; no forced transfer state.
   const deliveryState=async(prepare=false)=>{const r=await send('Runtime.evaluate',{expression:'window.world159Delivery79?.('+prepare+')',returnByValue:true});return r.result?.value;};
   async function capture79(name){const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(shot.data)fs.writeFileSync(out+'/'+name+'.png',Buffer.from(shot.data,'base64'));return await deliveryState();}
-  const prepared79=await deliveryState(true);await sleep(500);
-  async function waitTap80(id,tries=30){for(let i=0;i<tries;i++){const v=await tap76(id);if(v.ok)return v;await sleep(400);}return {ok:false,id,reason:'not hittable after 30 probes'};}
-  const terminal79=await waitTap80('apTerminalOpen159');
+  // Save every preceding real scene result before any new transfer gate can fail.
+  for(const row of report.rows){if(row.image?.startsWith('data:image/png;base64,')){fs.writeFileSync(out+'/'+row.name+'.png',Buffer.from(row.image.split(',')[1],'base64'));delete row.image;}}
+  const deliveryReport93={};report.delivery79=deliveryReport93;
+  const persist93=(patch)=>{Object.assign(deliveryReport93,patch);fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));};
+  const prepared79=await deliveryState(true);await sleep(500);persist93({prepared79});
+  if(!prepared79?.supported93||prepared79.floor93!==0||!prepared79.near||prepared79.house93)throw Error('Stage93 invalid physical terminal approach '+JSON.stringify(prepared79));
+  await capture79('delivery_approach93');
+  async function waitTap80(id,tries=30){for(let i=0;i<tries;i++){const v=await tap76(id);if(v.ok)return v;await sleep(400);}return {ok:false,id,reason:'not hittable after 30 probes',state:await deliveryState()};}
+  const terminal79=await waitTap80('apTerminalOpen159');persist93({terminal79});
+  if(!terminal79.ok||!(await deliveryState())?.terminal)throw Error('Stage93 actual terminal touch failed '+JSON.stringify(terminal79));
   const pref79=await send('Runtime.evaluate',{expression:"(()=>{const p=document.getElementById('apPrefs159');p.open=true;const c=document.getElementById('apFollowSetting159');c.scrollIntoView({block:'center'});return c.checked})()",returnByValue:true});
   let followTap79=null;if(pref79.result?.value===false)followTap79=await tap76('apFollowSetting159');
   await send('Runtime.evaluate',{expression:"document.getElementById('apPrefs159').open=false;document.getElementById('apPark159').scrollIntoView({block:'center'})",returnByValue:true});
@@ -108,13 +115,20 @@ try{
    for(let i=0;i<1440&&Date.now()<deadline;i++){const s=await deliveryState();if(!s)break;
     const k=s.state===goal?'done':Math.floor((prefix==='park'?s.t:20-s.t)/5);
     if(!marks.has(k)){marks.add(k);rows.push(await capture79('delivery_'+prefix+'_'+k+'79'));}
+    if(i%30===0)console.log('Stage93 transfer progress',prefix,i,JSON.stringify(s));
     if(s.state===goal)break;await sleep(500);
    }return rows;
   }
+  persist93({followTap79,terminalShot79,parkTap79,parking79});
+  if(!parkTap79.ok||(await deliveryState())?.state!=='parking')throw Error('Stage93 actual park touch failed '+JSON.stringify(parkTap79));
   parking79.push(...await track79('park','parked'));
+  persist93({parking79});
+  if(!parking79.some(x=>x.state==='parked'))throw Error('Stage93 transfer did not reach parked '+JSON.stringify(parking79));
   const terminalAgain79=await waitTap80('apTerminalOpen159');
   await send('Runtime.evaluate',{expression:"document.getElementById('apRetrieve159').scrollIntoView({block:'center'})",returnByValue:true});
-  const retrieveTap79=await waitTap80('apRetrieve159'),retrieving79=await track79('retrieve','ready');
+  const retrieveTap79=await waitTap80('apRetrieve159');persist93({terminalAgain79,retrieveTap79});
+  if(!terminalAgain79.ok||!retrieveTap79.ok||(await deliveryState())?.state!=='retrieving')throw Error('Stage93 actual retrieve touch failed '+JSON.stringify({terminalAgain79,retrieveTap79}));
+  const retrieving79=await track79('retrieve','ready');persist93({retrieving79});
   report.delivery79={prepared79,terminal79,followTap79,terminalShot79,parkTap79,parking79,terminalAgain79,retrieveTap79,retrieving79};
   const hud=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(hud.data)fs.writeFileSync(out+'/motion_hud.png',Buffer.from(hud.data,'base64'));
  }

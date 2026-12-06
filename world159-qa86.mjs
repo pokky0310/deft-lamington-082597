@@ -18,7 +18,7 @@ try{
  await send('Runtime.enable');await send('Page.enable');await send('Log.enable');
  await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
  await send('Emulation.setTouchEmulationEnabled',{enabled:false,maxTouchPoints:1});
- await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify72=1&verify86=1'});
+ await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify72=1&verify86=1&verify79=1'});
 
  let report=null;
  for(let i=0;i<180;i++){
@@ -61,6 +61,40 @@ try{
   if((mode==='liftControl91'&&(!a.shaft92?.valid||a.shaft92.blocked||!b.shaft92?.valid||b.shaft92.blocked))||a.target!=='CANVAS'||b.phase91!==a.phase91||!(b.pitch>a.pitch+.06)||!(direction>.06)||heading>.025)throw Error('Stage91 locked transport real drag gate failed '+JSON.stringify({mode,a,b,direction,heading}));
  }
  console.log('Stage91 real transport drag',JSON.stringify(locked91));
+ // Independent B1 terminal check before slower city/house regressions.
+ // The actor is seeded on the supported aisle; every button uses CDP input.
+ await q('garage');
+ const terminalState93=async(prepare=false)=>{const r=await send('Runtime.evaluate',{expression:'window.world159Delivery79?.('+prepare+')',returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+ const terminalSeed93=await terminalState93(true);
+ await nextFrame(await q(null));
+ const terminalBefore93=await terminalState93();
+ const report93={seed:terminalSeed93,before:terminalBefore93};
+ const save93=async(name)=>{const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(!shot.data)throw Error('No Stage93 actual capture '+name);fs.writeFileSync(out+'/'+name+'.png',Buffer.from(shot.data,'base64'));};
+ await save93('terminal93_approach');
+ const gate93=()=>{report.terminal93=report93;fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));};
+ gate93();
+ if(!terminalBefore93?.supported93||terminalBefore93.floor93!==0||terminalBefore93.house93||!terminalBefore93.near||terminalBefore93.ui93.hidden||terminalBefore93.render93!=='garage-walk'||!terminalBefore93.main93)throw Error('Stage93 physical aisle or live HUD failed '+JSON.stringify(report93));
+ const key93={key:'f',code:'KeyF',windowsVirtualKeyCode:70,nativeVirtualKeyCode:70};
+ await send('Input.dispatchKeyEvent',{type:'keyDown',...key93});await send('Input.dispatchKeyEvent',{type:'keyUp',...key93});
+ await nextFrame(await q(null));report93.keyboard=await terminalState93();await save93('terminal93_keyboard');gate93();
+ if(!report93.keyboard?.terminal)throw Error('Stage93 real F failed '+JSON.stringify(report93));
+ await send('Input.dispatchKeyEvent',{type:'keyDown',...key93});await send('Input.dispatchKeyEvent',{type:'keyUp',...key93});
+ await nextFrame(await q(null));report93.closed=await terminalState93();gate93();
+ if(report93.closed?.terminal)throw Error('Stage93 real F failed to close');
+ await send('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:2,mobile:true});
+ await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+ await nextFrame(await q(null));
+ const touch93=async(id)=>{const r=await send('Runtime.evaluate',{expression:"(()=>{const e=document.getElementById("+JSON.stringify(id)+"),b=e.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,t=document.elementFromPoint(x,y);return {x,y,w:b.width,h:b.height,hit:t===e||e.contains(t),target:t?.id||t?.tagName}})()",returnByValue:true});
+ const v=r.result.value;if(!v.hit||!v.w||!v.h)return {...v,ok:false};
+ await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:v.x,y:v.y}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});return {...v,ok:true};};
+ report93.tap=await touch93('apTerminalOpen159');await nextFrame(await q(null));report93.touched=await terminalState93();await save93('terminal93_touch');gate93();
+ if(!report93.tap.ok||!report93.touched?.terminal)throw Error('Stage93 real touch failed '+JSON.stringify(report93));
+ report93.closeTap=await touch93('apTerminalClose159');await nextFrame(await q(null));report93.afterClose=await terminalState93();gate93();
+ if(!report93.closeTap.ok||report93.afterClose?.terminal)throw Error('Stage93 real close touch failed '+JSON.stringify(report93));
+ await send('Emulation.setTouchEmulationEnabled',{enabled:false,maxTouchPoints:1});
+ await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
+ console.log('Stage93 real keyboard + touch terminal',JSON.stringify(report93));
+
  const input=[];
  for(const mode of ['outside','house','garage','car','outsideEye','houseEye']){
   const current=await q(mode);await sleep(600);const first=await nextFrame(current),x=Math.round(first.width*.65),y=Math.round(first.height*.45);
