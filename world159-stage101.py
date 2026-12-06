@@ -26,7 +26,7 @@ function makePassengerEntrance101(T,floor,label){
  // Actual solid emissive letter meshes, not an overlay or a billboard.
  const font={L:['100','100','100','100','111'],I:['111','010','010','010','111'],F:['111','100','110','100','100'],T:['111','010','010','010','010'],B:['110','101','110','101','110'],'1':['010','110','010','010','111'],'2':['110','001','010','100','111'],'3':['110','001','010','001','110']};
  const text='LIFT '+label,px=.043,positions=[];
- for(let n=0;n<text.length;n++)for(let row=0;row<5;row++)for(let col=0;col<3;col++)if(font[text[n]]?.[row]?.[col]==='1')positions.push([(n*4+col-(text.length*4-2)/2)*px,3.25+(2-row)*px,-.212]);
+ for(let n=0;n<text.length;n++)for(let row=0;row<5;row++)for(let col=0;col<3;col++)if(font[text[n]]?.[row]?.[col]==='1')positions.push([-(n*4+col-(text.length*4-2)/2)*px,3.25+(2-row)*px,-.212]);
  const letters=new T.InstancedMesh(new T.BoxGeometry(px*.88,px*.88,.022),light,positions.length),matrix=new T.Matrix4();
  positions.forEach(([x,y,z],i)=>letters.setMatrixAt(i,matrix.makeTranslation(x,y,z)));letters.name='physical LIFT '+label+' lettering';letters.instanceMatrix.needsUpdate=true;letters.computeBoundingSphere();g.add(letters);
  return g;

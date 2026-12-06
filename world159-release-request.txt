@@ -1,1 +1,1 @@
-Stage101: restore recognizable physical elevator entrance at original B1–B3 landing, preserve original sliding doors and open walking corridor, prioritized actual in-world screenshots and strict line-of-sight gate before full regression.
+Stage101: restore recognizable physical elevator entrance at original B1–B3 landing, preserve original sliding doors and open walking corridor, prioritized actual in-world screenshots and strict line-of-sight gate before full regression. Correct physical sign orientation from the actual approach camera, verified by render and unit test.

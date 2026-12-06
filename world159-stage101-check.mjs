@@ -9,6 +9,6 @@ for(const [floor,label] of [[0,'B1'],[-12,'B2'],[-20,'B3']]){const root=new T.Sc
  function hits(x,y){ray.set(new T.Vector3(x,y+floor,45),new T.Vector3(0,0,1));ray.far=5.3;return ray.intersectObject(g,true)}
  for(const x of [-.47,0,.47])for(const y of [.35,.95,1.5,2.1])assert.equal(hits(x,y).length,0,'walking corridor blocked');
  assert(hits(-.79,1.5).length&&hits(.79,1.5).length&&hits(0,3.25).length,'physical frame absent');
- assert(g.getObjectByName('physical call panel backplate'));
+ assert(g.getObjectByName('physical call panel backplate'));const letters=g.getObjectByName('physical LIFT '+label+' lettering'),first=new T.Matrix4();letters.getMatrixAt(0,first);assert(first.elements[12]>0,'text must read from screen left when viewed along +Z');
 }
 console.log('Stage101 physical B1–B3 entrance frame, clear original aperture and call panel PASS');

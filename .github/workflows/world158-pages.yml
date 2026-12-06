@@ -415,7 +415,7 @@ jobs:
           preview = runpy.run_path("world159-stage101.py")["stage101"](preview)
           print("WORLD159 Stage101: recognizable physical passenger lift entrance")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage101: permanent connected route and restored passenger lift entrance\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage101b: permanent connected route and restored passenger lift entrance\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
