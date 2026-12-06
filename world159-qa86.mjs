@@ -95,6 +95,15 @@ try{
  report.liveContinuous87={start:liveStart,inward:liveIn,returned:liveOut};
  fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));
  console.log('Stage87 live keyboard round trip',JSON.stringify(report.liveContinuous87));
+ // Visit the real city road, then verify the same world tick advances
+ // the actual remote garage, passenger lift and home device state.
+ const outside88=await q('outside');await nextFrame(outside88);
+ const r88=await send('Runtime.evaluate',{expression:'window.world159Background88?.()',returnByValue:true});
+ if(r88.exceptionDetails)throw Error(r88.exceptionDetails.exception?.description||r88.exceptionDetails.text);
+ const result88=r88.result?.value;
+ if(!result88||!result88.outside||!result88.parked||!result88.retrieved||!result88.liftMoved||!result88.houseDeviceMoved||!result88.actorUnchanged)throw Error('Stage88 background state gate failed: '+JSON.stringify(result88));
+ report.background88=result88;console.log('Stage88 real outdoor world background',JSON.stringify(result88));
+ fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));
  const continuous=Object.fromEntries(report.continuous87.map(r=>[r.name,r]));
  const entry=continuous.entry,terrace=continuous.terrace;
  if(!entry||!terrace||!(entry.inward[0]<34.8&&entry.returned[0]>35.05&&terrace.inward[1]>.22&&terrace.returned[1]<-.48))throw Error('Stage87 uninterrupted door round trip failed: '+JSON.stringify(report.continuous87));
