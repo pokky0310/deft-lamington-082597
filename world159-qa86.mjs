@@ -37,11 +37,28 @@ try{
  for(const row of lift90.rows){if(row.image?.startsWith('data:image/png;base64,'))fs.writeFileSync(out+'/'+row.name+'.png',Buffer.from(row.image.split(',')[1],'base64'));delete row.image;}
  report.lift90=lift90;fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));console.log('Stage90 SAME WORLD LIFT',JSON.stringify(lift90));
  if(!lift90.worldGarage||!lift90.worldLink||!lift90.houseParent||!lift90.rigParent||lift90.rows.length!==5||lift90.rows.some(r=>!r.main||!r.background||r.contextLost||!r.calls)||lift90.rows.slice(0,4).some((r,i,a)=>i>0&&r.rig[1]<=a[i-1].rig[1])||lift90.rows[3].kind!=='exterior-exit'||lift90.rows[3].phase!=='outside'||lift90.rows[4].kind!=='vehicle-link')throw Error('Stage90 actual common-scene ascent gate failed: '+JSON.stringify(lift90));
+ if(lift90.rows.some(r=>r.radius>3.35||!r.carScreen?.every(Number.isFinite)||Math.abs(r.carScreen[0])>.06||Math.abs(r.carScreen[1])>.06))throw Error("Stage91 shaft camera or projected car failed "+JSON.stringify(lift90));
  const q=async(mode)=>{const e=await send('Runtime.evaluate',{expression:'window.world159Input86('+JSON.stringify(mode)+')',returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result.value;};
  const nextFrame=async(previous)=>{const finish=Date.now()+45000;let v;
   do{await sleep(250);v=await q(null);if(v.frame!==previous.frame)return v;}while(Date.now()<finish);
   throw Error('Live render did not advance after input');
  };
+ // Real CDP drag in the normally ticking lift and parked-car follow view.
+ const locked91=[];
+ for(const mode of ['garageVehicle91','liftControl91']){
+  const seed=await q(mode),a=await nextFrame(seed),x=Math.round(a.width*.65),y=Math.round(a.height*.45);
+  const snap=async(name)=>{const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(!shot.data)throw Error('Missing Stage91 actual screenshot');fs.writeFileSync(out+'/'+name+'.png',Buffer.from(shot.data,'base64'));};
+  await snap(mode+'_before');
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+65,y:y+45,button:'left',buttons:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:x+65,y:y+45,button:'left',buttons:0,clickCount:1});
+  const b=await nextFrame(await q(null));await snap(mode+'_after');
+  const direction=Math.hypot(...b.cameraDir91.map((v,i)=>v-a.cameraDir91[i]));
+  const heading=Math.abs(Math.atan2(Math.sin(b.heading-a.heading),Math.cos(b.heading-a.heading)));
+  locked91.push({mode,a,b,direction,heading});report.locked91=locked91;fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));
+  if(a.target!=='CANVAS'||b.phase91!==a.phase91||!(b.pitch>a.pitch+.06)||!(direction>.06)||heading>.025)throw Error('Stage91 locked transport real drag gate failed '+JSON.stringify({mode,a,b,direction,heading}));
+ }
+ console.log('Stage91 real transport drag',JSON.stringify(locked91));
  const input=[];
  for(const mode of ['outside','house','garage','car','outsideEye','houseEye']){
   const current=await q(mode);await sleep(600);const first=await nextFrame(current),x=Math.round(first.width*.65),y=Math.round(first.height*.45);
@@ -132,3 +149,4 @@ try{
  const rows=Object.fromEntries(report.rows.map(r=>[r.name,r.point]));
  if(!report.fromOutside||!report.opened||!report.glassNearby||!report.glassOpened||!(rows.entry_from_world86[0]<34.8)||!(rows.entry_to_world86[0]>35.05)||!(rows.terrace_from_world86[1]>.22)||!(rows.terrace_to_world86[1]<-.48)||!(report.garageDistance>1)||!(report.runSpeed>1)||report.shots.some(r=>!r.calls||r.contextLost))throw Error('Stage86 seamless movement gate failed');
 }finally{ws?.close();chrome.kill();server.kill();}
+

@@ -45,3 +45,6 @@ Stage88 draft: keep vehicle transfer, elevator and house devices advancing off-s
 Stage87: keep exact door round-trip thresholds; use simulation-frame bounded live keyboard watchdog and record progress. Run background state gate before the keyboard trip.
 
 Stage90 draft: eliminate lift/garage/link black auxiliary rendering. Real world scene, positions and camera; same-world ascent screenshots and permanent scene parent gate.
+
+
+Stage91: fix shaft camera crossing terrain, shared garage vehicle drag, bounded physical lighting, real mouse captures and full simulation completion.

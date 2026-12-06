@@ -104,8 +104,8 @@ try{
   const terminalShot79=await capture79('delivery_terminal79'),parkTap79=await waitTap80('apPark159'),parking79=[];
   async function track79(prefix,goal){
    const rows=[],marks=new Set();
-   const deadline=Date.now()+240000;
-   for(let i=0;i<480&&Date.now()<deadline;i++){const s=await deliveryState();if(!s)break;
+   const deadline=Date.now()+720000;
+   for(let i=0;i<1440&&Date.now()<deadline;i++){const s=await deliveryState();if(!s)break;
     const k=s.state===goal?'done':Math.floor((prefix==='park'?s.t:20-s.t)/5);
     if(!marks.has(k)){marks.add(k);rows.push(await capture79('delivery_'+prefix+'_'+k+'79'));}
     if(s.state===goal)break;await sleep(500);

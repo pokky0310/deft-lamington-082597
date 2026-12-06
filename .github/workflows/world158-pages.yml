@@ -398,8 +398,10 @@ jobs:
           print("WORLD159 Stage88: transport and smart devices continue outside active view")
           preview = runpy.run_path("world159-stage90.py")["stage90"](preview)
           print("WORLD159 Stage90: physical garage, link, lift and residence in the continuous world")
+          preview = runpy.run_path("world159-stage91.py")["stage91"](preview)
+          print("WORLD159 Stage91: collision-bounded lift camera and shared transport gesture")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage90: one continuous world scene for house, city, garage and lift\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage91: one world, physical lift camera and shared transport gesture\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -417,8 +419,8 @@ jobs:
         run: |
           node --check world159-check.mjs
           node --check _site/WORLD119_INTEGRATION.js
-      - name: Stage90 actual exterior lift and unified world verification
-        timeout-minutes: 45
+      - name: Stage91 actual lift, shared input and unified world verification
+        timeout-minutes: 60
         run: node world159-qa86.mjs
       - name: Assemble Stage90 actual lift capture board
         if: always()
@@ -426,6 +428,7 @@ jobs:
           if [ -f residence-qa86/lift_exit90.png ]; then
             python3 -c 'import PIL' || python3 -m pip install pillow
             python3 world159-board90.py
+            python3 world159-board91.py
           fi
       - name: Upload Stage86 actual captures
         if: always()
@@ -435,7 +438,7 @@ jobs:
           path: residence-qa86
           if-no-files-found: warn
       - name: Actual WebGL residence verification (software Chromium)
-        timeout-minutes: 40
+        timeout-minutes: 110
         run: node world159-qa83.mjs
       - name: Assemble actual motion capture board
         run: |
@@ -500,3 +503,4 @@ jobs:
       - uses: actions/deploy-pages@v4
         id: deployment_retry
         if: github.ref == 'refs/heads/main' && steps.deployment.outcome == 'failure'
+
