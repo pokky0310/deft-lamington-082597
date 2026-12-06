@@ -35,3 +35,5 @@ Stage86 retry 5: dry road, live frame and actual outdoor third-person pitch regr
 Stage86: remove stale residence/basement HUD outside; gate actual rendered outdoor input.
 
 Stage86: release cinematic HUD on completion so B1 actual terminal can reopen and retrieve; strengthen delivery gate.
+
+Stage86: rerun unchanged strict full real-WebGL gate with sufficient execution time after 25-minute infrastructure timeout.
