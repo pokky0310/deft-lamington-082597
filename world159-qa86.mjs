@@ -68,6 +68,30 @@ try{
  if(input.filter(t=>['outside','car','outsideEye'].includes(t.mode)).some(t=>t.first.legacyLift||t.first.homeGuide))throw Error('Stale house or basement HUD in outside world');
  if(input.filter(t=>['outside','car','outsideEye'].includes(t.mode)).some(t=>t.first.wet||t.first.swimming||t.first.marine||t.down.wet||t.down.swimming||t.down.marine))throw Error('Dry land QA moved onto water');
  if(input.some(t=>!(t.down.renderPitch<t.first.renderPitch-.15)||!(t.up.renderPitch>t.down.renderPitch+.15)))throw Error('Stage86 actual rendered direction gate failed');
+ // Real keyboard events, with a single initial placement and no teleport on return.
+ const liveStart=await q('entryLive');await nextFrame(liveStart);
+ const liveLeg=async(name,predicate)=>{
+  const key={key:'w',code:'KeyW',windowsVirtualKeyCode:87,nativeVirtualKeyCode:87};
+  await send('Input.dispatchKeyEvent',{type:'keyDown',...key});
+  let v=null;
+  try{const deadline=Date.now()+120000;do{await sleep(350);v=await q(null);if(v.localFoot&&predicate(v.localFoot))break;}while(Date.now()<deadline);
+   if(!v?.localFoot||!predicate(v.localFoot))throw Error('Stage87 live keyboard '+name+' failed: '+JSON.stringify(v));
+  }finally{await send('Input.dispatchKeyEvent',{type:'keyUp',...key});}
+  const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});if(shot.data)fs.writeFileSync(out+'/live_'+name+'87.png',Buffer.from(shot.data,'base64'));
+  return v;
+ };
+ const liveIn=await liveLeg('entry_in',p=>p[0]<34.65);
+ await q('entryReverse');
+ const liveOut=await liveLeg('entry_out',p=>p[0]>35.05);
+ report.liveContinuous87={start:liveStart,inward:liveIn,returned:liveOut};
+ fs.writeFileSync(out+'/report.json',JSON.stringify({report,errors},null,2));
+ console.log('Stage87 live keyboard round trip',JSON.stringify(report.liveContinuous87));
+ const continuous=Object.fromEntries(report.continuous87.map(r=>[r.name,r]));
+ const entry=continuous.entry,terrace=continuous.terrace;
+ if(!entry||!terrace||!(entry.inward[0]<34.8&&entry.returned[0]>35.05&&terrace.inward[1]>.22&&terrace.returned[1]<-.48))throw Error('Stage87 uninterrupted door round trip failed: '+JSON.stringify(report.continuous87));
+ const local=report.garageCar87,remote=report.remoteCar87;
+ if(!local?.garageParent||local.phase!=='basement'||!remote||remote.phase!=='outside'||remote.garageParent||!remote.sameWorldPosition||!remote.sameParent||!remote.avatarParent||!(remote.distanceFromGarage>10))throw Error('Stage87 actual vehicle location gate failed: '+JSON.stringify({local,remote}));
+ console.log('Stage87 uninterrupted movement and vehicle location',JSON.stringify({continuous,local,remote}));
  const rows=Object.fromEntries(report.rows.map(r=>[r.name,r.point]));
  if(!report.fromOutside||!report.opened||!report.glassNearby||!report.glassOpened||!(rows.entry_from_world86[0]<34.8)||!(rows.entry_to_world86[0]>35.05)||!(rows.terrace_from_world86[1]>.22)||!(rows.terrace_to_world86[1]<-.48)||!(report.garageDistance>1)||!(report.runSpeed>1)||report.shots.some(r=>!r.calls||r.contextLost))throw Error('Stage86 seamless movement gate failed');
 }finally{ws?.close();chrome.kill();server.kill();}

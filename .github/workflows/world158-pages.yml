@@ -392,8 +392,10 @@ jobs:
           print("WORLD159 Stage83: continuous terrain, seated action and immediate vehicle heading")
           preview = runpy.run_path("world159-stage86.py")["stage86"](preview)
           print("WORLD159 Stage86: shared pedestrian world, garage support and exterior drag")
+          preview = runpy.run_path("world159-stage87.py")["stage87"](preview)
+          print("WORLD159 Stage87: actual vehicle location and uninterrupted passage")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage86: shared pedestrian world, garage support and exterior camera\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage87: actual vehicle location, continuous passages and shared camera\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -411,8 +413,8 @@ jobs:
         run: |
           node --check world159-check.mjs
           node --check _site/WORLD119_INTEGRATION.js
-      - name: Stage86 bidirectional exterior and garage verification
-        timeout-minutes: 15
+      - name: Stage87 bidirectional exterior and garage verification
+        timeout-minutes: 20
         run: node world159-qa86.mjs
       - name: Upload Stage86 actual captures
         if: always()
