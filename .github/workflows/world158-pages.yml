@@ -410,8 +410,10 @@ jobs:
           print("WORLD159 Stage95: bounded elapsed simulation and exact static exhibit batching")
           preview = runpy.run_path("world159-stage99.py")["stage99"](preview)
           print("WORLD159 Stage99: physical B1 enclosure, elevator corridor and signed camera")
+          preview = runpy.run_path("world159-stage100.py")["stage100"](preview)
+          print("WORLD159 Stage100: permanent route and physical residential collision")
           (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage99: physical garage enclosure and shared elevator, signed camera\n" + hashlib.sha256(preview).hexdigest() + "\n")
+          (site / "world159-build.txt").write_text("WORLD159 Stage100: permanent shared-world road and physical residential collision\n" + hashlib.sha256(preview).hexdigest() + "\n")
           import re
           main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
           assert main
@@ -436,10 +438,11 @@ jobs:
           node --check world159-qa94.mjs
           node world159-stage95-check.mjs
           node world159-stage99-check.mjs
+          node world159-stage100-check.mjs
           node --check world159-qa99.mjs
           node --check _site/WORLD119_INTEGRATION.js
-      - name: Stage99 actual multi-point garage/elevator survey and signed mouse/touch
-        timeout-minutes: 65
+      - name: Stage100 actual route/house collision and multi-point garage/elevator survey
+        timeout-minutes: 85
         run: node world159-qa99.mjs
       - name: Assemble Stage99 comprehensive actual capture board
         if: always()

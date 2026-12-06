@@ -18,10 +18,10 @@ try{
  await send('Runtime.enable');await send('Page.enable');await send('Log.enable');
  await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
  await send('Emulation.setTouchEmulationEnabled',{enabled:false,maxTouchPoints:1});
- await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify99=1&verify86=1'});
+ await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify99=1&verify86=1&verify100=1'});
 
 
- const report={rows:[],controls:[],ride:[],errors};
+ const report={rows:[],controls:[],ride:[],route:[],houseCollision:null,errors};
  const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));
  const run=async(expression)=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;};
  const q=mode=>run('window.world159Input86?.('+JSON.stringify(mode)+')');
@@ -36,6 +36,17 @@ try{
   if(!v.main||!v.background||v.lost||!v.calls||!v.floor)throw Error('Unsupported or disconnected survey '+JSON.stringify(v));
   return v;
  }
+ // Sample the real transport on the live world renderer at many points.
+ for(const age of [0,.7,2,4,6,8,10,12,14,16,17.3,17.95]){
+  const v=await run('window.world159Route100('+age+')');
+  if(!v?.image?.startsWith('data:image/png;base64,'))throw Error('Stage100 missing route capture '+age);
+  fs.writeFileSync(out+'/route_'+String(age).padStart(5,'0')+'.png',Buffer.from(v.image.split(',')[1],'base64'));delete v.image;
+  report.route.push(v);save();console.log('Stage100 live world route',JSON.stringify(v));
+ }
+ report.houseCollision=await run('window.world159HouseCollision100()');save();
+ if(!report.houseCollision||report.houseCollision.count<5||report.houseCollision.miss.length)throw Error('Stage100 physical house walls '+JSON.stringify(report.houseCollision));
+ if(report.route.some(v=>!v.main||!v.background||v.contextLost||!v.calls||!v.group||!v.permanent||v.hidden.length||v.shell<20||Math.abs(v.carScreen[0])>.015))throw Error('Stage100 route obscured or disconnected '+JSON.stringify(report.route));
+ if(Math.hypot(...report.route[0].local)>1e-5||Math.abs(report.route.at(-1).local[2]-67.96)>.15)throw Error('Stage100 route endpoints mismatch');
  // Four directions in the actual start room, aisle, and rear landing; all
  // stops have real camera, actual geometry and original collision support.
  for(const name of ['terminal:forward','terminal:back','terminal:left','terminal:right','front:back','front:left','galleryNear:forward','galleryMid:forward','galleryMid:left','galleryMid:right','galleryMid:back','galleryRear:forward','liftApproach:forward','liftApproach:back','b2:forward','b2:back','b3:forward','b3:back','houseLanding:back']){

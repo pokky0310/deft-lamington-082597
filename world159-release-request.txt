@@ -1,1 +1,1 @@
-Stage99: repair physical receiving-room enclosure, cut overlapping house geometry only within B1 and passenger passage, restore default horizontal look direction; actual multi-point WebGL survey, signed touch/mouse and live elevator input
+Stage100: permanent physical world transport tunnel, exact transfer endpoints, mesh-resolved residence wall/camera collision and floor-specific garage support; retain all previous gates, add twelve actual route captures and physical wall survey.
