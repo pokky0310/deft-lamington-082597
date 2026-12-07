@@ -1,4 +1,4 @@
-name: WORLD159 development preview (explicit opt-in)
+name: WORLD159 public horizontal camera correction
 on:
   workflow_dispatch:
   push:
@@ -16,493 +16,151 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          ref: be3ef60e22b0f8a6713ce0d68966b7fec676ca45
-      - name: Reassemble and verify WORLD158
-        run: |
-          python - <<'PYCODE'
-          import zipfile, hashlib, json, pathlib
-          parts = [pathlib.Path(f"WORLD158_{i:02d}.zip") for i in range(1, 24)]
-          with open("world158-site.zip", "wb") as f:
-              for part in parts:
-                  with zipfile.ZipFile(part) as z:
-                      f.write(z.read("payload.bin"))
-          with open("world158-site.zip", "rb") as f:
-              assert hashlib.file_digest(f,"sha256").hexdigest() == "1b69a137419417776b68b8b0a62b6236698bf409b5e0de56138ad798efd5e5df", "Archive checksum mismatch"
-          with zipfile.ZipFile("world158-site.zip") as z:
-              assert z.testzip() is None
-              z.extractall("_site")
-          site = pathlib.Path("_site")
-          for name, expected in json.loads((site / "WORLD158_SHA256.json").read_text()).items():
-              with (site / name).open("rb") as f:
-                  assert hashlib.file_digest(f,"sha256").hexdigest() == expected, name
-          print("WORLD158 verified")
-          # Replace the older WORLD144 human module with the original WORLD146 module.
-          import base64, zlib
-          packed = (
-              "eNrtfGtzI9d14Hf9CkguE93ARbO78QbYZHE4I0s70mg8M5Jis1iuBtAgmgS6e7obJEAOqjLS2ptknc1jN3G5Nllvkk0cJ2VXtry7"
-              "VuSsXbV/hRpZ+Rd7HrdfIDiSHWe9HzhTBPq+zz33vO9pjOfeMHZ9rzSYu9PR234YTNzIMLrKEzHzR456+Upp6HtRXAp9P7Y857z0"
-              "RPtK6M8DRRWl9yxlIZbiQrV2ueU9Zxj7YV3W9pOxMzu2lKGYWVqrKUJLq5vpiLedaPI4tr2RHY7etmMndO2pcjn0p37YgxFObE89"
-              "J4p6MwGLHk/oORSRO3J6T7S7/nwwdR5DYZVbDMdYsKSiLwaNYWPUElqnIzSjqwpndOzIpnq30W1CdacuNNNUxWBqD09lm97Rx0ZX"
-              "aNhuQFs4HwycUDYaLaNrjISmN2GwKoZ+mExp6uagDqsEWZVuG4ZBswit21LF1D2eJGjErd+xI3e4vm990W46jXEztyl7NLKUYzED"
-              "vF1Onbjk5+ag+j6ejwbdFB+enXgeeiV/lY6PYhtPObKUIEX9gR3P5tPpI392MA/PnLoSaDM7UGxr9z1F0zRbVXH97e3SvenUDWJ3"
-              "aE9hnnA+hMnhMXQHA5ixVxqEvj0qTeGjNnDs0PWOS9E8HNtDJxIlz49LQzcczqd2WArcwIm0V0rjlOgce6YE4lxMYAu0saGVgAqQ"
-              "imO5zTvz8dgJv+L4cLjhEkjPtg6PhLvAzwdWRxf3LVPvj/1QwTlcS++7O9aDvlut8qyx5W4/EE+toXbsxA9914uVWBUjLj+xvWOH"
-              "awbWe4ouDKGr2jD0o0gZqZrnhzN76l44sKxnjbTh1PfgWXYYFDuMLc2oV7VOuwKHOtEi11Po4eGblVitVLRmM4XyBKA82bnfP0mB"
-              "nFgn2/crZkWO6NtaMIfjhbN4mq4KJ/wYDsIZMaspA3FeGfOIoR8p8US93scTk6QPAkR9Yn8/DG1ApdpfrYqIY7zdCKZtuZX71RPA"
-              "FX4rJ1VD/fL9vrtgYG0xEHb1PnwO4BOe1NWxFjnxfhwDwcxjRykHfuTiCZcFH+7rQDpx3eQzzvrZog7A0eA3vZGzUNwFFof+LIDm"
-              "95wwdhYPCPWRkpI8MgCywypHZM50ygJJRAsRLUV0kRCbb2F/huJxMHFCJyUxQ9RNYeoqspavJSAjMIlw87UIkUxVycQ51iPOIcYa"
-              "lWIXJJw7n5WiCQATlc7deFKK7QAWHJUcbxSVQACWbJCxUzi1UuQQ4HlGCVCoIae4o3giRk4QE8cwcxd55oHVbiE/NHJM8v8Ja+j1"
-              "ZhXEYJNpMfDPlQ1cIrRWQ30pl6QcUgF++aJcgoj7ApxCqF3jloqSL+3qe0YPGLnARL8kD51KHppu5KFTMRWnwD1TMYXPU+ShbCYD"
-              "Z6oZNFcyQBcwgzgRDyr38a96wp8wax8H3SRF+79pzgRF6c+jTAFsIuecpH9kgUI+sAwDyNto9bNpgEDFnDH7/0jGmyDjOzfI+FYz"
-              "2fPTDYQ4r4DAvklGK0ZtXpmjTE43d5btzbVsbep4x/Fku54je7n9vEiX67u5eZ7O7RFJ56EYqZd5cT0UNlWukfCjDSR8kONDHQTH"
-              "IxEbluICocHjXLdqRtUEpjwQc4OfibShHA8tJdarMRRMMYfCXK/OqeADyYR0xp5HD0SyoT1y52CtuJZl6c+e4dejmvHs2QmX8eug"
-              "Zqh7ek/RzEYVjLuXyZShiqYaYldrcD97ECnzoapWNT0RR8Tew4pZr86HlY6aiaBT2PopcO/pRhF0un1fLKy8WBFLKy8vgF6MbaqY"
-              "2QslXX2hivR5CasRHvhQ4MiH1QWSQ2zUYp1RVl1ixRwIBCtgAOErN0CROAMEAVoWFS7CpgE7nUzuweYaVdhnFzdv6NneTyqmZlTd"
-              "itaAzReXLk69zKauaUbrC0yNkzarJxWtjTPn9rDaiGN3nFswFXKEoMPTI6aYQ+WUhKakG6hX+840cpjOX953w9DVCqEA85dE5ds2"
-              "ujdnZ0iWoYO111RowonAJFZdCnVnCQwaTd2ho7jCrdZVsqcX1i4hAkSdN1IWFcNpgeo4AQGllEUZznGsvAr9tIkdKTCFql5iCa0K"
-              "KAEQKcurfSgkTF9cCDZAcHIzPhzzeGz511ABZ2fXdQDt1rV2CZJD90j94kqhz+bS+xPHmbKRVDoP7SACVnPAegqdkg0S+bjkxhF7"
-              "EzOAxvGGjihNHfvMlU1w2ugZltD3KPmBUzCh7HA4AdsNrMDEjs25EI0O6hTzc+0kYH2g+W41riTSparVO6xmwbHt6FU0cjYpBuqC"
-              "qqMDqsP8PAuouW4BWTnrYc5+AhgBUgksqlEFJ55XwJWtjIXWbgDPAijtVKMUDBpxsbk5sYt+BWtGuQ88RRYN2CtVI2fLALORPQOf"
-              "+KeufvMmiSQ7tKmJ9NjumIIRbmHQA8WOGLinTlIyhO2GScEUkWMnhboYuWdpv4Z4bOG4Pa1h9mDIngGWQg+640O9h133tHa7Z6R+"
-              "eQBot5RI2OCV28RAyiH5F0dQcbioRJXHXGJP/IEdhv55aQimDLrgQ394GrgxeQ9DkB+RGxE/ALuAkw4dkAdKUUDsAN62D24HMgj6"
-              "4OgV6UBppgCKhW8DVtLMpjC1TpOCGiyZcDsq98U9CKB+GNWRJD4DenosDKDYOo40TA6jILTk2h8eQucGjKrDkCOBpaYhaqbW5kKr"
-              "JWqG1pIFA5YwZa+GqMOcR0cAU1fgwvK0gKElGQK7j0uHNRh0lEWp7liJNWnxAGuXYwwALaAZ7MnzisJH1IJzUMnuTE/j4fXR0vHa"
-              "MLyZDpejv7phtDRwXzqcTvZ1PzwF18/zI5Bp0bnjBBRHmfjz6cgJ6YRDxw5LExvk2aSfRljkeUPbtIQOJYhVOt6HgHuKOjVNwr4O"
-              "eNUaiOUu4r/bwXK7I7QunYdB5S6egNHBMzGpolOHCnCEazANnUUTqKXbpDgaAk6rAL3QKKAlGoOUUseZ6rioARYWnmsd6EOnDl2d"
-              "AnKmBAocVQSyrrV5CYyW6cUVTJOWhn20Gc6WwGFQNnmJVoM7mFqrQxUY8EO4Da3boFlbGLArAm5o4Cgj4Rpg8tCoLpBavY2E3KUy"
-              "0KpWR0pkwJvAJ3VdEBQJMlrplPD/ldIdQjtC00bwWk2ap9EmCAC8jsngtWgmAK/NFY0OrQT2KY8AhIBeQTwxYLwdU6sjHMizdcRY"
-              "ixgEJirs7Q7vzYR96Q1ctFHnSZoJw3WNDYsSVlttXFeeEjE8Nh4RumGzejK/1sXpDRjRYEpq0nnjQTcliLQ6oJLKCCM4b/UbZjOa"
-              "LBgAtW1JiFpbx7LOsIMM0bp13EyzjROAkoUPIDoKqDL65b5xYRRGdcasidTWwjNsEWBIp3ikjQ7PA2Ud6CudR1IGBneREiRlNOW0"
-              "khR4612khSYBjOCQzOqaqczSM5nFoMEZATniHA2eAzbVRqQQ0dJ5AxLqkmR1IKHiFhk0WAa7Ai3xJG2iRJCWDaJRLCJccMYwCYKZ"
-              "o9GiCjczFX4BZk27AyY67LJPR9Ix6QguaprcMO6wCaoopZw2mBHA1wRrq0kBcVpn9QpJtDsYFhal+NyN4nwMbObMBqHtgegCsemB"
-              "90tGnrOAbiTysgiz57Oq+irCo3doY7UGSDUikS6zEJykZFYAoc1Mxuito9wBKKGmzlxlIpWazHdMtl1ZgYwJ+2h0Wb6lB0dLF3qh"
-              "hGuzhENdyLgxWcJpbclYKP0ayA2tFoPSJSEDh2YyJHUpM4EWiD86XUkaDZ3g6BTph6RgvZvwAMlNoGKDpCDulOYgmdtBfq5ngrib"
-              "MHSLNk/Srpkogy5yaJ0ppcFSpLAmiUgiuRTyls57AzQbCScYOLrO8h6JBojITFmMxGR7XfTitQvAhsJIT2UtyEncTTPljg4aHG1G"
-              "ugQf6DFlMZy2iCM6GlxRcj/uCo4vIQnknQbptEYqEgEKkFLtVJJ2simBioFOiXodL0InAszNSKBF5XlIrKR20ciCQlQKQc2Dro4n"
-              "tlcaOWBD2UTRdinyp+6I/ZqMB9nlNbKwwlPrdNvs0za6jerTCpIc7KCLdKdjuSkRY2IB+RF1N9Tm2uodakO9j+PMVq6tQW06ig+U"
-              "Cg3ZhOyLuGyY8ohW6dnX+SQzFYJ02SWOSsQgiJsOMVSL6ZilBp/izVS1ru4aLRKfNbYSpdAmYtBZGTWSw2c+JbF27fDzKiuV0SgV"
-              "OpmAaOM9HBVJ+XdIi9GUm+gJIKOVO8QEjGGdyR2Ip57RaUtIHBWsG5y2ydJxbVrSjybtsMWYbNf5PI3UpqmTpgL6169pa6R/gycu"
-              "stWa3YB7bHZJLKRmUQfLHcYBiQwTYenUU72c41US4zYYnEjH4GjFYFxGTtQrOfZwUhpQE/BGCH6AHYNEBw4pCPMgdGd2uEzuCrUE"
-              "TDJFOuQx5PdqJrKcLl8Rp53OBoMHqSO/9YxNwRge16ZgYGe2MDTZIUGFtjUYzhM7DMALmp4Bq+IMwM8jOzwtUTCIQgfRDWYnmssN"
-              "UjlmNyWwFklkiW9U2W2yuTpM/p2iafZKCXwq9DOfPSPH6jIRBhfszJjsR4GopSgY9tnainZ0FVQlIHTuUBRhwU6m3otAXbe6/fWr"
-              "rCd+OI9SnxoRiXwKwDY6yV02Xl+FPofZNRmvfPgmiJ9rd124H7ztys1/sJy64GRnbjuZZ/gHOrAh78QLK1x8gRWKtkm3eC+ahlvN"
-              "7W7/zjnGiWTUo9HkCUQ8UVcl7D+ZD25GBlE4akGdIJW2FQzZjA5sKIJLizYToCnuA5R+84KIFh0ESIfWk2IAh2xekFo2rNhIVpQE"
-              "pF7m4ln91WpFpGW7oXpJ5hsaZPAH4gRlIfhFxHA1FtMNDU3NtuAS2CBkeEo3SOuSoQe8SCoR4wNdlWxCg6fUujRjm4MHBs2Hy2G2"
-              "RKuVSv1WglwGLXJs9RIDCVHFpNyJOiDGYFMHHuvwzFzCtrJcy5Tg44BmN9uOLGNzAiTGzHgpjLMkayVej1ZntUeWSyO3lIYEBPTA"
-              "8hIfzdQ0aKDL1UoZuU0L5C+wEkqk2+WYyTWw2PFGSgPrE9UCB3ZC4VJQRyyrWbQNA+5GV62EYExnIbq09kjtJ1e/sGeTHZ80cPUK"
-              "bZclSZrpAZQ4dawkZNMw2awhj8QkcSVDNEkP1EJoXZHeMNk9yvsLclr32MsHXGR4B6srqALRqiTlhdjjWtKULYomUHiBa5tox7Ux"
-              "pNBlDwzVst5Id0UodPIMdcdfrPEvemdGS5VgQu8ix8iF6mz61et0bClCmIo6Ei1N2nMatYKOMjSN+TT9VxDH40KK1OtuDJrmWqKU"
-              "GDszG/A+tqfRbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbU"
-              "bdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbdbUbzZrqqpwQs8eWJQ9Xf1NJlGZGGpKNBzVprA16nSnKpOP9tDx"
-              "6pl4ALVEQf9rpVelINQ7AEI9BQGM+R4rYNP8F+Zd5TKvhmAyxs77flj8iars/IZ2WEyz6kON5tkzxyq//c6jh2+8+bimG6X3jEa5"
-              "L88C7xEtACgpo525NgfVZQkLePVohwqVk8br4kg2pChbgpMI6gbhQaRTaxY8QxAj67CM0qksykiV8AUSCT6B+eET+bJ8JKHEkGlk"
-              "0SBmD4/YA2/6jL2b8tMMwVlpveu/8eWqqpyZz+8Oxm9vnge8TNh51lU7cyN3kKS99RmJtE1N0whWkXVmZcWrHRMbUI9DECJZJ+CK"
-              "NXJDs6W+jZSD92b4kIs+Ux5ZLqnr5Vkpn588py8M3eia9VwOHSiBLIkORNqKUBY6uUQW1BPkNzdkU+7wMTRAdUVUZZhitZ9s6IFl"
-              "dHRdBHYYu8MpnjXB/Ca0gdkIB5LtssC4hi5DO2D7f8GdjulffqdgquW2ajZWqngAAiCBRRuDjo7ns4M5JtzIjWStN20w7YG7pGy1"
-              "eRg6XmzpIrbDYwcfgtA/RivZMgqJlCJyYKGu0TEllYLtPPJnloIZfdTGF0DubA5qC8pgr7UaTbOpVuEc611wz8y6uru7qyd3Z9hp"
-              "u2F2G91W2+y2VnLe0Xw2W0pcvzM4cYZx/a6CJlkiEg4QaVATTOzIsShlANDhz5RLvmjsPVgJhIoBVNRKC+RbPWGuyJ4FyWHyNekU"
-              "bP1cuZ+/coOvM0dx1cskIQG5e2tLStiMV3rMP+5RITsEsB0px2QJ0yJ0RXqsqnIyrsOLzmO865kHIyAMQGLoLki+Kszj8nIHOuMt"
-              "7rEWhzaY/pGj+IB5vOLwNTdC+pLzgoF6LIkxuT+6g1e3YJgBnSrJhIGV6zfIOiBAB0ATTqgUc2Ix3SgIpkuGsKH4IPbwaa36OKnu"
-              "I8h8iXbpi4teoF2sQF5wfUTcekzIT29TsZBHIJ+VxKA8uDUcJrUSizlcJdjHK/Tr19/yYpT7+xaOOCT6HU996JjSDu2B6Uo90nxR"
-              "wJqdXN9FqZgRJ9amaQI4ibkXU5aEREnQW0MvEfH6vWAgTn5JtIthj7qQiNFIwiTpQIh+BCDyw1jB1Bm6tINzqQ3wExSpxCafDXTN"
-              "8gHncSrpoxkYBhNrAeQnE0cwMUQX6Y2aIRZZDs+isqgo9ZpZWairPG8xuSuUsT2SpqfnLGKpUtFBW7wzVh7H6FFQN8wQess/d8ID"
-              "YHzMEgKqwBHgXkrKlxWvWhaLMzhgKeASqbajNfdkXY/79KXkw4H9VPjpq/Qxt62krprbNcC+3dRMtudsS4oMuQZma8kaCdE1zbtB"
-              "PR+px2sinOzkZPVdywCDNe2BUiI366W/wnmZ/Aeq6hc7XlcSG1RigjWJIcYunL+d9ltbvjDHDetQNWciJDspmOQoJHKg2yrTxGgj"
-              "iaHrplxUG4D47Y7WqEAZc5CyxXZGVbB70Ty5cYXBv2yFXVihrmcG0L4l5ZWtijvJ84DpwrP0tfjAgyw+8JL19w9PjpA118AQpxYz"
-              "oaLEtZG6TSkcQCGnO5hcdooEUgi4RIF1LU3jFDWoRUoUFqmeVsCp7pPyzWymoR8sJQwqSMEwUO5QQYCnsNZ1Uc1yyIKJWomCCpgt"
-              "672WVQsbjPZ6w0U1gzAZbnRlr9SyR7kUTDBJRJyCF94VWDDMBJjMDAQXjfxvI2nKK1clb0hBb67djzF7ljonCgyEZw4FwzwKhoiC"
-              "wixkltAkMEzte9Vqf5V1IPFvebkhrrQjeXXNA2soepegZE5Bhr/WmRZRb6i/Pgd5c9I8n9ie50wj63Jmu17v8EhE8wF+OZ4THi/x"
-              "6cSJ4Wv1RSXUuh2SmCFbW5n+2WMFlLwacU0xgXR5w8ED4QuFIWauyJde9soIaLnHdfxCyV6ZoU1q+R2YvTJspdzzwBYmJtjaejXZ"
-              "7eHpEeBoOJ0D+Eq2uqrmO3B2Xta4yr+3ErjWJTiMQtqWDbTMKRe7R7HO0Twk0uyBChDJpEK+/iOLGm7kUD8Sx+jxS9GnpDZlUrMS"
-              "TKQi8uwgmvhxD61Y5RJx3yOleMjy+CjVQ+LMBohBlUmDtPz6vbf337pX7pXpC5wGIMyvOBjrVDz1UtrzHuAu6dlfUaLQO+Mx9Fyz"
-              "SHTOrDFaoLiltpbOMem7JAUucNdezuIQwRvzme2RHcsu6zHsQL18RVLjFMSjlWQWbjIfhIPWPdsY1FtZ3GBS5LKxgRhn4jQJZDHP"
-              "zZj38KTFAyh5Z5W6sMMQHschYRUawFoLrFPEy7k9PS2DDMXncO6VxTgvneOKQi0n81lQ3qvrPaPJdsirOIM6zowFWrQGPhTTtps3"
-              "C8fql6kZjEUctkcJyFzVuzYBtolza/xlgyNGoXOWjKoZVTYrC2MJUGhD1xPMKe578pIV0jx7tJSRBGSOGmdjP8gi26jFPNBcXqK5"
-              "9i1A5CGCVHlQ9Y5A7WHZ5cIBFU64cJcKCBCV0Q4+9I6sO1WtWTmvKAe1/Sp8mZX9WrNyp9qoHNTuYgVU1yt3avXKQfWuqqqrvDWa"
-              "njseGdmIIhZjG0x/+eZf4k+GlpIQgQbiMoQ9q9tGU9DzIxSWOGrP1Jo9Q+BkWZ2hdaBuCHiBabbTAXji8Y4F9YkfImmvTF3KQCdp"
-              "35Rqky5EYQIUNw6vJOupuQ35xI1g+/ObOpdF1yUoZu5ipmrVWvThu2rA05KeTHi6SNAV5OYG08UbwdRPMSn/xomrKk5r4QelWKrV"
-              "p/g472cz4ttBU9gSCAAQR3idxu8AjZypO3BAKlIqcwgytUZDBg6s5pRmeA54R5CBhM378esObdn2jqcOU9fC0sUF/OWNp40oQFVJ"
-              "u9/B1AH1EmwRhLx/Qd+AC6TY1QrZ1EsPrL/YBn18gR+snFLzhUEQUWaRcM3LgcCG36J1awvxdblw7aJPiFxUh5XfqkaVr8vDsS5q"
-              "EVQMK1/fdEZDxCtFi5RZpiYk+RACy0LPE4xzZk/n5E3xG7Ax4UQmdTLBJfs+zHGLKsqf/vAHn/3Ft8tHfdkfXCeOfKb95bpyXpFM"
-              "irJxr/zZ//wHHN4rv/jZNz/9wfdgnkxxMlVYptYRdMQWRuXB9J6DXMcr0FKiO62m1mAPJ95JhjE+z60CtMAUMV4NoPsH/GNqOpi+"
-              "YPlKfjnHUHdb0O290US6pZ7xdjopyGqm/3NRwLGcOWXVw3NR/uynv/fJ//6PV89/dPX8u1fP//DTv/27q+cfffof/vqzn/9R+Wi1"
-              "Bm4VhyXJxAl86bLb1JpOnqP3IhSJaa6ZHTTPJQgvnv8PXBnW/+CPX/zhH109/4Mb1q8SbtVfZpl0Edre9z/9+E9ffPBdOkXO087t"
-              "gri4xktsJ0fHxzZHh2ONXmT8XIcVPvnH78AiL3707U8+/lY696nnx5GF+bWcRKljkmySRUbJL3Q710zSOGW2jjCO+AUb9KLOJy64"
-              "WCc7NJfkxpq5tTXfpZpDUGxHYHep4Gn1WV3JetRUWRfQrsq8to89t8G614/4OVO33DWnXU9Agxyxes23gaQogIKq1VQZ3pFuncj3"
-              "T2AN46iGM8N3siQVYVUxMqhjcU84CpfDgfs8iooFWMcWKNBz/A8KEz5BrVewc1XhSmqsnquVkV7J7bOq1OSwKg1TK3dyg6hiZOQH"
-              "yBMMrDWRNK5kenbGtgXqWbVfEPB5Ik9YdL6tmXWVLan5rtZtqImaukZNzFzzGnba1vRWFmg6DMR8B+bZKwMxE6P8/tXzf3/1we9+"
-              "9s1/QNb5z/8FOLncgz5tcBle/MGPP/tfP4b6z3760dXzv3/xk7/h4tXzn109/x4wPAi1X/z5b7/4+PtXH/407Xz1wT9effitqw8/"
-              "vPrwO8CUQM2YLJikwoOxb4384XzmeLHGVvC9qYMlBe+OyugxQh/NHVnlCZrHYBmXZV0UL8F3HUbRE6Sq9LWB3thdOKP+RY3iYT1D"
-              "h5Mexz3DDBb92A/A/mzCE1BlTTolDR3KgT3CaG6vA88De3h6TO/u9L5k1M163YT5Bn4IPkHPCBYyt+tLTb2td7qyocavL9F49mW+"
-              "NBo4zrgFKtDj1UvRMoqdWW3uJjug/JM3nrz9llXegd2WaEfWaziidu7gVXpv4E9Hr+0+fGv/a/celf7PT0rvv/PorbuAhJ1tGLC7"
-              "EzlTTKcE9LxG6GHPBdpf293xA36bEBQdTIq+y2u7v/hPP/n0t79fuhs6Szvc2eYu613Z0Xlt98Vf/xg73ztzsp7bvOJuaQdzg2BM"
-              "uvQT/xhUPi39z9/9fRBfpe3Si5/9MajLnW3uu0ubTAeAdI3nEQ1AYfetbwLZPASRyqOTDYL/Nd19f//xXZju8cQdx/hNrzdslx7C"
-              "iHsAEvUp91NCGvijJcZ6iSEQ05l3ekwIshj/T+dOuHxMGwI7pcxbK6uCwd3cidugU0Tgb+70peIGy4kAAI/QttDrFvjbCZhEQgVw"
-              "qSb8FDhhBCuzM0pLOFYZnOkyat/hKZh2oNuBF9zRFJibRC2NI+Z/4s4cyxDgCJ97XI1OlwVCdeLwanpyk+End3NpLF2AFYrArdWe"
-              "uc75eiW/YeygkUmv0KHgYnf42nBq+5p9Dl1zgWzMlBw5inwra2DZsT+AkuDl33W9uMOe1CC5SFgzJAd5u9tGc3GgDSd2eADT7seK"
-              "m7naGIKNlt4wWxwxr5C1h6eRKGF8pkQbPpf0womL/eS4FJqMb/DodLUYhM8BMCwGf8uffPzxL373B1cf/rurD//p6oOff/Z3P7x6"
-              "/vPPfvZP8PnJRz8sk9t7Dgfon2sJI3/jjXff3n/wjYf7B/fv3U3fh57MvdOoeAdj4NtpzfwlDGcIEKl9o1yVYX9X1UCWPUZfSjFF"
-              "WS+r1bJ2EpX79rnt4n3Beelh6M9c1AmhA6LszBGhg5eGyQ+NRDdK5GgYugEwSB+8wnBI1w7w6HuIHXmtqYXOzD9z6H0/mlxRV9TH"
-              "CUM/3NAJV1buYaNSftuNIswhHIOR0iuVq7gAuLAZYyMdJ4wd4eUMmnTLwPHHpc1oPXjj3Qf30UKPCDtlNZ7g21RyvTc9kHggygvr"
-              "9Rn5HON6yaxqHzjGAZ/tJX36sm3g+3GjvaeloSw+tbJwRUusUw0A4lbL203A8+plxGJJQPm9UuydaNXhqTOyJJO9lNzSi+lzKyOP"
-              "R04UQLVDl5l3psCahzzlkQo6N8S0H6AxN3CeTOjCnfrddfDiFPcGPPaYe5WPL9ygrOKvJgCTSLkxsv7N43ceAI1iHBQWzl/vzDB4"
-              "yjfYGukifFOffW7ugCmbpSQKpebCUdeDMHL7uT6qNqCrQrU/0+ZnLxkxP0u7rkhij15+1IzMROSM+isV9hqHy8QPZdRKEbIa2vFw"
-              "oqDDnlMB/ZulSV6IvPhv//3TP/kOkqqjwaYi+9jpM0U7q+uSjvWZIr2s2D8FkV2tguAm4DKo0gvumYXbPfSOhDvj1zXfnMES0A5l"
-              "Yvkydui5WLt9EjjHYCtFTqshytUZwT4PHSlocITEKLMpLg+cCMsnd4+8KAyTauMJT6DAUMCfs+CINyl764n2+NFX7hykFdR+LXqP"
-              "lbbnRn4c+sHSStKj3IWFSkUeNKc+AGFg3q82ntpAmjf/7tDnvp66fv98ja7chdRWlbqavbOam5F/aeLXN9/87Ka5kLaFyV4DGh3q"
-              "JX5Kcfw6oOWhjbeYsGuqT68e8PXykRuRa7HetlafXvVn9Su2b/K/XvWyFB9YrAcHmc/m6XQ2/f6XXHFTYg81rOe+mXIA+OPhXaBj"
-              "vDF3gQYsd7HWwCcSXZcRHAyX8xRvgDFaD0s6nkOJQ4TevrTnPG49Tu4V+tKa6+esuT5Zc5nx9hKRwEEHGR7oZxLlc0dcFx8oNhgs"
-              "0NF4/XLssJLG/BE0P1F5ogGqXspu7CTwxqTM66+kqMl32ZS7QKcfkPH16iyXf5Oy6cbzEZ5nbTwf8dQq0tyG9BLNxoMTXnRzV56N"
-              "O/Y9TwNzYKro6zZnyna56KUNpINR3jr+NNaCAqrwPORnE5/nCys4HBzVgkP7SMyXWKgaVMQwyvyCKkyuMI/EGXYfyu5n2H2Y6352"
-              "QRVZ94U1X1bOLmrzi8rZUiwt/F7U5guoExcWfi9r2GORXaXT/ST9BsyReul5eJFtLfr4IGPh9EjB8Gs/E5ZHgbzPOEkxgD8JUBdv"
-              "cQh4sgx80Dw4vZBzCzmx+uyZkYIzgnlHO/X+COd7enhaHWEI/QS++l7ERRo2Otp+C8D5/NO+phI+79SvDWAODPr5tCpmDAogEfES"
-              "21qUAJOQcMa9e/J3OmCjxMeZbyb5nfJmEglwXW3H5Eizi/IqyQ1wb/1zB/R0LmuH+Udq8U3s119nslXC0hiM5gBUEiovNDG3p4sP"
-              "be/ewkUduVG+/PN3P/rko98Dt/3F8z/79Id/efX8O1fP/4ajSOzIl5NkGOnNUmx9owCU3mo/8VZp+aV9ntonoSsr4aEPfzcmAAI5"
-              "cBoCdoKV7OkTn9uLDiomdeMbEl2hq1kyMd448jocBVJwugUG1rQlffI7GdQPxCMe8tbWg/lsALh3o9ddzwVVS62qSoMsKmzWEAVN"
-              "QgTIEYY1KU4B4ZJyD6MeapmnGk4d0GqgX+lXcPJHyPcXMlUGQQBlTFkPT3wlQWDKM7SZ0W5d0zefMIa7P/qLq+c/+uznGErHyPrv"
-              "/PTq+V/ROUPxv149/5Or5/82PWeYjdZwI8x7SOjGSWguPfqbOSYF8abzzYUc+JzTEefY64n/Fp45nZtM5FOLg5awfhqbkPRWy9Fb"
-              "Ot/aQa0nd9dNoBxuKqTc6ELHhuvHdJmL6Ww86bXYWflGUyOdFlW4nAlUOCDylDW4rBtM59gtkSr97BdCyV1zRmTlPHbQ6pP+DWz6"
-              "3hlA8xa+xw2eu1LGScqUIywHJcu/ZMyps4QGsJMdNiccjZMx9tB2HE6caE9Tyq4XzGPB8ksgIsAAtcsFQXejCAQcyKu1+87yYfnZ"
-              "s2LNvfLWVtGGefZsTaIBbToa0iEAftcZ2/MpYgGYNPaDN2czZ+TC6IfgS9jHdLbsyrwKpOEEjh2rKVJvEqMZsIcI0vtlgV/7/PWY"
-              "v+7C1z7+yMu7QfJ0l/DGz2854zh5foQxYShQIFQ20HPagL4RT/s6f93hr6/y1yP++gp/PSnncn0Yd78CRhKKQFaRkxRPh4Ha2krx"
-              "trVVlFRbWyj6d3SVNADoxJV8WeOV0suoax4wbSUAsJOeh6Fw+ltbv94zkKi+4Sw2Y/YlaMxtOvPgYydQMNWXo8wTdzQCH545AiWn"
-              "ktPyl+tyd2sr1w+wn4Q2NxoLGQHnZ5f+YVH6yK6FkAG7A0cs26vWKOZrzjWbItHimXZPYC1KOe6xyQHilr3ynTfv38PrENaLGFvt"
-              "lfkSAWuzWwQKufIgvuAnIU5OLsYipJRXf03iXlqGWUbAJZs3VOjnXaC1Ozo8/TRleJOZdt1KQN1+GIipPXCmR1YunUFOSidBINHT"
-              "Dr5Mn5yAvHCnhm1qoNxJ4PrsFhEKwqidbkJEXpEu8EbyVCXU5OsvuH4dWUsr0brcLpXiF0Y26u1VwZfcRCWElHTru1aX9p7XvPlz"
-              "+UJauKhy82e1rp/WFKR8fZvNQyVpxFcyWO6AzVOozMkYVa3dMGx/8zCSQqoKrt8N497fPO7d4CVrPd48hsRjajNHMZodhAmU6G+i"
-              "Vgf1LoUwtFGKET1pC8wy4scL/qnCmY+/55f3HBfiQt3F11XDOfhi+cUzcbsOVk74coCLZmUrGKw6S+r+mRPaXyMjL/EzoJFfTwBJ"
-              "5plKDRfv03UYkWKa0yT7q0JmXmLmU1KnajNQlW4wXcpg0yiuKAD8XkNr9Uyt21ZlWvuC7PFFledfCO+CKi5kxQV48XnXw0v8Do+d"
-              "jmXqcGQ/JVqjHuoOvk2Ljwi0h4lwOGYlfVfGxh7BRKlIPekl9Nj7kskblnRtuXEvSyYiVmIN1UvSRqFrTs6g8t61wInAB9IB5H8k"
-              "KUtZpgO2Y6JDHXyANCOC8kOzjFYspqnCajr/jmaC8YA+QyqpqCRkWgT22dZMNQdQOsll4l+S4xEkPkfBP1+lvhR22tpK23aUImLw"
-              "V/60hppIVOp3N9nqpq7ZMoSaNTlLwKc9tgvToXbYrLrIl1RvdisLEjXnxFYNTTcST3aTNpNUncrfgub5XPErCWGvfPXBR1cf/tXV"
-              "hz+++vA75V6BAtM0OJlOp2JCHIpamRZXDL8Q05IhlDfqZOJxIcjBUTkJf5VQ44cDNPb7eJWdYaKWpSqqlYZWl5gx8R0Iwkwty26k"
-              "Dok3R7BkqKUXHHBqOEUa4SwCpdapALDFEVPfP91fPwajkxxD9hL5JVp9gkchfaDd1svunb9IxKdwy5lcL/4l3TD+/Yvf+fNP/+x7"
-              "L779pxwNLqufe0nZ2nBJWQhBp9ftRB8rYWN0hXLxERoBkznxE/8A1eEGLZxGvwtqM2HWJFqQ3FhsMEh/BQUu+BUzgrHgJNAbB1ST"
-              "vW5AxdX6SwZs8nKOBqVzOKPeq6+iNcyCETdArxPgQa0w4f//AmEsWmo="
-          )
-          fixed = zlib.decompress(base64.b64decode(packed))
-          assert hashlib.sha256(fixed).hexdigest() == "8f86eded38b83793e9fd5e97c4d4d49ab219462a09626293bf0718ce7b59391c"
-          (site / "WORLD119_INTEGRATION.js").write_bytes(fixed)
-          print("WORLD146 human module restored (preload, actor, resetToCar)")
-          # Inline the verified module to avoid stale cached external JavaScript.
-          html = (site / "index.html").read_bytes()
-          old = b'<script src="WORLD119_INTEGRATION.js"></script>'
-          assert html.count(old) == 1
-          assert b'</script' not in fixed.lower()
-          html = html.replace(old, b'<script>\n' + fixed + b'\n</script>', 1)
-          # WORLD158 mobile camera fix: apply targeted changes after restoring verified source.
-          def replace_once(data, old, new):
-              assert data.count(old) == 1, old[:100]
-              return data.replace(old, new, 1)
-          html = replace_once(html, b'let viewSteering117=touchDevice40;', b'let viewSteering117=false;')
-          html = replace_once(html, b"const viewKey117='world117_view_steering';", b"const viewKey117=touchDevice40?'world158_touch_view_steering':'world117_view_steering';")
-          html = replace_once(html, b"$('sensitivity').oninput=e=>{sensitivity=+e.target.value};$('autoCam').onchange=e=>{autoCamera=e.target.checked};", b"$('sensitivity').oninput=e=>{sensitivity=+e.target.value};if(touchDevice40){autoCamera=false;$('autoCam').checked=false;}$('autoCam').onchange=e=>{autoCamera=e.target.checked};")
-          html = replace_once(html, b' if(viewSteering117){\n  aim117.yaw=wrap117', b" if(viewSteering117&&!(e.pointerType==='touch'&&(human119?.active()||window.world120Residence?.liftPhase145()==='basement'))){\n  aim117.yaw=wrap117")
-          html = replace_once(html, b'orbitPitch=clamp52(orbitPitch+dy*gain*.7,-.52,1.25);', b'orbitPitch=clamp52(orbitPitch+dy*gain*.7,firstPerson?-.83:-.52,1.25);')
-          html = replace_once(html, b'yaw:()=>carYaw,cameraYaw:()=>carYaw+orbitYaw,orbit:()=>orbitYaw,', b'yaw:()=>carYaw,cameraYaw:()=>carYaw+orbitYaw,orbit:()=>orbitYaw,touchCamera:()=>touchDevice40,cameraPitch:()=>orbitPitch,')
-          html = replace_once(html, b"function camera(dt){if(state!=='walk'||!mesh)return;let a=heading+game.orbit();view.set(pos.x-Math.sin(a)*4.3,pos.y+2.65,pos.z-Math.cos(a)*4.3);game.camera.position.lerp(view,1-Math.exp(-8*dt));game.camera.lookAt(pos.x,pos.y+1.18,pos.z);}", b"function camera(dt){if(state!=='walk'||!mesh)return;let a=heading+game.orbit();if(game.touchCamera?.()){a=game.cameraYaw();const pitch=T.MathUtils.clamp((game.cameraPitch?.()??.22)+.11,-.22,1.15),radius=4.3*Math.cos(pitch);view.set(pos.x-Math.sin(a)*radius,pos.y+1.18+4.3*Math.sin(pitch),pos.z-Math.cos(a)*radius);}else{view.set(pos.x-Math.sin(a)*4.3,pos.y+2.65,pos.z-Math.cos(a)*4.3);}game.camera.position.lerp(view,1-Math.exp(-8*dt));game.camera.lookAt(pos.x,pos.y+1.18,pos.z);}")
-          html = replace_once(html, b'   const p=rig.position,eye=new THREE.Vector3(p.x-Math.sin(carYaw)*5.5,p.y+2.65,p.z-Math.cos(carYaw)*5.5),l=root.worldToLocal(eye);', b"   const p=rig.position,a=carYaw+(touchDevice40?orbitYaw:0),pitch=touchDevice40?orbitPitch-.22:0,r=5.5*Math.cos(pitch);\n   if(touchDevice40&&firstPerson){rig.updateWorldMatrix(true,false);camera.position.copy(rig.localToWorld(new THREE.Vector3(.35,1.06,.48)));camera.lookAt(rig.localToWorld(new THREE.Vector3(.35+Math.tan(clamp52(orbitYaw,-1.15,1.15))*14,1.07-Math.tan(orbitPitch-.22)*14,16)));}else{\n   const eye=new THREE.Vector3(p.x-Math.sin(a)*r,p.y+THREE.MathUtils.clamp(2.65+5.5*Math.sin(pitch),.85,3.3),p.z-Math.cos(a)*r),l=root.worldToLocal(eye);")
-          html = replace_once(html, b'camera.lookAt(p.x,p.y+.5,p.z);\n  }else liftCamera145();', b'camera.lookAt(p.x,p.y+.5,p.z);}\n  }else liftCamera145();')
-          import runpy
-          html = runpy.run_path("world159-mobile-ui.py")["mobile_player_ui"](html)
-          print("Mobile player controls relocated")
-          html = runpy.run_path("world159-collision.py")["collision_patch"](html)
-          print("WORLD159 mesh-derived residence and pedestrian collision applied")
-          html = runpy.run_path("world159-residence-polish.py")["residence_polish"](html)
-          html = runpy.run_path("world159-controls-polish.py")["controls_polish"](html)
-          html = runpy.run_path("world159-performance.py")["performance_patch"](html)
-          html = runpy.run_path("world159-performance2.py")["performance2"](html)
-          html = runpy.run_path("world159-performance3.py")["performance3"](html)
-          html = runpy.run_path("world159-performance4.py")["performance4"](html)
-          html = runpy.run_path("world159-performance5.py")["performance5"](html)
-          print("WORLD159 stage 5: inactive forest GPU buffer reclamation applied")
-          print("WORLD159 stage 4: character pose reuse and shared vertex normals applied")
-          print("WORLD159 stage 3: campus instancing, collision allocation and vehicle pose optimization applied")
-          print("WORLD159 stage 2: lossless forest index storage, culling cache and collision grid applied")
-          print("WORLD159 lossless forest optimization and asset loading queue applied")
-          print("WORLD159 underground ring, pedestrian camera and repair lab controls applied")
-          print("WORLD159 vehicle selector, lift exit warmup, ring surround and GPU diagnostics applied")
-          start = html.index(b'<script>\n' + fixed[:80]) + len(b'<script>\n')
-          end = html.index(b'\n</script>', start)
-          (site / "WORLD119_INTEGRATION.js").write_bytes(html[start:end])
-          (site / "world158-mobile.html").write_bytes(html)
-          print("WORLD158 mobile camera patch applied")
-          (site / "index.html").write_bytes(html)
-          (site / "world158-fixed.html").write_bytes(html)
-          (site / "world158-build.txt").write_text("WORLD158 mobile controls + residence stair collision\n" + hashlib.sha256(fixed).hexdigest() + "\n")
-          print("WORLD158 inline human fix verified")
-          # Keep the known WORLD158 entry point intact; publish a separately testable WORLD159.
-          civic = pathlib.Path("world159-civic.js").read_bytes()
-          assert hashlib.sha256(civic).hexdigest() == "cbba8a4222455c9257b62a64184d8dc16bce0d74924bd4b2af70e8826f1af6a7", "Campus source differs from reviewed mesh"
-          a = html.index(b' if(basilica){', html.index(b'function buildLandmarks58('))
-          b = html.index(b'\n }\n}', a)
-          assert b-a == 2923 and b'LatheGeometry' in html[a:b]
-          preview = html[:a] + b' if(basilica){\n' + civic + html[b:]
-          preview = replace_once(preview, "add('church','サグラダ聖堂'".encode(), "add('church','地域交流・スポーツ施設'".encode())
-          preview = replace_once(preview, "pick('basilica','サグラダ聖堂',basilica.x,20,basilica.z,49)".encode(), "pick('basilica','地域交流・スポーツ施設',basilica.x,3,basilica.z,49)".encode())
-          preview = replace_once(preview, 'WORLD158 · LIVED-IN CITY'.encode(), 'WORLD159 · COMMUNITY CAMPUS'.encode())
-          # Apply the exact locally reviewed Stage13 garage deltas; refuse any source mismatch.
-          lines = preview.decode("utf-8").splitlines(keepends=True)
-          blocks = json.loads(pathlib.Path("world159-stage14-patch.json").read_text())
-          for block in reversed(blocks):
-              pos, count = block["line"]-1, block["count"]
-              replacement = block["replacement"]
-              assert hashlib.sha256(replacement.encode()).hexdigest() == block["newsha"], ("Stage13 payload checksum", pos+1)
-              def matches(i):
-                  return hashlib.sha256("".join(lines[i:i+count]).encode()).hexdigest() == block["oldsha"]
-              if not matches(pos):
-                  hits = [i for i in range(max(0,pos-250),min(len(lines)-count+1,pos+251)) if matches(i)]
-                  assert len(hits)==1, ("Stage5 anchor missing or ambiguous",pos+1,hits)
-                  pos=hits[0]
-              lines[pos:pos+count] = replacement.splitlines(keepends=True)
-          preview = "".join(lines).encode("utf-8")
-          preview = replace_once(preview, b'yaw:-side*Math.PI/3,number:', b'yaw:-side*2*Math.PI/3,number:')
-          print("WORLD159 Stage14: B1 open gallery, underfloor transfer, passenger lift preview, cars facing receiving lift")
-          # Stage17: reviewed exact patch against Stage14, then Stage18.
-          assert hashlib.sha256(preview).hexdigest() == "d5d430a6d5860275082fde2c37a1f6047151a6954f88025e7c187bba890c6567", ("Stage14 build hash", hashlib.sha256(preview).hexdigest())
-          lines = preview.decode("utf-8").splitlines(keepends=True)
-          for block in reversed(json.loads(pathlib.Path("world159-stage17-patch.json").read_text())):
-              pos, count = block["line"]-1, block["count"]
-              assert hashlib.sha256("".join(lines[pos:pos+count]).encode()).hexdigest().startswith(block["oldsha"]), ("Stage17 anchor",pos+1)
-              lines[pos:pos+count] = block["replacement"].splitlines(keepends=True)
-          preview = "".join(lines).encode("utf-8")
-          assert hashlib.sha256(preview).hexdigest() == "d20ed5e1e47942a5128880998d269e37dd40df93d34cfe4a7f4caf33382c46b2", ("Stage17 build hash",hashlib.sha256(preview).hexdigest())
-          lines = preview.decode("utf-8").splitlines(keepends=True)
-          blocks = json.loads(zlib.decompress(base64.b64decode(pathlib.Path("world159-stage18-patch.b64").read_text())))
-          for block in reversed(blocks):
-              pos, count = block["line"]-1, block["count"]
-              assert hashlib.sha256("".join(lines[pos:pos+count]).encode()).hexdigest() == block["oldsha"], ("Stage18 anchor",pos+1)
-              lines[pos:pos+count] = block["replacement"].splitlines(keepends=True)
-          preview = "".join(lines).encode("utf-8")
-          assert hashlib.sha256(preview).hexdigest() == "14cf2552d1618f02f9f41fec2eb20c881ec77c84d83aa4458afdd137441db5ee", ("Stage18 build hash",hashlib.sha256(preview).hexdigest())
-          print("WORLD159 Stage18 verified: restored boot history, pedestrian startup, compact B1, terminal and performance changes")
-          # Stage37: exact locally reviewed delta from the verified Stage18 build.
-          blocks = []
-          for part in range(1, 5):
-              blocks.extend(json.loads(pathlib.Path(f"world159-stage37-patch-{part}.json").read_text()))
-          assert len(blocks) == 62
-          lines = preview.decode("utf-8").splitlines(keepends=True)
-          for block in reversed(blocks):
-              pos, count = block["pos"], block["count"]
-              replacement = block["replacement"]
-              assert hashlib.sha256("".join(lines[pos:pos+count]).encode()).hexdigest().startswith(block["oldsha"]), ("Stage37 source mismatch", pos)
-              assert hashlib.sha256(replacement.encode()).hexdigest().startswith(block["newsha"]), ("Stage37 patch mismatch", pos)
-              lines[pos:pos+count] = replacement.splitlines(keepends=True)
-          preview = "".join(lines).encode("utf-8")
-          assert hashlib.sha256(preview).hexdigest() == "f713f178f5e120cc6bab0b3232bbbf6df5af85a5f388bbfc02bce3c139545928", ("Stage37 final hash", hashlib.sha256(preview).hexdigest())
-          print("WORLD159 Stage37 verified: garage, smart residence, holograms, secret archive and mechanical passage")
-          lines = preview.decode("utf-8").splitlines(keepends=True)
-          blocks = json.loads(pathlib.Path("world159-stage38-patch.json").read_text())
-          assert len(blocks) == 13
-          for block in reversed(blocks):
-              pos, count = block["pos"], block["count"]
-              replacement = block["replacement"]
-              assert hashlib.sha256("".join(lines[pos:pos+count]).encode()).hexdigest().startswith(block["oldsha"]), ("Stage38 source", pos)
-              assert hashlib.sha256(replacement.encode()).hexdigest().startswith(block["newsha"]), ("Stage38 patch", pos)
-              lines[pos:pos+count] = replacement.splitlines(keepends=True)
-          preview = "".join(lines).encode("utf-8")
-          assert hashlib.sha256(preview).hexdigest() == "fea6383a838e70d4625be366198a97bf48359c3308645beb19cef61994ef64b7"
-          print("WORLD159 Stage38 verified: initial resolution and persistent settings")
-          preview = runpy.run_path("world159-stage39.py")["stage39"](preview)
-          print("WORLD159 Stage39: reversed vertical view input and geometry-based garage contact")
-          preview = runpy.run_path("world159-stage40.py")["stage40"](preview)
-          print("WORLD159 Stage40: outdoor rendering and exit camera restoration")
-          preview = runpy.run_path("world159-stage41.py")["stage41"](preview)
-          print("WORLD159 Stage41: shoulder camera and responsive walking")
-          preview = runpy.run_path("world159-stage42.py")["stage42"](preview)
-          print("WORLD159 Stage42: pedestrian posture controls and jump arc")
-          preview = runpy.run_path("world159-stage43.py")["stage43"](preview)
-          print("WORLD159 Stage43: customizable HUD layout")
-          preview = runpy.run_path("world159-stage45.py")["stage45"](preview)
-          (site / "world159-landscape.html").write_bytes(pathlib.Path("world159-landscape.html").read_bytes())
-          print("WORLD159 Stage45: movable panels and settings access")
-          preview = runpy.run_path("world159-stage46.py")["stage46"](preview)
-          print("WORLD159 Stage46: direct selection for nearby home actions")
-          preview = runpy.run_path("world159-stage47.py")["stage47"](preview)
-          print("WORLD159 Stage47: hand interaction and adaptive stability")
-          preview = runpy.run_path("world159-stage48.py")["stage48"](preview)
-          print("WORLD159 Stage48: continuous residence exterior and progressive render budget")
-          preview = runpy.run_path("world159-stage49.py")["stage49"](preview)
-          print("WORLD159 Stage49: mobile mesh LOD and window horizon")
-          preview = runpy.run_path("world159-stage50.py")["stage50"](preview)
-          print("WORLD159 Stage50: window priority and mobile interior mesh LOD")
-          preview = runpy.run_path("world159-stage51.py")["stage51"](preview)
-          print("WORLD159 Stage51: smaller foliage tiles, mobile memory budget and protected window view")
-          preview = runpy.run_path("world159-stage52.py")["stage52"](preview)
-          print("WORLD159 Stage52: prewarmed residence horizon and bounded GPU retention")
-          preview = runpy.run_path("world159-stage54.py")["stage54"](preview)
-          print("WORLD159 Stage54: grass and soil material on original terrain")
-          preview = runpy.run_path("world159-stage55.py")["stage55"](preview)
-          print("WORLD159 Stage55: natural materials and swimming prototype")
-          preview = runpy.run_path("world159-stage56.py")["stage56"](preview)
-          print("WORLD159 Stage56: irregular foliage, terrain litter and coast surface")
-          preview = runpy.run_path("world159-stage57.py")["stage57"](preview)
-          print("WORLD159 Stage57: individual leaf silhouettes and textured rocks")
-          preview = runpy.run_path("world159-stage58.py")["stage58"](preview)
-          print("WORLD159 Stage58: curve-based tree branches and rocks")
-          preview = runpy.run_path("world159-stage59.py")["stage59"](preview)
-          print("WORLD159 Stage59: layered curve rocks and branch forks")
-          preview = runpy.run_path("world159-stage60.py")["stage60"](preview)
-          print("WORLD159 Stage60: bounded grass, swimming UI and seabed preload")
-          preview = runpy.run_path("world159-stage61.py")["stage61"](preview)
-          print("WORLD159 Stage61: gradual grass and ocean material refinement")
-          preview = runpy.run_path("world159-stage62.py")["stage62"](preview)
-          print("WORLD159 Stage62: grass surface, pedestrian map and shared rock profiles")
-          preview = runpy.run_path("world159-stage63.py")["stage63"](preview)
-          print("WORLD159 Stage63: spaced trees and higher fidelity foliage")
-          preview = runpy.run_path("world159-stage64.py")["stage64"](preview)
-          print("WORLD159 Stage64: parametric leaf shading and stationary LOD cache")
-          preview = runpy.run_path("world159-stage65.py")["stage65"](preview)
-          print("WORLD159 Stage65: camera-based city LOD and terrain texture refinement")
-          preview = runpy.run_path("world159-stage66.py")["stage66"](preview)
-          print("WORLD159 Stage66: static architectural batches and day sky")
-          preview = runpy.run_path("world159-stage68.py")["stage68"](preview)
-          print("WORLD159 Stage68: reverse vertical camera drag; Stage67 material retained for separate repair")
-          preview = runpy.run_path("world159-stage69.py")["stage69"](preview)
-          print("WORLD159 Stage69: speed-dependent road vehicle controls")
-          preview = runpy.run_path("world159-stage70.py")["stage70"](preview)
-          print("WORLD159 Stage70: expanded vertical camera, natural valley join and sparse mountain forest")
-          preview = runpy.run_path("world159-stage71.py")["stage71"](preview)
-          print("WORLD159 Stage71: residence navigation and interaction")
-          preview = runpy.run_path("world159-stage72.py")["stage72"](preview)
-          print("WORLD159 Stage72: readable HUD and continuous avatar motion")
-          preview = runpy.run_path("world159-stage73.py")["stage73"](preview)
-          print("WORLD159 Stage73: final low stance motion and crawl")
-          preview = runpy.run_path("world159-stage75.py")["stage75"](preview)
-          print("WORLD159 Stage75: UI input, view modes and new motion")
-          preview = runpy.run_path("world159-stage76.py")["stage76"](preview)
-          print("WORLD159 Stage76: independent settings button")
-          preview = runpy.run_path("world159-stage77.py")["stage77"](preview)
-          print("WORLD159 Stage77: native settings modal and touch scrolling")
-          preview = runpy.run_path("world159-stage78.py")["stage78"](preview)
-          print("WORLD159 Stage78: single settings scroll surface")
-          preview = runpy.run_path("world159-stage79.py")["stage79"](preview)
-          print("WORLD159 Stage79: settings geometry and delivery camera")
-          preview = runpy.run_path("world159-stage80.py")["stage80"](preview)
-          print("WORLD159 Stage80: wall-safe cameras and native-resolution graphics")
-          preview = runpy.run_path("world159-stage81.py")["stage81"](preview)
-          print("WORLD159 Stage81: residential material and resolution refinement")
-          preview = runpy.run_path("world159-stage82.py")["stage82"](preview)
-          print("WORLD159 Stage82: stable camera, real passage floors, running jump and continuous passenger view")
-          preview = runpy.run_path("world159-stage83.py")["stage83"](preview)
-          print("WORLD159 Stage83: continuous terrain, seated action and immediate vehicle heading")
-          preview = runpy.run_path("world159-stage86.py")["stage86"](preview)
-          print("WORLD159 Stage86: shared pedestrian world, garage support and exterior drag")
-          preview = runpy.run_path("world159-stage87.py")["stage87"](preview)
-          print("WORLD159 Stage87: actual vehicle location and uninterrupted passage")
-          preview = runpy.run_path("world159-stage88.py")["stage88"](preview)
-          print("WORLD159 Stage88: transport and smart devices continue outside active view")
-          preview = runpy.run_path("world159-stage90.py")["stage90"](preview)
-          print("WORLD159 Stage90: physical garage, link, lift and residence in the continuous world")
-          preview = runpy.run_path("world159-stage91.py")["stage91"](preview)
-          print("WORLD159 Stage91: collision-bounded lift camera and shared transport gesture")
-          preview = runpy.run_path("world159-stage92.py")["stage92"](preview)
-          print("WORLD159 Stage92: physical shaft aperture and ray occlusion checks")
-          preview = runpy.run_path("world159-stage93.py")["stage93"](preview)
-          print("WORLD159 Stage93: physical garage-floor ownership and live terminal approach")
-          preview = runpy.run_path("world159-stage94.py")["stage94"](preview)
-          print("WORLD159 Stage94: active-player interaction and original B1 start flow")
-          preview = runpy.run_path("world159-stage95.py")["stage95"](preview)
-          print("WORLD159 Stage95: bounded elapsed simulation and exact static exhibit batching")
-          preview = runpy.run_path("world159-stage99.py")["stage99"](preview)
-          print("WORLD159 Stage99: physical B1 enclosure, elevator corridor and signed camera")
-          preview = runpy.run_path("world159-stage100.py")["stage100"](preview)
-          print("WORLD159 Stage100: permanent route and physical residential collision")
-          preview = runpy.run_path("world159-stage101.py")["stage101"](preview)
-          print("WORLD159 Stage101: recognizable physical passenger lift entrance")
-          preview = runpy.run_path("world159-stage102.py")["stage102"](preview)
-          print("WORLD159 Stage102: continuous pedestrian route from terminal to elevator")
-          (site / "world159-preview.html").write_bytes(preview)
-          (site / "world159-build.txt").write_text("WORLD159 Stage102: continuous marked B1 pedestrian route and physical elevator entrance\n" + hashlib.sha256(preview).hexdigest() + "\n")
-          import re
-          main = re.search(rb'<script type="module" id="world47Module">(.*?)</script>', preview, re.S)
-          assert main
-          pathlib.Path("world159-check.mjs").write_bytes(main.group(1))
-          human_anchor = preview.index(b"const pressed=new Set();window.addEventListener")
-          human_start = preview.rfind(b"<script>", 0, human_anchor) + len(b"<script>")
-          human_end = preview.index(b"</script>", human_anchor)
-          pathlib.Path("world159-human-check.js").write_bytes(preview[human_start:human_end])
-          print("WORLD159 preview created; original WORLD158 remains unchanged")
-          PYCODE
-      - name: Build mobile vegetation LOD from original meshes
-        run: |
-          python3 -c "import numpy" || python3 -m pip install numpy
-          python3 world159-lod49.py _site/assets
-          python3 world159-lod50.py _site/assets
-          python3 world159-lod51.py _site/assets
-          python3 world159-lod52.py _site/assets
-      - name: Check WORLD159 module syntax
-        run: |
-          node --check world159-check.mjs
-          node --check world159-human-check.js
-          node --check world159-qa94.mjs
-          node world159-stage95-check.mjs
-          node world159-stage99-check.mjs
-          node world159-stage100-check.mjs
-          node world159-stage101-check.mjs
-          node world159-stage102-check.mjs
-          node --check world159-qa99.mjs
-          node --check _site/WORLD119_INTEGRATION.js
-      - name: Download last fully successful stable deployment, without changing it
+          node-version: '22'
+      - name: Retrieve the previously verified public site snapshot
         uses: actions/download-artifact@v4
         with:
           name: github-pages
-          run-id: 47595427051
+          run-id: 47707828593
           github-token: ${{ github.token }}
           path: stable-archive
-      - name: Assemble separate development page beside unchanged stable site
+      - name: Verify the current public HTML and change only its horizontal sign
         run: |
           set -euo pipefail
-          mkdir combined
-          tar -xf stable-archive/artifact.tar -C combined
+          mkdir _site
+          tar -xf stable-archive/artifact.tar -C _site
+          curl --fail --silent --show-error --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-build.txt' -o live-before.txt
+          cmp _site/world159-build.txt live-before.txt
+          curl --fail --silent --show-error --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-preview.html' -o live-before.html
+          cmp _site/world159-preview.html live-before.html
           python - <<'PY'
-          import pathlib, hashlib, filecmp, shutil
-          stable=pathlib.Path('combined')
-          dev=pathlib.Path('_site')
-          marker=(stable/'world159-build.txt').read_text().splitlines()
-          assert len(marker)>=2 and hashlib.sha256((stable/'world159-preview.html').read_bytes()).hexdigest()==marker[-1].strip(), 'stable HTML digest mismatch'
-          # Both builds share the original asset archive. Preserve stable files exactly;
-          # only add missing assets, and isolate conflicting assets for the preview.
-          for p in dev.rglob('*'):
-              if not p.is_file(): continue
-              rel=p.relative_to(dev)
-              if str(rel) in ('world159-preview.html','world159-build.txt','index.html'): continue
-              dst=stable/rel
-              if dst.exists():
-                  assert filecmp.cmp(p,dst,shallow=False), f'Asset differs from stable: {rel}'
-              else:
-                  dst.parent.mkdir(parents=True,exist_ok=True)
-                  shutil.copy2(p,dst)
-          shutil.copy2(dev/'world159-preview.html',stable/'world159-development.html')
-          v=(dev/'world159-build.txt').read_text()
-          (stable/'world159-development-build.txt').write_text('DEVELOPMENT PREVIEW / NOT STABLE / regression incomplete\n'+v)
-          assert hashlib.sha256((stable/'world159-development.html').read_bytes()).hexdigest()==v.splitlines()[-1].strip()
+          import hashlib, pathlib, re
+          site=pathlib.Path('_site')
+          p=site/'world159-preview.html'
+          original=p.read_bytes()
+          marker=site/'world159-build.txt'
+          assert hashlib.sha256(original).hexdigest()==marker.read_text().splitlines()[-1].strip()
+          old=b"yaw:dx*gain*(document.getElementById('cameraX83')?.checked?-1:1)"
+          new=b"yaw:-dx*gain*(document.getElementById('cameraX83')?.checked?-1:1)"
+          assert original.count(old)==1 and new not in original
+          assert pathlib.Path('world159-stage83.py').read_bytes().count(new)==1
+          amended=original.replace(old,new,1)
+          assert amended.count(new)==1 and amended.replace(new,old,1)==original
+          p.write_bytes(amended)
+          marker.write_text('WORLD159 public: horizontal camera direction only; all other original Stage87 bytes preserved\n'+hashlib.sha256(amended).hexdigest()+'\n')
+          for name in ('world159-development.html','world159-development-build.txt'):
+              (site/name).unlink(missing_ok=True)
+          main=re.search(rb'<script type="module" id="world47Module">(.*?)</script>', amended,re.S)
+          assert main
+          pathlib.Path('world159-check.mjs').write_bytes(main.group(1))
+          fn=re.search(rb'function dragLook83\(dx,dy,gain\)\{return \{[^\n]+?\};\}',main.group(1))
+          assert fn
+          pathlib.Path('horizontal-unit.cjs').write_bytes(b"const assert=require('node:assert/strict');let x=false,y=false;const document={getElementById:id=>({checked:id==='cameraX83'?x:y})};\n"+fn.group(0)+b"\nfor(x of [false,true])for(y of [false,true])for(const dx of [-55,55]){const v=dragLook83(dx,40,.007);assert.equal(v.yaw,-dx*.007*(x?-1:1));assert.equal(v.pitch,40*.007*.8*(y?-1:1));} console.log('Signed horizontal / unchanged vertical / inverse settings PASS');")
+          print('Exact one-character gameplay difference confirmed')
           PY
-          curl --fail --silent --show-error --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-build.txt' -o live-stable-marker.txt
-          cmp combined/world159-build.txt live-stable-marker.txt
+          node --check world159-check.mjs
+          node horizontal-unit.cjs
+      - name: Actual WebGL horizontal mouse and touch regression
+        timeout-minutes: 25
+        run: |
+          cat > horizontal-qa.mjs <<'JS'
+          // Actual game smoke probe using Chromium CDP, not a mock renderer.
+          import fs from 'node:fs';
+          import {spawn} from 'node:child_process';
+          import {setTimeout as sleep} from 'node:timers/promises';
+          const port=9222, out='horizontal-camera-qa';
+          fs.mkdirSync(out,{recursive:true});
+          const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir=/tmp/world159-qa48','--window-size=1000,650','about:blank'],{stdio:'ignore'});
+          const server=spawn('python3',['-m','http.server','8765','--directory','_site'],{stdio:'ignore'});
+          let ws;
+          try{
+           let tab;
+           for(let i=0;i<40;i++){try{tab=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page');if(tab)break;}catch{}await sleep(500);}
+           if(!tab)throw Error('Chromium CDP unavailable');
+           ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
+           let seq=0;const pending=new Map(),errors=[];
+           ws.addEventListener('message',e=>{let m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);}}else if(m.method==='Log.entryAdded'&&/Shader Error|WebGLProgram.*error/i.test(m.params.entry.text)){errors.push(m.params.entry.text);}else if(m.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type)){errors.push(m.params.args.map(a=>a.value??a.description??a.type).join(' ').slice(0,3000));}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails?.exception?.description||m.params.exceptionDetails?.text);}});
+           function send(method,params={}){const id=++seq;return new Promise((resolve,reject)=>{pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
+           await send('Runtime.enable');await send('Page.enable');await send('Log.enable');
+           await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
+           await send('Emulation.setTouchEmulationEnabled',{enabled:false,maxTouchPoints:1});
+           await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify72=1&verify86=1'});
+          
+          
+           const q=async(mode=null)=>{const e=await send('Runtime.evaluate',{expression:'window.world159Input86?.('+JSON.stringify(mode)+')',returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result?.value;};
+           const wait=async(fn,label,ms=180000)=>{const end=Date.now()+ms;while(Date.now()<end){const v=await fn();if(v)return v;await sleep(300);}throw Error(label);};
+           await wait(()=>q(),'game not ready',600000);
+           const rows=[];
+           const shot=async(name)=>{const s=await send('Page.captureScreenshot',{format:'png',fromSurface:true});fs.writeFileSync(out+'/'+name+'.png',Buffer.from(s.data,'base64'));};
+           const check=async(mode,touch,reverse)=>{
+             await send('Emulation.setTouchEmulationEnabled',{enabled:touch,maxTouchPoints:1});
+             await send('Runtime.evaluate',{expression:"document.getElementById('cameraX83').checked="+reverse});
+             const init=await q(mode);
+             const before=await wait(async()=>{const v=await q();return v?.frame!==init.frame?v:null;},'initial frame');
+             const x=Math.round(before.width*.65),y=Math.round(before.height*.45);
+             if(before.target!=='CANVAS')throw Error('Not actual canvas: '+JSON.stringify(before));
+             const name=mode+'_'+(touch?'touch':'mouse')+(reverse?'_inverse':'');
+             await shot(name+'_before');
+             for(const dx of [55,-55]){
+               const start=await q();
+               if(touch){
+                 await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+                 await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx,y}]});
+                 await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+               }else{
+                 await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
+                 await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+dx,y,button:'left',buttons:1});
+                 await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:x+dx,y,button:'left',buttons:0,clickCount:1});
+               }
+               const end=await wait(async()=>{const v=await q();return v?.frame!==start.frame?v:null;},'render did not advance');
+               const delta=Math.atan2(Math.sin(end.yaw-start.yaw),Math.cos(end.yaw-start.yaw));
+               const row={mode,touch,reverse,dx,start,end,delta};
+               rows.push(row);fs.writeFileSync(out+'/report.json',JSON.stringify({rows,errors},null,2));
+               console.log('HORIZONTAL',JSON.stringify(row));
+               await shot(name+(dx>0?'_right':'_left'));
+               if(!(delta*Math.sign(dx)*(reverse?1:-1)>.08))throw Error('Wrong horizontal direction '+JSON.stringify(row));
+             }
+           };
+           for(const mode of ['garage','house','outside','car'])await check(mode,false,false);
+           await check('garage',true,false);
+           await check('garage',true,true);
+          }finally{ws?.close();chrome.kill();server.kill();}
+          
+          JS
+          node --check horizontal-qa.mjs
+          node horizontal-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-horizontal-actual-webgl
+          path: horizontal-camera-qa
+          if-no-files-found: warn
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: combined
+          path: _site
       - name: Wait for Pages artifact
         run: sleep 20
       - uses: actions/deploy-pages@v4
         id: deployment
-      - name: Verify stable marker and separate live development marker
+      - name: Verify actual public version and removal of development page
         run: |
           set -euo pipefail
+          base='https://pokky0310.github.io/deft-lamington-082597'
           for i in $(seq 1 20); do
-            curl --fail --silent --show-error "https://pokky0310.github.io/deft-lamington-082597/world159-development-build.txt?run=$GITHUB_RUN_ID" -o live-dev.txt && cmp combined/world159-development-build.txt live-dev.txt && break
+            curl --fail --silent --show-error "$base/world159-build.txt?run=$GITHUB_RUN_ID" -o live-marker.txt && cmp _site/world159-build.txt live-marker.txt && break
             sleep 15
           done
-          cmp combined/world159-development-build.txt live-dev.txt
-          curl --fail --silent --show-error "https://pokky0310.github.io/deft-lamington-082597/world159-build.txt?run=$GITHUB_RUN_ID" -o live-stable.txt
-          cmp combined/world159-build.txt live-stable.txt
-          curl --fail --silent --show-error "https://pokky0310.github.io/deft-lamington-082597/world159-development.html?run=$GITHUB_RUN_ID" -o live-dev.html
-          cmp combined/world159-development.html live-dev.html
+          cmp _site/world159-build.txt live-marker.txt
+          curl --fail --silent --show-error "$base/world159-preview.html?run=$GITHUB_RUN_ID" -o live-after.html
+          cmp _site/world159-preview.html live-after.html
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$base/world159-development.html?run=$GITHUB_RUN_ID")
+          test "$code" = 404
