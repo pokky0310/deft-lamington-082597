@@ -1,4 +1,4 @@
-name: WORLD159 public horizontal camera correction
+name: WORLD159 public B1 elevator route correction
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 130
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -29,10 +29,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: github-pages
-          run-id: 47707828593
+          run-id: 47776140331
           github-token: ${{ github.token }}
           path: stable-archive
-      - name: Verify the current public HTML and change only its horizontal sign
+      - name: Verify current live site and remove only intersecting B1 wall
         run: |
           set -euo pipefail
           mkdir _site
@@ -41,42 +41,97 @@ jobs:
           cmp _site/world159-build.txt live-before.txt
           curl --fail --silent --show-error --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-preview.html' -o live-before.html
           cmp _site/world159-preview.html live-before.html
-          python - <<'PY'
-          import hashlib, pathlib, re
-          site=pathlib.Path('_site')
-          p=site/'world159-preview.html'
-          original=p.read_bytes()
-          marker=site/'world159-build.txt'
-          assert hashlib.sha256(original).hexdigest()==marker.read_text().splitlines()[-1].strip()
-          old=b"yaw:dx*gain*(document.getElementById('cameraX83')?.checked?-1:1)"
-          new=b"yaw:-dx*gain*(document.getElementById('cameraX83')?.checked?-1:1)"
-          assert original.count(old)==1 and new not in original
-          assert pathlib.Path('world159-stage83.py').read_bytes().count(new)==1
-          amended=original.replace(old,new,1)
-          assert amended.count(new)==1 and amended.replace(new,old,1)==original
-          p.write_bytes(amended)
-          marker.write_text('WORLD159 public: horizontal camera direction only; all other original Stage87 bytes preserved\n'+hashlib.sha256(amended).hexdigest()+'\n')
-          for name in ('world159-development.html','world159-development-build.txt'):
-              (site/name).unlink(missing_ok=True)
-          main=re.search(rb'<script type="module" id="world47Module">(.*?)</script>', amended,re.S)
-          assert main
-          pathlib.Path('world159-check.mjs').write_bytes(main.group(1))
-          fn=re.search(rb'function dragLook83\(dx,dy,gain\)\{return \{[^\n]+?\};\}',main.group(1))
-          assert fn
-          pathlib.Path('horizontal-unit.cjs').write_bytes(b"const assert=require('node:assert/strict');let x=false,y=false;const document={getElementById:id=>({checked:id==='cameraX83'?x:y})};\n"+fn.group(0)+b"\nfor(x of [false,true])for(y of [false,true])for(const dx of [-55,55]){const v=dragLook83(dx,40,.007);assert.equal(v.yaw,-dx*.007*(x?-1:1));assert.equal(v.pitch,40*.007*.8*(y?-1:1));} console.log('Signed horizontal / unchanged vertical / inverse settings PASS');")
-          print('Exact one-character gameplay difference confirmed')
+          test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
+          cat > route103.py <<'PY'
+          """Open only the original residential B1 wall intersecting the generated gallery."""
+          import pathlib, sys, hashlib, re
+          p=pathlib.Path(sys.argv[1])
+          data=p.read_bytes()
+          old=b"const cuts={entry_side2:"
+          new=b"const cuts={B1_north:[[18.25,41.70,-6.02],[49.15,42.30,-1.15]],entry_side2:"
+          assert data.count(old)==1 and new not in data
+          # Extra measurement hook is read-only; only exposed via explicit QA flag.
+          anchor=b" if(new URLSearchParams(location.search).has('verify86'))window.world159Input86=(mode)=>{"
+          hook=b""" if(new URLSearchParams(location.search).has('verify103'))window.world159Route103=()=>{
+            if(!ready||!collision159||!parkingScene159||!human119.actor())return null;
+            const o=parkingOrigin159(),p=human119.actor().position.clone().sub(o),wall=root.getObjectByName('B1_north');
+            if(!wall)return null;
+            root.updateWorldMatrix(true,true);
+            const rays=[];
+            const ray=(x,h,z)=>{
+             const v=new THREE.Vector3(x,h,z).add(o),r=new THREE.Raycaster(v,new THREE.Vector3(0,0,1),0,20);
+             return r.intersectObject(wall,false).length;
+            };
+            for(const x of [-14,-5,-1.2,0,1.2,5,12])for(const h of [.35,1.15,1.9])rays.push(ray(x,h,25));
+            const outside=ray(-20,1.15,25);
+            const support=Array.from({length:41},(_,i)=>parkingGround159(o.x-1.2,o.y,o.z+8+i)===o.y);
+            return {x:p.x,y:p.y-1.01,z:p.z,frame:renderer.info.render.frame,calls:renderer.info.render.calls,lost:renderer.getContext().isContextLost(),inCabin:ap159.inPassenger,door:ap159.passengerDoor,phase:lift145.phase,actor:human119.state,yaw:carYaw+orbitYaw,rays,outside,support};
+           };
+          """
+          assert data.count(anchor)==1
+          newdata=data.replace(old,new,1).replace(anchor,hook+anchor,1)
+          assert newdata.replace(new,old,1).replace(hook,b'',1)==data
+          p.write_bytes(newdata)
+          module=re.search(rb'<script type="module" id="world47Module">(.*?)</script>',newdata,re.S)
+          assert module
+          p.with_suffix('.mjs').write_bytes(module.group(1))
+          print('only original B1_north intersecting gallery section cut; existing wall clip function and all other gameplay unchanged',hashlib.sha256(newdata).hexdigest())
           PY
-          node --check world159-check.mjs
-          node horizontal-unit.cjs
-      - name: Actual WebGL horizontal mouse and touch regression
-        timeout-minutes: 25
+          python route103.py _site/world159-preview.html
+          node --check _site/world159-preview.mjs
+          cat > route103-unit.py <<'PY'
+          import json,struct,pathlib,sys,re
+          p=pathlib.Path(sys.argv[1]); text=p.read_text()
+          three=text[text.index('const THREE = (() => {'):text.index('// Bundled from three/examples/jsm/utils/BufferGeometryUtils.js')]
+          fn=text[text.index('function cutHomeShaft159('):text.index('function makeHomeLift159(')]
+          parts=[]
+          for path in sorted(p.parent.glob("assets/CLIFF_HOUSE_V84_WORLD*.glb")):
+           with path.open('rb') as f:
+            f.read(12);n,_=struct.unpack('<II',f.read(8));j=json.loads(f.read(n));n,_=struct.unpack('<II',f.read(8));bin=f.read(n)
+           node=next(v for v in j['nodes'] if v.get('name')=='B1_north')
+           assert all(k not in node for k in ('matrix','translation','rotation','scale'))
+           i=j['nodes'].index(node)
+           while True:
+            parent=next((v for v in j['nodes'] if i in v.get('children',[])),None)
+            if not parent:break
+            assert all(k not in parent for k in ('matrix','translation','rotation','scale')),parent
+            i=j['nodes'].index(parent)
+           pr=j['meshes'][node['mesh']]['primitives'][0]
+           def acc(idx):
+            a=j['accessors'][idx];v=j['bufferViews'][a['bufferView']];n={'SCALAR':1,'VEC3':3}[a['type']];fmt={5126:'f',5123:'H',5125:'I'}[a['componentType']];return struct.unpack_from('<'+fmt*(n*a['count']),bin,v.get('byteOffset',0)+a.get('byteOffset',0))
+           parts.append([path.name,acc(pr['attributes']['POSITION']),acc(pr['indices'])])
+          assert len(parts)==2
+          code=three+fn+'\nconst parts='+json.dumps(parts)+';\n'+'''
+          const T=THREE;
+          for(const [name,verts,indices] of parts){
+           const root=new T.Group(),house=new T.Group();root.add(house);root.position.set(-925,36,310);root.rotation.set(-Math.PI/2,0,0);
+           const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);
+           const wall=new T.Mesh(geo,new T.MeshBasicMaterial());wall.name='B1_north';house.add(wall);root.updateMatrixWorld(true);
+           const ray=(x,h)=>new T.Raycaster(root.localToWorld(new T.Vector3(x,50,h)),new T.Vector3(0,0,1),0,20).intersectObject(wall).length;
+           let before=0,after=0;
+           for(const x of [19,28.7,32.5,33.7,34.9,38.7,45.7])for(const h of [-5.626,-4.826,-4.076]){if(ray(x,h)===0)throw Error('pre-existing wall not detected');before++;}
+           if(!ray(13.7,-4.826)||!ray(33.7,-.65))throw Error('original perimeter/header absent');
+           const stats=cutHomeShaft159(T,root,house);root.updateMatrixWorld(true);
+           for(const x of [19,28.7,32.5,33.7,34.9,38.7,45.7])for(const h of [-5.626,-4.826,-4.076]){if(ray(x,h)!==0)throw Error('wall remains');after++;}
+           if(!ray(13.7,-4.826)||!ray(33.7,-.65))throw Error('unrelated perimeter/header removed');
+           console.log(name,JSON.stringify({before,after,stats,perimeterPreserved:true,headerPreserved:true}));
+          }
+          '''
+          pathlib.Path('route103-unit.mjs').write_text(code)
+          PY
+          python route103-unit.py _site/world159-preview.html
+          node route103-unit.mjs
+          mv _site/world159-preview.mjs world159-check.mjs
+          printf 'WORLD159 public: lateral camera correction retained; only intersecting B1 gallery wall opened\n%s\n' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
+      - name: Actual WebGL walk from natural respawn to elevator
+        timeout-minutes: 100
         run: |
-          cat > horizontal-qa.mjs <<'JS'
+          cat > route103-qa.mjs <<'JS'
           // Actual game smoke probe using Chromium CDP, not a mock renderer.
           import fs from 'node:fs';
           import {spawn} from 'node:child_process';
           import {setTimeout as sleep} from 'node:timers/promises';
-          const port=9222, out='horizontal-camera-qa';
+          const port=9222, out=process.env.OUT||'route103-qa';
           fs.mkdirSync(out,{recursive:true});
           const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir=/tmp/world159-qa48','--window-size=1000,650','about:blank'],{stdio:'ignore'});
           const server=spawn('python3',['-m','http.server','8765','--directory','_site'],{stdio:'ignore'});
@@ -92,56 +147,51 @@ jobs:
            await send('Runtime.enable');await send('Page.enable');await send('Log.enable');
            await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
            await send('Emulation.setTouchEmulationEnabled',{enabled:false,maxTouchPoints:1});
-           await send('Page.navigate',{url:'http://127.0.0.1:8765/world159-preview.html?verify72=1&verify86=1'});
+           await send('Page.navigate',{url:'http://127.0.0.1:8765/'+(process.env.PAGE||'world159-preview.html')+'?verify86=1&verify103=1'});
           
           
-           const q=async(mode=null)=>{const e=await send('Runtime.evaluate',{expression:'window.world159Input86?.('+JSON.stringify(mode)+')',returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result?.value;};
+           const q=async(mode=null)=>{const e=await send('Runtime.evaluate',{expression:'window.world159Route103?.()',returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result?.value;};
            const wait=async(fn,label,ms=180000)=>{const end=Date.now()+ms;while(Date.now()<end){const v=await fn();if(v)return v;await sleep(300);}throw Error(label);};
-           await wait(()=>q(),'game not ready',600000);
+           const boot=await wait(async()=>{const v=await q();return v?.actor==='walk'&&v?.phase==='basement'&&v.calls>0?v:null;},'game not ready',600000);console.log('BOOT',JSON.stringify(boot));
            const rows=[];
            const shot=async(name)=>{const s=await send('Page.captureScreenshot',{format:'png',fromSurface:true});fs.writeFileSync(out+'/'+name+'.png',Buffer.from(s.data,'base64'));};
-           const check=async(mode,touch,reverse)=>{
-             await send('Emulation.setTouchEmulationEnabled',{enabled:touch,maxTouchPoints:1});
-             await send('Runtime.evaluate',{expression:"document.getElementById('cameraX83').checked="+reverse});
-             const init=await q(mode);
-             const before=await wait(async()=>{const v=await q();return v?.frame!==init.frame?v:null;},'initial frame');
-             const x=Math.round(before.width*.65),y=Math.round(before.height*.45);
-             if(before.target!=='CANVAS')throw Error('Not actual canvas: '+JSON.stringify(before));
-             const name=mode+'_'+(touch?'touch':'mouse')+(reverse?'_inverse':'');
-             await shot(name+'_before');
-             for(const dx of [55,-55]){
-               const start=await q();
-               if(touch){
-                 await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
-                 await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx,y}]});
-                 await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-               }else{
-                 await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
-                 await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+dx,y,button:'left',buttons:1});
-                 await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:x+dx,y,button:'left',buttons:0,clickCount:1});
-               }
-               const end=await wait(async()=>{const v=await q();return v?.frame!==start.frame?v:null;},'render did not advance');
-               const delta=Math.atan2(Math.sin(end.yaw-start.yaw),Math.cos(end.yaw-start.yaw));
-               const row={mode,touch,reverse,dx,start,end,delta};
-               rows.push(row);fs.writeFileSync(out+'/report.json',JSON.stringify({rows,errors},null,2));
-               console.log('HORIZONTAL',JSON.stringify(row));
-               await shot(name+(dx>0?'_right':'_left'));
-               if(!(delta*Math.sign(dx)*(reverse?1:-1)>.08))throw Error('Wrong horizontal direction '+JSON.stringify(row));
-             }
-           };
-           for(const mode of ['garage','house','outside','car'])await check(mode,false,false);
-           await check('garage',true,false);
-           await check('garage',true,true);
-          }finally{ws?.close();chrome.kill();server.kill();}
           
+           const log=async(label)=>{const v=await q();rows.push({label,...v});fs.writeFileSync(out+'/report.json',JSON.stringify({rows,errors},null,2));console.log(label,JSON.stringify(v));await shot(label);return v;};
+           const keyObj=k=>({key:k,code:'Key'+k.toUpperCase(),windowsVirtualKeyCode:k.toUpperCase().charCodeAt(0),nativeVirtualKeyCode:k.toUpperCase().charCodeAt(0)});
+           async function hold(k,label,predicate,ms=900000,run=false){
+           const a=keyObj(k),shift={key:'Shift',code:'ShiftLeft',windowsVirtualKeyCode:16,nativeVirtualKeyCode:16};
+           if(run)await send('Input.dispatchKeyEvent',{type:'keyDown',...shift,modifiers:8});
+           await send('Input.dispatchKeyEvent',{type:'keyDown',...a,modifiers:run?8:0});
+           try{return await wait(async()=>{const v=await q();return predicate(v)?v:null;},label,ms);}
+           finally{await send('Input.dispatchKeyEvent',{type:'keyUp',...a});if(run)await send('Input.dispatchKeyEvent',{type:'keyUp',...shift});}
+           }
+           await log('00_spawn');
+           if(boot.rays.some(n=>n!==0)||!boot.outside||boot.support.some(v=>!v)||boot.lost)throw Error('wall opening or preserved wall/support failed');
+           if(boot.actor!=='walk'||boot.phase!=='basement'||Math.abs(boot.x-2.8)>.25||Math.abs(boot.z-4.95)>.25)throw Error('not natural spawn '+JSON.stringify(boot));
+           // Movement: with initial camera facing +Z, screen-right is -X.
+           const start=await q();
+           const lateral=await hold('d','sidestep',v=>Math.abs(v.x-start.x)>.50,180000);
+           console.log('sidestep', JSON.stringify(lateral));
+           const toward=lateral.x<start.x?'d':'a',away=toward==='d'?'a':'d';
+           await hold(toward,'central aisle',v=>v.x<=-1.1,240000);
+           await log('01_aisle');
+           for(const z of [17,32.3,34.5,45,48]){await hold('w','forward '+z,v=>v.z>=z,900000,true);await log('walk_'+z);}
+           await hold(away,'align elevator',v=>v.x>=-.15,240000);
+           await log('02_elevator_approach');
+           await hold('w','reach lift threshold',v=>v.z>=49.15,180000);
+           const finish=await log('03_elevator');
+           if(finish.z<49.15||finish.lost||!(finish.calls>0))throw Error('elevator not reached');
+           if(finish.door>.97){await hold('w','enter elevator',v=>v.inCabin,180000);await log('04_inside');}
+           console.log('PASS real unseeded B1 spawn walk through wall to elevator');
+          }finally{ws?.close();chrome.kill();server.kill();}
           JS
-          node --check horizontal-qa.mjs
-          node horizontal-qa.mjs
+          node --check route103-qa.mjs
+          node route103-qa.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: public-horizontal-actual-webgl
-          path: horizontal-camera-qa
+          name: public-b1-route-actual-webgl
+          path: route103-qa
           if-no-files-found: warn
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
