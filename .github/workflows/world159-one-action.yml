@@ -7,6 +7,11 @@ on:
       - '.github/workflows/world159-one-action.yml'
       - 'world159-next.py'
   workflow_dispatch:
+    inputs:
+      apply_patch:
+        description: "Apply the current patch (unchecked = read-only verification)"
+        type: boolean
+        default: false
 permissions:
   actions: read
   contents: read
@@ -27,35 +32,58 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Read patch metadata or run read-only setup check
+      - name: Resolve patch and verified public base
         id: config
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python - <<'PY'
-          import ast, os, pathlib
+          import ast, json, os, pathlib, subprocess, urllib.parse
+          def api(endpoint):
+              return json.loads(subprocess.check_output(['gh','api',endpoint],text=True))
+          repo=os.environ['GITHUB_REPOSITORY']
+          event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           p=pathlib.Path('world159-next.py')
-          if not p.exists():
-              base=47844164011
+          apply=p.exists()
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':
+              apply=apply and str(event.get('inputs',{}).get('apply_patch','false')).lower()=='true'
+          elif apply:
+              before=event.get('before','')
+              assert before and before!='0'*40, 'Cannot establish previous patch identity'
+              # Helper/workflow-only commits must never replay an old game patch.
+              # A missing previous patch is accepted only when the push explicitly added it.
+              added=any('world159-next.py' in c.get('added',[]) for c in event.get('commits',[]))
+              if not added:
+                  previous=api(f'repos/{repo}/contents/world159-next.py?ref={urllib.parse.quote(before)}')
+                  current=subprocess.check_output(['git','hash-object',str(p)],text=True).strip()
+                  apply=previous['sha']!=current
+          if not apply:
+              base=0
               mode='setup'
-              label='WORLD159 one-action setup check'
+              label='WORLD159 read-only setup check'
           else:
-              # Example:
-              # BASE_RUN = 47844164011
-              # LABEL = 'WORLD159 public: concise change'
-              # QA = 'visual'  # visual / movement / syntax
-              # from world159_shortcut import replace_once
-              # replace_once('exact old source', 'exact new source')
-              # visual/movement: write qa.mjs; save actual screenshots in qa-results.
-              # Optional temporary game page: _site/world159-qa.html.
+              # BASE_RUN=0 automatically resolves the latest successful release artifact.
+              # Explicit positive run IDs remain supported. Every base is still compared
+              # byte-for-byte against live HTML and marker before any patch/publication.
               meta={}
               for n in ast.parse(p.read_text()).body:
                   if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name) and n.targets[0].id in {'BASE_RUN','LABEL','QA'}:
                       meta[n.targets[0].id]=ast.literal_eval(n.value)
-              base=meta['BASE_RUN']; label=meta['LABEL']; mode=meta['QA']
-              assert type(base) is int and base>0
+              base=meta.get('BASE_RUN',0); label=meta['LABEL']; mode=meta['QA']
+              assert type(base) is int and base>=0
               assert type(label) is str and label.strip() and '\n' not in label and '\r' not in label
               assert mode in ('visual','movement','syntax')
+          if base==0:
+              runs=api(f'repos/{repo}/actions/workflows/world159-one-action.yml/runs?branch=main&status=success&per_page=30')['workflow_runs']
+              for run in runs:
+                  artifacts=api(f"repos/{repo}/actions/runs/{run['id']}/artifacts?name=github-pages")['artifacts']
+                  if any(x['name']=='github-pages' and not x['expired'] for x in artifacts):
+                      base=run['id']
+                      break
+              assert base>0, 'No retained successful public snapshot; specify a verified BASE_RUN'
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
               print(f'base={base}\nmode={mode}\nlabel={label}',file=f)
+          print(f'WORLD159: mode={mode}, verified candidate run={base}')
           PY
       - name: Retrieve exact previously verified public site
         uses: actions/download-artifact@v4
@@ -65,6 +93,7 @@ jobs:
           github-token: ${{ github.token }}
           path: stable-archive
       - name: Verify snapshot against live public game
+        id: baseline
         run: |
           set -euo pipefail
           mkdir _site
@@ -77,6 +106,7 @@ jobs:
           test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
           (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-before.sha
       - name: Apply only requested change and check generated code
+        id: patch
         if: steps.config.outputs.mode != 'setup'
         env:
           RELEASE_LABEL: ${{ steps.config.outputs.label }}
@@ -104,6 +134,7 @@ jobs:
           node --check /tmp/world159-check.mjs
           printf '%s\n%s\n' "$RELEASE_LABEL" "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
       - name: Run relevant actual browser checks and screenshots
+        id: qa
         if: steps.config.outputs.mode == 'visual' || steps.config.outputs.mode == 'movement'
         timeout-minutes: 18
         run: |
@@ -114,6 +145,7 @@ jobs:
           node qa.mjs
           test -n "$(find qa-results -type f \( -iname '*.png' -o -iname '*.jpg' \) -print -quit)"
       - name: Save actual screenshots and diagnostics
+        id: photos
         if: always() && (steps.config.outputs.mode == 'visual' || steps.config.outputs.mode == 'movement')
         uses: actions/upload-artifact@v4
         with:
@@ -121,6 +153,7 @@ jobs:
           path: qa-results
           if-no-files-found: warn
       - name: Remove temporary QA page and verify unrelated assets unchanged
+        id: assets
         if: steps.config.outputs.mode != 'setup'
         run: |
           set -euo pipefail
@@ -130,8 +163,9 @@ jobs:
           test ! -e _site/world159-development.html
           curl -fsSL --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-build.txt' -o live-latest.txt
           cmp live-before.txt live-latest.txt
-      # Keep verified rollback/base snapshot even in read-only setup; no deployment in setup.
+      # Read-only checks reuse the existing successful snapshot; no duplicate artifact or deploy.
       - uses: actions/upload-pages-artifact@v3
+        if: steps.config.outputs.mode != 'setup'
         with:
           path: _site
           retention-days: 14
@@ -142,6 +176,7 @@ jobs:
         if: steps.config.outputs.mode != 'setup'
         id: deploy
       - name: Verify published HTML and marker
+        id: published
         if: steps.config.outputs.mode != 'setup'
         run: |
           set -euo pipefail
@@ -153,3 +188,29 @@ jobs:
           cmp _site/world159-build.txt live-marker.txt
           curl -fsSL "$base/world159-preview.html?run=$GITHUB_RUN_ID" -o live-after.html
           cmp _site/world159-preview.html live-after.html
+      - name: Compact release receipt
+        if: always()
+        env:
+          MODE: ${{ steps.config.outputs.mode }}
+          BASE: ${{ steps.config.outputs.base }}
+          BASELINE: ${{ steps.baseline.outcome }}
+          PATCH_RESULT: ${{ steps.patch.outcome }}
+          QA_RESULT: ${{ steps.qa.outcome }}
+          ASSETS: ${{ steps.assets.outcome }}
+          DEPLOY: ${{ steps.deploy.outcome }}
+          PUBLIC: ${{ steps.published.outcome }}
+          PHOTO_ID: ${{ steps.photos.outputs.artifact-id }}
+        run: |
+          python - <<'PY'
+          import os, pathlib, json
+          e=os.environ
+          receipt=dict(run=e['GITHUB_RUN_ID'],mode=e.get('MODE'),base=e.get('BASE'),
+              baseline=e.get('BASELINE'),patch=e.get('PATCH_RESULT'),qa=e.get('QA_RESULT'),
+              assets=e.get('ASSETS'),deploy=e.get('DEPLOY'),public=e.get('PUBLIC'),
+              photo_artifact=e.get('PHOTO_ID'),
+              screenshots=len([p for p in pathlib.Path('qa-results').rglob('*') if p.suffix.lower() in ('.png','.jpg')]))
+          print('WORLD159_RECEIPT '+json.dumps(receipt,separators=(',',':')))
+          with open(e['GITHUB_STEP_SUMMARY'],'a') as f:
+              print('## WORLD159 release receipt',file=f)
+              for k,v in receipt.items(): print(f'- {k}: {v or "-"}',file=f)
+          PY
