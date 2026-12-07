@@ -1,4 +1,4 @@
-name: WORLD159 public B1 elevator approach and receiving lift
+name: WORLD159 public receiving lift vehicle visibility
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 185
+    timeout-minutes: 25
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -29,10 +29,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: github-pages
-          run-id: 47781535467
+          run-id: 47790498902
           github-token: ${{ github.token }}
           path: stable-archive
-      - name: Verify live stable snapshot and patch only B1 approach and receiving enclosure
+      - name: Verify live stable snapshot and correct only vehicle support height
         run: |
           set -euo pipefail
           mkdir _site
@@ -42,190 +42,43 @@ jobs:
           curl --fail --silent --show-error --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-preview.html' -o live-before.html
           cmp _site/world159-preview.html live-before.html
           test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
-          cat > route104.py <<'PY'
-          """Narrow B1 approach/receiving-lift enclosure correction applied to the verified public snapshot."""
-          import pathlib,sys,re,hashlib
-          p=pathlib.Path(sys.argv[1]); original=p.read_bytes();data=original
-          def rep(old,new):
-           global data
-           old=old.encode();new=new.encode()
-           assert data.count(old)==1, (old[:100],data.count(old))
-           data=data.replace(old,new,1)
-          # Permanent opaque wall enclosure at the lower receiving deck. It stops outside
-          # the existing 8.4m moving shaft and leaves the entire central path open.
-          rep("const b1Surface=new T.Group(),b1Machine=new T.Group(),residentialCeiling=new T.Group();b1Gallery.add(b1Surface,residentialCeiling);scene.add(b1Machine);",
-          """const b1Surface=new T.Group(),b1Machine=new T.Group(),residentialCeiling=new T.Group();b1Gallery.add(b1Surface,residentialCeiling);scene.add(b1Machine);
-           const receiverShell104=new T.Group();receiverShell104.name='B1 receiving lift rear enclosure';entry.add(receiverShell104);
-           const receiverRoof104=new T.Group();receiverRoof104.name='B1 receiving lift ceiling';residentialCeiling.add(receiverRoof104);
-           batch(receiverShell104,upperWall,[[0,2.24,-8.16,19.9,4.94,.32],[-9.78,2.24,-1.98,.32,4.94,12.68],[9.78,2.24,-1.98,.32,4.94,12.68],[-12.62,2.24,4.20,5.68,4.94,.26],[12.62,2.24,4.20,5.68,4.94,.26]]);
-           batch(receiverShell104,upperFloor,[[-7,-.24,-6.60,5.6,.48,3.20],[7,-.24,-6.60,5.6,.48,3.20]]);
-           batch(receiverShell104,upperWing,[[0,.16,-7.98,19.2,.32,.06],[-9.58,.16,-1.95,.06,.32,11.8],[9.58,.16,-1.95,.06,.32,11.8]]);
-           batch(receiverRoof104,upperRib,[[0,4.70,-2.82,19.92,.18,10.84]]);
-           batch(receiverRoof104,upperWhite,[[0,4.38,-5.5,3.4,.08,.12],[-5.6,4.38,.2,3.4,.08,.12],[5.6,4.38,.2,3.4,.08,.12]]);""")
-          rep('const front=b>=-7.7&&b<=4.2&&Math.abs(a)<=(b< -5?4.0:9.1)', 'const front=b>=-7.7&&b<=4.2&&Math.abs(a)<=9.1')
-          # Remove the obsolete B1 partition and the one pillar in the walking aisle;
-          # preserve all other columns, exterior walls, doors and the passenger lift.
-          fn=r"""function liftApproachCleanup104(T,root,house){
-           root.updateWorldMatrix(true,true);
-           const inv=root.matrixWorld.clone().invert(),removed=[],moved=[],targets=[];
-           const walls=/^V69_lab_wall_(?:panel_[0-8]|strip_[02468])$/;
-           const cols=/^(?:column43|colfoot43)\(32\.2, 28\)$/;
-           const consoles=/^V69_console_(?:body|worktop|screen|display)_2$/;
-           const towers=/^V69_lab_tower(?:_base|_status)?_31\.3_(?:39\.6|36\.6)$/;
-           house.traverse(o=>{
-            if(!o.isMesh||!o.geometry)return;
-            const name=o.userData.name||o.name;
-            const wall=walls.test(name),col=cols.test(name),consolePart=consoles.test(name),tower=towers.test(name);
-            if(!wall&&!col&&!consolePart&&!tower)return;
-            o.geometry.computeBoundingBox();const b=o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld));
-            // Restrict all changes to the measured old basement pieces. Never touch the house above.
-            const inB1=b.min.z>=-6.12&&b.max.z<-.28&&b.min.y>=27.5&&b.max.y<=42.25;
-            if(!inB1)throw Error('B1 approach mesh outside measured basement: '+name);
-            targets.push({o,name,remove:wall||col,dx:consolePart?-7.8:-5.4});
-           });
-           for(const a of targets){
-            const {o,name}=a;
-            if(a.remove){o.removeFromParent();removed.push(name);continue;}
-            // Preserve equipment and every geometry/material attribute, merely set it
-            // back into the side work area, before building the original collision index.
-            const d=new T.Vector3(a.dx,0,0).applyMatrix4(root.matrixWorld).sub(new T.Vector3().applyMatrix4(root.matrixWorld));
-            const pos=o.getWorldPosition(new T.Vector3()).add(d);o.position.copy(o.parent.worldToLocal(pos));o.updateMatrix();
-            moved.push(name);
-           }
-           root.updateWorldMatrix(true,true);
-           if(removed.length!==16||moved.length!==10)throw Error('B1 approach original mesh count differs '+JSON.stringify({removed,moved}));
-           return {removed,moved};
-          }
-          """
-          rep("function cutHomeShaft159(T,root,house){",fn+"function cutHomeShaft159(T,root,house){")
-          rep("cutHomeShaft159(THREE,root,gltf.scene);root.add(makeHomeLift159(THREE));","root.userData.liftApproach104=liftApproachCleanup104(THREE,root,gltf.scene);cutHomeShaft159(THREE,root,gltf.scene);root.add(makeHomeLift159(THREE));")
-          # Read-only route measurement; diagnostic view commands exist ONLY with an
-          # explicit verify104 flag, and independent natural-spawn test never calls a command.
-          hook=r""" if(new URLSearchParams(location.search).has('verify104'))window.world159Lift104=(mode=null)=>{
-            if(!ready||!collision159||!parkingScene159||!human119.actor())return null;
-            const o=parkingOrigin159(),g=parkingScene159.scene,actor=human119.actor();
-            if(mode==='rear'){orbitYaw=Math.PI-carYaw;orbitPitch=.08;human119.camera(1);}
-            if(mode==='gallery'){human119.spawnWalk(o.clone().add(new THREE.Vector3(0,0,17)),0);orbitYaw=-carYaw;orbitPitch=.15;}
-            if(mode==='approach'){human119.spawnWalk(o.clone().add(new THREE.Vector3(0,0,45)),0);orbitYaw=-carYaw;orbitPitch=.15;}
-            if(mode==='receiver'){human119.spawnWalk(o.clone().add(new THREE.Vector3(5.5,0,-1.5)),0);orbitYaw=Math.PI-carYaw;orbitPitch=.13;}
-            const shell=g.getObjectByName('B1 receiving lift rear enclosure'),roof=g.getObjectByName('B1 receiving lift ceiling');
-            const cast=(origin,target,objects)=>{
-             const d=target.clone().sub(origin),l=d.length();const r=new THREE.Raycaster(origin,d.normalize(),.01,l);
-             return r.intersectObjects(objects,true)[0]?.distance??null;
-            };
-            g.updateMatrixWorld(true);root.updateWorldMatrix(true,true);
-            const rays=[];const terrain=scene.getObjectByName('WORLD143_SouthCliffTerrain');
-            const tests=[];
-            for(const x of [-5,0,5])for(const h of [.4,1.55,3.2])for(const xx of [-8,0,8])tests.push([[x,h,3.9],[xx,h,-12]]);
-            for(const x of [-6,0,6])for(const z of [-6,-2,1])tests.push([[x,1.6,z],[x,8,z]]);
-            for(const s of [-1,1])for(const z of [-6,-1,3])tests.push([[0,1.6,z],[s*16,1.6,z]]);
-            for(const [a,b] of tests){
-             const p=new THREE.Vector3(...a),q=new THREE.Vector3(...b);
-             const wall=shell&&roof?cast(p,q,[shell,roof]):null;
-             const ground=terrain?cast(p.clone().add(o),q.clone().add(o),[terrain]):null;
-             rays.push({wall,ground,blocked:wall!==null&&(ground===null||wall<ground)});
-            }
-            const floorRays=[];
-            for(const x of [-8,-6,6,8])for(const z of [-7.4,-5.5]){
-             const p=new THREE.Vector3(x,1.6,z),q=new THREE.Vector3(x,-2,z);
-             const floor=shell?cast(p,q,[shell]):null;
-             floorRays.push({x,z,floor,support:parkingGround159(o.x+x,o.y,o.z+z)===o.y});
-            }
-            const obstruct=[];
-            for(const x of [-1.7,-.3,0,.3,1.7])for(const h of [.3,1.15,1.9]){
-             const p=new THREE.Vector3(x,h,30).add(o),q=new THREE.Vector3(x,h,49.1).add(o);
-             const r=new THREE.Raycaster(p,q.clone().sub(p).normalize(),.01,p.distanceTo(q));
-             const hs=r.intersectObject(root,true).filter(a=>a.object.visible);
-             obstruct.push({x,h,hits:hs.map(a=>a.object.name).slice(0,8)});
-            }
-            const audit=root.userData.liftApproach104||null;
-            return {scene:!!actor.parent,frame:renderer.info.render.frame,calls:renderer.info.render.calls,lost:renderer.getContext().isContextLost(),position:actor.position.clone().sub(o).toArray(),rays,floorRays,obstruct,audit,roof:!!roof,shell:!!shell};
-           };
-          """
-          anchor=" if(new URLSearchParams(location.search).has('verify103'))window.world159Route103=()=>{"
-          rep(anchor,hook+anchor)
-          # Capture the exact old geometry with the same diagnostic camera positions.
-          if '--comparison' in sys.argv:
-           before=p.with_name('before104.html')
-           before.write_bytes(original.replace(anchor.encode(),(hook+anchor).encode(),1))
-          p.write_bytes(data)
-          module=re.search(rb'<script type="module" id="world47Module">(.*?)</script>',data,re.S);assert module
-          p.with_suffix('.mjs').write_bytes(module.group(1))
-          print('B1 scoped geometry correction',hashlib.sha256(data).hexdigest())
+          cat > car105.py <<'PY'
+          import pathlib,sys,re
+          p=pathlib.Path(sys.argv[1]);s=p.read_text()
+          old='const min=parkingMinY39(T,object),offset=Number.isFinite(min)?object.position.y-min:.795;'
+          new='const min=parkingMinY39(T,object),offset=Number.isFinite(min)?object.getWorldPosition(new T.Vector3()).y-min:.795;'
+          assert s.count(old)==1
+          if '--diagnose' in sys.argv:
+           a='   renderer.render(scene,camera);\n  }finally{\n   if(oldRigParent'
+           b="""   if(new URLSearchParams(location.search).has('verify105')&&p&&actualGarageCar&&!cabinOnly){
+              const pos=rig.getWorldPosition(new THREE.Vector3()),bottom=parkingMinY39(THREE,rig);
+              window.world159Car105={phase:lift145.phase,visible:rig.visible,position:pos.toArray(),bottom,expected:origin.y+p.y+parkingScene159.contactHeight39(),offset:rig.userData.parkingGround39?.offset,frame:renderer.info.render.frame,calls:renderer.info.render.calls};
+             }
+          """+a
+           assert s.count(a)==1
+           s=s.replace(a,b)
+           p.with_name('before105.html').write_text(s)
+          s=s.replace(old,new)
+          p.write_text(s)
+          m=re.search(r'<script type="module" id="world47Module">(.*?)</script>',s,re.S);assert m
+          pathlib.Path('/tmp/world159-car-module.mjs').write_text(m.group(1))
           PY
-          python route104.py _site/world159-preview.html --comparison
-          node --check _site/world159-preview.mjs
-          cat > unit104.py <<'PY'
-          import json,struct,pathlib,sys,re
-          p=pathlib.Path(sys.argv[1]);text=p.read_text()
-          three=text[text.index('const THREE = (() => {'):text.index('// Bundled from three/examples/jsm/utils/BufferGeometryUtils.js')]
-          fn=text[text.index('function liftApproachCleanup104('):text.index('function cutHomeShaft159(')]
-          factory=text[text.index('function makeAutoParking159('):text.index('// Stage27 vehicle connection',text.index('function makeAutoParking159('))]
-          pattern=re.compile(r'^(?:V69_lab_wall_(?:panel_[0-8]|strip_[02468])|(?:column43|colfoot43)\(32\.2, 28\)|V69_console_(?:body|worktop|screen|display)_2|V69_lab_tower(?:_base|_status)?_31\.3_(?:39\.6|36\.6))$')
-          parts=[]
-          for path in sorted(p.parent.glob('assets/CLIFF_HOUSE_V84_WORLD*.glb')):
-           with path.open('rb') as f:
-            f.read(12);n,_=struct.unpack('<II',f.read(8));j=json.loads(f.read(n));n,_=struct.unpack('<II',f.read(8));bin=f.read(n)
-           def acc(idx):
-            a=j['accessors'][idx];v=j['bufferViews'][a['bufferView']];n={'SCALAR':1,'VEC3':3}[a['type']];fmt={5126:'f',5123:'H',5125:'I'}[a['componentType']];return struct.unpack_from('<'+fmt*(n*a['count']),bin,v.get('byteOffset',0)+a.get('byteOffset',0))
-           nodes=[]
-           for i,node in enumerate(j['nodes']):
-            if not pattern.fullmatch(node.get('name','')):continue
-            k=i
-            while True:
-             n=j['nodes'][k];assert all(v not in n for v in ('matrix','translation','rotation','scale')),n
-             par=next((l for l,v in enumerate(j['nodes']) if k in v.get('children',[])),None)
-             if par is None:break
-             k=par
-            for pr in j['meshes'][node['mesh']]['primitives']:
-             nodes.append([node['name'],acc(pr['attributes']['POSITION']),acc(pr['indices'])])
-           assert len(nodes)==26,(path,len(nodes))
-           parts.append([path.name,nodes])
-          assert len(parts)==2
-          code=three+fn+text[text.index('function parkingStorageSlots159('):text.index('// Stage39: exact visible mesh support height')]+factory+'\nconst parts='+json.dumps(parts)+';\n'+'''
-          const T=THREE;
-          for(const [name,nodes] of parts){
-           const root=new T.Group(),house=new T.Group();root.add(house);root.position.set(-925,36,310);root.rotation.set(-Math.PI/2,0,0);
-           const meshes=[];
-           for(const [n,verts,indices] of nodes){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);const m=new T.Mesh(geo,new T.MeshBasicMaterial());m.name=n;m.userData.name=n;house.add(m);meshes.push([m,geo,m.material]);}
-           root.updateMatrixWorld(true);
-           const before=meshes.map(([m])=>m.getWorldPosition(new T.Vector3()));
-           const stats=liftApproachCleanup104(T,root,house);
-           for(let i=0;i<meshes.length;i++){const [m,g,mat]=meshes[i];if(stats.removed.includes(m.name)){if(m.parent)throw Error('obsolete geometry remains');}else{if(!m.parent||m.geometry!==g||m.material!==mat||m.getWorldPosition(new T.Vector3()).distanceTo(before[i])<5)throw Error('equipment not preserved');}}
-           console.log(name,JSON.stringify(stats));
-          }
-          const g=makeAutoParking159(T,[]).scene;g.updateMatrixWorld(true);
-          const shell=g.getObjectByName('B1 receiving lift rear enclosure'),roof=g.getObjectByName('B1 receiving lift ceiling');
-          const tests=[];
-          for(const x of [-5,0,5])for(const h of [.4,1.55,3.2])for(const xx of [-8,0,8])tests.push([[x,h,3.9],[xx,h,-12]]);
-          for(const x of [-6,0,6])for(const z of [-6,-2,1])tests.push([[x,1.6,z],[x,8,z]]);
-          for(const s of [-1,1])for(const z of [-6,-1,3])tests.push([[0,1.6,z],[s*16,1.6,z]]);
-          for(const [a,b] of tests){const p=new T.Vector3(...a),q=new T.Vector3(...b);if(!new T.Raycaster(p,q.clone().sub(p).normalize(),.01,p.distanceTo(q)).intersectObjects([shell,roof],true).length)throw Error('open shell '+JSON.stringify([a,b]));}
-          for(const x of [-8,-6,6,8])for(const z of [-7.4,-5.5]){
-          const p=new T.Vector3(x,1.6,z),q=new T.Vector3(x,-2,z);if(!new T.Raycaster(p,q.clone().sub(p).normalize(),.01,p.distanceTo(q)).intersectObject(shell,true).length)throw Error('rear corner floor missing');
-          }
-          for(const x of [-3.9,0,3.9])for(const z of [-3.9,0,3.9]){
-          const p=new T.Vector3(x,1.6,z),q=new T.Vector3(x,-2,z);if(new T.Raycaster(p,q.clone().sub(p).normalize(),.01,p.distanceTo(q)).intersectObject(shell,true).length)throw Error('shaft covered');
-          }
-          console.log('PASS actual receiver enclosure rays',tests.length,'eight floor rays and nine shaft rays');
-          '''
-          pathlib.Path('route104-unit.mjs').write_text(code)
-          PY
-          python unit104.py _site/world159-preview.html
-          node route104-unit.mjs
-          mv _site/world159-preview.mjs ./world159-preview.mjs
-          printf '%s\n%s\n' 'WORLD159 public: B1 elevator approach cleared; receiving lift rear enclosure; existing camera and route correction retained' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
-      - name: Actual WebGL before and after views and geometric clearance
-        timeout-minutes: 30
+          cp _site/world159-preview.html _site/car105.html
+          python car105.py _site/car105.html --diagnose
+          python car105.py _site/world159-preview.html
+          node --check /tmp/world159-car-module.mjs
+          printf '%s\n%s\n' 'WORLD159 public: receiving lift vehicle support height corrected; existing approach, enclosure and controls retained' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
+      - name: Focused actual WebGL lift vehicle screenshot
+        timeout-minutes: 10
         run: |
-          cat > qa104-visual.mjs <<'JS'
+          cat > qa105.mjs <<'JS'
           // Actual game smoke probe using Chromium CDP, not a mock renderer.
           import fs from 'node:fs';
           import {spawn} from 'node:child_process';
           import {setTimeout as sleep} from 'node:timers/promises';
-          const port=9222, out=process.env.OUT||'route104-visual';
+          const port=9255, out=process.env.OUT||'car105-visual';
           fs.mkdirSync(out,{recursive:true});
-          const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir=/tmp/world159-qa48','--window-size=1000,650','about:blank'],{stdio:'ignore'});
+          const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir=/tmp/world159-qa105','--window-size=1000,650','about:blank'],{stdio:'ignore'});
           const server=spawn('python3',['-m','http.server','8765','--directory','_site'],{stdio:'ignore'});
           let ws;
           try{
@@ -240,106 +93,30 @@ jobs:
            await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
            await send('Emulation.setTouchEmulationEnabled',{enabled:false,maxTouchPoints:1});
            const q=async(expr)=>{const e=await send('Runtime.evaluate',{expression:expr,returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result?.value;};
-           const wait=async(fn,label,ms=600000)=>{const end=Date.now()+ms;while(Date.now()<end){const v=await fn();if(v)return v;await sleep(500);}throw Error(label);};
+           const wait=async(fn,label,ms=420000)=>{const end=Date.now()+ms;while(Date.now()<end){const v=await fn();if(v)return v;await sleep(500);}throw Error(label);};
            const shot=async(name)=>{const s=await send('Page.captureScreenshot',{format:'png',fromSurface:true});fs.writeFileSync(out+'/'+name+'.png',Buffer.from(s.data,'base64'));};
            const rows=[];
-           for(const [name,page] of [['before','before104.html'],['after','world159-preview.html']]){
-            await send('Page.navigate',{url:'http://127.0.0.1:8765/'+page+'?verify86=1&verify103=1&verify104=1'});
-            const boot=await wait(async()=>{const v=await q('window.world159Route103?.()');return v?.actor==='walk'&&v.phase==='basement'&&v.calls>0?v:null;},'game not ready '+name);
-            for(const pose of ['rear','receiver','gallery','approach']){
-             const v=await q('window.world159Lift104('+JSON.stringify(pose)+')');
-             if(!v||v.lost)throw Error('diagnostic unavailable '+pose);
-             await wait(async()=>{const a=await q('window.world159Route103?.()');return a?.frame>v.frame+2?a:null;},'no rendered frame '+pose);
-             await shot(name+'_'+pose);
-             rows.push({name,pose,...v});fs.writeFileSync(out+'/report.json',JSON.stringify({rows,errors},null,2));
-             console.log(name,pose,JSON.stringify(v));
-             if(name==='after'){
-              if(!v.audit||v.audit.removed.length!==16||v.audit.moved.length!==10||!v.shell||!v.roof||v.rays.length!==42||v.rays.some(r=>!r.blocked)||v.floorRays.length!==8||v.floorRays.some(r=>r.floor===null||!r.support)||v.obstruct.some(o=>o.hits.length))throw Error('clearance or enclosure failed '+JSON.stringify(v));
-             }
-            }
+           for(const [name,page] of [['after','car105.html']]){
+            await send('Page.navigate',{url:'http://127.0.0.1:8765/'+page+'?verify86=1&verify103=1&verify104=1&verify105=1'});
+            const boot=await wait(async()=>{const v=await q('window.world159Car105');return v?.calls>0&&v.visible&&Number.isFinite(v.bottom)?v:null;},'no active vehicle '+name);
+            await q('window.world159Lift104("rear")');
+            const v=await wait(async()=>{const a=await q('window.world159Car105');return a?.frame>boot.frame+2?a:null;},'no rendered frame '+name);
+            await shot(name+'_rear');
+            rows.push({name,...v});fs.writeFileSync(out+'/report.json',JSON.stringify({rows,errors},null,2));console.log(name,JSON.stringify(v),errors.slice(-3));
+            if(name==='after'&&Math.abs(v.bottom-v.expected)>.04)throw Error('vehicle does not contact actual lift floor');
            }
-           console.log('PASS actual WebGL after/before views, 42 enclosure rays and 15 unobstructed approach rays');
           }finally{ws?.close();chrome.kill();server.kill();}
           JS
-          node --check qa104-visual.mjs
-          node qa104-visual.mjs
+          node --check qa105.mjs
+          node qa105.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: public-lift-enclosure-actual-webgl
-          path: route104-visual
+          name: public-lift-vehicle-actual-webgl
+          path: car105-visual
           if-no-files-found: warn
-      - name: Real natural-spawn keyboard walk through the cleared aisle and into elevator
-        timeout-minutes: 145
-        run: |
-          rm _site/before104.html
-          cat > qa104-walk.mjs <<'JS'
-          // Actual game smoke probe using Chromium CDP, not a mock renderer.
-          import fs from 'node:fs';
-          import {spawn} from 'node:child_process';
-          import {setTimeout as sleep} from 'node:timers/promises';
-          const port=9222, out=process.env.OUT||'route104-walk';
-          fs.mkdirSync(out,{recursive:true});
-          const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir=/tmp/world159-qa48','--window-size=1000,650','about:blank'],{stdio:'ignore'});
-          const server=spawn('python3',['-m','http.server','8765','--directory','_site'],{stdio:'ignore'});
-          let ws;
-          try{
-           let tab;
-           for(let i=0;i<40;i++){try{tab=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page');if(tab)break;}catch{}await sleep(500);}
-           if(!tab)throw Error('Chromium CDP unavailable');
-           ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
-           let seq=0;const pending=new Map(),errors=[];
-           ws.addEventListener('message',e=>{let m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);}}else if(m.method==='Log.entryAdded'&&/Shader Error|WebGLProgram.*error/i.test(m.params.entry.text)){errors.push(m.params.entry.text);}else if(m.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type)){errors.push(m.params.args.map(a=>a.value??a.description??a.type).join(' ').slice(0,3000));}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails?.exception?.description||m.params.exceptionDetails?.text);}});
-           function send(method,params={}){const id=++seq;return new Promise((resolve,reject)=>{pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
-           await send('Runtime.enable');await send('Page.enable');await send('Log.enable');
-           await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
-           await send('Emulation.setTouchEmulationEnabled',{enabled:false,maxTouchPoints:1});
-           await send('Page.navigate',{url:'http://127.0.0.1:8765/'+(process.env.PAGE||'world159-preview.html')+'?verify86=1&verify103=1&verify104=1'});
-          
-          
-           const q=async(mode=null)=>{const e=await send('Runtime.evaluate',{expression:'window.world159Route103?.()',returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result?.value;};
-           const wait=async(fn,label,ms=180000)=>{const end=Date.now()+ms;while(Date.now()<end){const v=await fn();if(v)return v;await sleep(300);}throw Error(label);};
-           const boot=await wait(async()=>{const v=await q();return v?.actor==='walk'&&v?.phase==='basement'&&v.calls>0?v:null;},'game not ready',600000);console.log('BOOT',JSON.stringify(boot));
-           const rows=[];
-           const shot=async(name)=>{const s=await send('Page.captureScreenshot',{format:'png',fromSurface:true});fs.writeFileSync(out+'/'+name+'.png',Buffer.from(s.data,'base64'));};
-          
-           const log=async(label)=>{const v=await q();rows.push({label,...v});fs.writeFileSync(out+'/report.json',JSON.stringify({rows,errors},null,2));console.log(label,JSON.stringify(v));await shot(label);return v;};
-           const keyObj=k=>({key:k,code:'Key'+k.toUpperCase(),windowsVirtualKeyCode:k.toUpperCase().charCodeAt(0),nativeVirtualKeyCode:k.toUpperCase().charCodeAt(0)});
-           async function hold(k,label,predicate,ms=900000,run=false){
-           const a=keyObj(k),shift={key:'Shift',code:'ShiftLeft',windowsVirtualKeyCode:16,nativeVirtualKeyCode:16};
-           if(run)await send('Input.dispatchKeyEvent',{type:'keyDown',...shift,modifiers:8});
-           await send('Input.dispatchKeyEvent',{type:'keyDown',...a,modifiers:run?8:0});
-           try{let last=-1;return await wait(async()=>{const v=await q();if(v.frame>=last+15){last=v.frame;console.log('MOVEMENT',label,JSON.stringify(v));}return predicate(v)?v:null;},label,ms);}
-           finally{await send('Input.dispatchKeyEvent',{type:'keyUp',...a});if(run)await send('Input.dispatchKeyEvent',{type:'keyUp',...shift});}
-           }
-           await log('00_spawn');
-           if(boot.rays.some(n=>n!==0)||!boot.outside||boot.support.some(v=>!v)||boot.lost)throw Error('wall opening or preserved wall/support failed');
-           if(boot.actor!=='walk'||boot.phase!=='basement'||Math.abs(boot.x-2.8)>.25||Math.abs(boot.z-4.95)>.25)throw Error('not natural spawn '+JSON.stringify(boot));
-           // Movement: with initial camera facing +Z, screen-right is -X.
-           const start=await q();
-           if(Math.abs(start.yaw)>.01)throw Error('Unexpected spawn yaw');
-           await hold('d','central aisle',v=>v.x<=.10,900000,true);
-           let a=await log('01_aisle');
-           if(Math.abs(a.x)>.40){await hold(a.x<0?'a':'d','align',v=>Math.abs(v.x)<.25,900000);a=await log('01_aligned');}
-           for(const z of [17,32.3,34.5,45,48]){await hold('w','forward '+z,v=>v.z>=z,1500000,true);await log('walk_'+z);}
-           a=await q();if(Math.abs(a.x)>.25)await hold(a.x<0?'a':'d','align elevator',v=>Math.abs(v.x)<.20,900000);
-           await log('02_elevator_approach');
-           await hold('w','reach lift threshold',v=>v.z>=49.15,900000);
-           const finish=await log('03_elevator');
-           if(finish.z<49.15||finish.lost||!(finish.calls>0))throw Error('elevator not reached');
-           if(finish.door<=.97)throw Error('elevator door not open');await hold('w','enter elevator',v=>v.inCabin,900000);const inside=await log('04_inside');if(!inside.inCabin||inside.lost)throw Error('cabin not entered');
-           console.log('PASS real unseeded B1 spawn walk through wall to elevator');
-          }finally{ws?.close();chrome.kill();server.kill();}
-          JS
-          node --check qa104-walk.mjs
-          node qa104-walk.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: public-lift-approach-actual-webgl
-          path: route104-walk
-          if-no-files-found: warn
-      - uses: actions/configure-pages@v5
+      - name: Remove temporary diagnostic pages
+        run: rm _site/car105.html _site/before105.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
