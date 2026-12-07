@@ -8,6 +8,11 @@
 //   await q.withKey('KeyW',()=>q.wait(s=>s.state.transfer>0,'walk-in'));
 //   await q.shot('02_after');
 // });
+// Fast visual QA: withGame({hook:'myQA',captureCommand:'capture'}, async q=>{
+//   await q.shots(['hall','bedroom','cinema']); // seed each QA pose, wait actual frame, capture
+// });
+// captureCommand must return the live renderer canvas PNG data URL, not a generated image.
+// Real movement QA still uses withKey / drag / touchSwipe / click / tap and asserts the result.
 // The hook must read real renderer.info.render.frame/calls and isContextLost().
 // It lives in _site/world159-qa.html only; the release workflow removes that page.
 import fs from 'node:fs';
@@ -23,6 +28,14 @@ export function assertRendered(s){
   assert.ok(Number.isFinite(s.calls) && s.calls>0,'No actual WebGL draw calls');
   assert.equal(s.contextLost,false,'WebGL context unavailable/lost');
   return s;
+}
+// Exported for inexpensive unit checks without launching the game.
+export function decodeCapturePng(url){
+  assert.ok(typeof url==='string'&&url.startsWith('data:image/png;base64,'),'Actual canvas PNG missing');
+  const data=url.slice('data:image/png;base64,'.length);
+  const bytes=Buffer.from(data,'base64');
+  assert.ok(bytes.length>24&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),'Invalid actual PNG');
+  return data;
 }
 const safeName=s=>{
   assert.match(s,/^[A-Za-z0-9][A-Za-z0-9_-]*$/,'Unsafe screenshot name');
@@ -73,7 +86,8 @@ const keys={
 };
 export async function withGame(options,task){
   const {hook,page='world159-qa.html',width=1000,height=650,mobile=false,
-         output='qa-results',bootMs=240000,commandMs=120000}=options;
+         output='qa-results',bootMs=240000,commandMs=120000,captureCommand=null}=options;
+  assert.ok(captureCommand===null||(typeof captureCommand==='string'&&captureCommand.trim()),'Invalid capture command');
   assert.match(hook,/^[A-Za-z_$][\w$]*$/,'Specify actual game QA hook');
   assert.match(page,/^[\w.-]+\.html$/,'Specify a local game HTML filename');
   assert.ok(fs.existsSync(path.join('_site',page)),'Actual game QA page missing');
@@ -125,14 +139,42 @@ export async function withGame(options,task){
       throw Error(label+' timeout; last state '+JSON.stringify(state));
     };
     const frames=(frame,count=1,ms)=>wait(s=>s.frame>=frame+count,'actual rendered frames',ms);
+    const capture=async()=>{
+      if(captureCommand!==null)return {data:decodeCapturePng(await call(captureCommand))};
+      const data=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
+      return data;
+    };
     const shot=async(name)=>{
       safeName(name);
       const s=assertRendered(await call());
-      const data=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
+      const data=await capture();
       assert.ok(data.data,'Empty actual screenshot');
       fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(data.data,'base64'));
-      rows.push({name,...s});report();console.log(name,JSON.stringify(s));
+      rows.push({name,...s});report();console.log(name,JSON.stringify({frame:s.frame,calls:s.calls,contextLost:s.contextLost}));
       return s;
+    };
+    // Seeded photos are not a substitute for real keyboard/touch movement checks.
+    const poseShot=async(cmd,name=cmd,{count=1,ms=180000}={})=>{
+      safeName(name);
+      const seeded=assertRendered(await call(cmd));
+      await frames(seeded.frame,count,ms);
+      return shot(name);
+    };
+    const shots=async(commands,options={})=>{
+      assert.ok(Array.isArray(commands)&&commands.length>0&&commands.length<=40,'Invalid shot list');
+      const results=[];
+      for(const cmd of commands)results.push(await poseShot(cmd,cmd,options));
+      return results;
+    };
+    const click=async(x,y)=>{
+      assert.ok(Number.isFinite(x)&&Number.isFinite(y),'Invalid click coordinates');
+      await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
+      await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,clickCount:1});
+    };
+    const tap=async(x,y)=>{
+      assert.ok(Number.isFinite(x)&&Number.isFinite(y),'Invalid tap coordinates');
+      await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+      await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     };
     const key=async(code,down)=>{
       const [k,v]=keys[code]||[code,0];
@@ -157,7 +199,7 @@ export async function withGame(options,task){
     };
     await send('Page.navigate',{url:'http://127.0.0.1:'+httpPort+'/'+page+'?verify86=1'});
     await wait(s=>s.frame>0&&s.calls>0&&s.contextLost===false,'actual game boot',bootMs);
-    await task({send,evaluate,call,wait,frames,shot,key,withKey,drag,touchSwipe,errors});
+    await task({send,evaluate,call,wait,frames,shot,poseShot,shots,click,tap,key,withKey,drag,touchSwipe,errors});
     assert.ok(rows.length>0,'No actual game screenshots collected');
     assert.equal(errors.length,0,errors.join('\n'));
     report();
