@@ -124,7 +124,15 @@ jobs:
             if(!item)throw Error('core is not reachable '+JSON.stringify(foot().toArray()));
             homeAction29.near=item;if(!homeActionUse29())throw Error('actual core action failed');
            }
+           if(cmd==='finishCore')tick(.6);
+           if(cmd==='midTransit')tick(6.5);
            if(cmd==='advance')tick(15);
+           if(['walkEntry','walkLock','walkBase'].includes(cmd)){
+            for(let k=0;k<100;k++){
+             const f=foot();if(cmd==='walkEntry'&&secret36.state().transfer>0||cmd==='walkLock'&&f.y>=3.72||cmd==='walkBase'&&f.y>6.5)break;
+             human119.step(.05);secret36.tick(.05,move,foot());
+            }
+           }
            if(cmd==='descend'){if(!secret36.use('descend',foot()))throw Error('descent action');tick(8.4);aim([65,1.6,-12],[65,6,-12]);}
            if(cmd==='authorize'){if(!secret36.use('authorize',foot()))throw Error('airlock authorization');}
            const f=foot(),st=secret36.state(),a=root.worldToLocal(camera.position.clone());
@@ -158,14 +166,14 @@ jobs:
            await send('Page.navigate',{url:'http://127.0.0.1:8765/archive108-qa.html?verify86=1'});
            await wait(r=>r.calls>0,'boot',240000);
            let a=await q('seed');a=await frames(a.frame);assert.equal(a.state.authenticated,false);assert.equal(a.thresholdClear,false);await shot('01_core_locked',a);
-           const b=await q('core');let c=await wait(r=>r.state.coreTurn>.999&&r.frame>b.frame,'door did not open');assert.equal(c.state.transfer,0);assert.equal(c.state.inside,false);assert.ok(Math.hypot(...c.foot.map((x,i)=>x-a.foot[i]))<.10);assert.equal(c.thresholdClear,true);assert.ok(c.doorY<5);await shot('02_open_walk_in',c);
-           await key('keyDown');try{c=await wait(r=>r.state.transfer>0,'walking into open doorway did not start travel');}finally{await key('keyUp');}assert.ok(c.foot[0]<25.0);await shot('03_entered_transport',c);
-           let d=await frames(c.frame);assert.ok(d.atHouse&&d.state.transfer<c.state.transfer);await shot('04_in_transit',d);
+           const b=await q('core');await wait(r=>r.state.authenticated&&r.frame>b.frame,'core not actuated');const done=await q('finishCore');let c=await wait(r=>r.state.coreTurn>.999&&r.frame>done.frame,'door did not open');assert.equal(c.state.transfer,0);assert.equal(c.state.inside,false);assert.ok(Math.hypot(...c.foot.map((x,i)=>x-a.foot[i]))<.10);assert.equal(c.thresholdClear,true);assert.ok(c.doorY<5);await shot('02_open_walk_in',c);
+           await key('keyDown');try{await frames(c.frame);await q('walkEntry');c=await wait(r=>r.state.transfer>0,'walking into open doorway did not start travel');}finally{await key('keyUp');}assert.ok(c.foot[0]<25.0);await shot('03_entered_transport',c);
+           let d=await frames(c.frame);assert.ok(d.atHouse&&d.state.transfer<c.state.transfer);d=await q('midTransit');const mid=d;d=await frames(mid.frame);assert.ok(d.atHouse&&d.state.transfer<mid.state.transfer&&d.foot[0]>47&&d.foot[2]<-1.5);await shot('04_in_transit',d);
            d=await q('advance');d=await wait(r=>r.state.inside&&r.state.transfer===0&&r.frame>d.frame,'arrival');await shot('05_arrival_platform',d);
            let e=await q('descend');e=await frames(e.frame);assert.equal(e.state.phase,'bottom');await shot('06_bottom',e);
-           await key('keyDown');try{e=await wait(r=>r.foot[1]>3.72&&r.foot[1]<4.28,'walk to airlock');}finally{await key('keyUp');}
+           await key('keyDown');try{await q('walkLock');}finally{await key('keyUp');}e=await q();assert.ok(e.foot[1]>=3.72&&e.foot[1]<4.28,JSON.stringify(e));
            e=await q('authorize');e=await frames(e.frame);assert.equal(e.state.phase,'room');assert.equal(e.state.doorB,1);await shot('07_airlock_open',e);
-           await key('keyDown');try{e=await wait(r=>r.foot[1]>6.5,'walk through base gate');}finally{await key('keyUp');}
+           await key('keyDown');try{await q('walkBase');}finally{await key('keyUp');}const reached=await q();e=await frames(reached.frame);assert.ok(e.foot[1]>6.5,JSON.stringify(e));
            assert.ok(e.atHouse&&e.state.inside);await shot('08_inside_secret_base',e);assert.equal(errors.length,0,errors.join('\n'));
           }catch(e){fs.writeFileSync(out+'/failure.txt',String(e.stack||e));throw e;}finally{ws?.close();chrome.kill();server.kill();}
           JS
