@@ -1,4 +1,4 @@
-name: WORLD159 archive authentication access
+name: WORLD159 study walk-in archive
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -29,10 +29,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: github-pages
-          run-id: 47820174794
+          run-id: 47821114024
           github-token: ${{ github.token }}
           path: stable-archive
-      - name: Verify live stable snapshot and correct archive authentication access
+      - name: Verify public snapshot and repair the study entrance
         run: |
           set -euo pipefail
           mkdir _site
@@ -42,40 +42,143 @@ jobs:
           curl --fail --silent --show-error --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-preview.html' -o live-before.html
           cmp _site/world159-preview.html live-before.html
           test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
-          cat > archive107.py <<'PY'
-          import pathlib,re
-          p=pathlib.Path('_site/world159-preview.html');s=p.read_text()
+          cat > archive108.py <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else '_site/world159-preview.html');s=p.read_text()
           def rep(a,b):
            global s
            assert s.count(a)==1,(a[:100],s.count(a))
            s=s.replace(a,b,1)
-          rep("reverse=phase==='returnLock';phase=reverse?'relock':'unlock';routeTime=0;return reverse?'帰路の気密ロックを開始。':'気密ロックを開始。';","reverse=phase==='returnLock';if(reverse){phase='relock';routeTime=0;return '帰路の気密ロックを開始。';}doorA=0;wallTurn=1;doorB=1;phase='room';routeTime=0;renderRoute();return '認証完了。扉が開きました。';")
-          rep("if(id==='core'){authenticated=true;return '認証コア回転。ARCHIVEへの接続を開始。';}","if(id==='core'){if(!actor)return null;authenticated=true;coreTurn=1;coreKnob.rotation.z=Math.PI/2;gem.material=gold;lamp.material=cyan;startTransfer71(true,actor);return '認証完了。ARCHIVEへの搬送を開始。';}")
+          # The auth core is a latch, not a transport command.
+          rep("if(id==='core'){if(!actor)return null;authenticated=true;coreTurn=1;coreKnob.rotation.z=Math.PI/2;gem.material=gold;lamp.material=cyan;startTransfer71(true,actor);return '認証完了。ARCHIVEへの搬送を開始。';}","if(id==='core'){if(!actor)return null;authenticated=true;entryArmed108=false;return '認証完了。扉が開きます。開口へ歩いて入ってください。';}")
+          rep("controls.position.set(24.19,center,5.25);","controls.position.set(24.90,center,5.25);")
+          rep(" const room=new T.Group();room.name='ARCHIVE / hidden underground command chamber';",""" // The mechanical panel is now the actual sliding entrance leaf; the frame and sill are fixed.
+           const entry108=new T.Group();entry108.name='ARCHIVE / study walk-in doorway';group.add(entry108);
+           box(entry108,'Door jamb left',24.90,center-.79,5.18,.14,.12,2.36,wood);
+           box(entry108,'Door jamb right',24.90,center+.79,5.18,.14,.12,2.36,wood);
+           box(entry108,'Door header',24.90,center,6.43,.14,1.70,.16,steel);
+           box(entry108,'Recessed entrance threshold',24.68,center,3.98,.72,1.46,.04,steel);
+           const entryLight108=box(entry108,'Entrance ready indicator',24.99,center,6.34,.035,.40,.045,off);
+           const room=new T.Group();room.name='ARCHIVE / hidden underground command chamber';""")
+          rep("let progress=0,angles=[0,0,0]","let entryArmed108=false;\n let progress=0,angles=[0,0,0]")
+          rep(" const transferPath71={from:"," const transitLight108=new T.PointLight(0xc1e7ed,12,4,2);transitLight108.position.set(0,0,2.15);transferCab71.add(transitLight108);\n const transferPath71={from:")
+          rep("||(id==='enter'&&open>.999&&coreTurn>.999)","")
+          rep("if(id==='enter'||id==='exit'){if(!startTransfer71(id==='enter',actor))","if(id==='exit'){if(!startTransfer71(false,actor))")
+          rep("coreKnob.rotation.z=coreTurn*Math.PI/2;gem.material=","""coreKnob.rotation.z=coreTurn*Math.PI/2;
+           // Keep the leaf in place until authentication is complete, then slide it clear.
+           controls.position.y=center-1.65*T.MathUtils.smoothstep(coreTurn,.25,1);
+           controls.visible=slide>.01&&coreTurn<.999;
+           entryLight108.material=coreTurn>.999?cyan:off;
+           if(!inside&&transfer<=0&&coreTurn>.999&&actor){
+            if(actor.x>=25.02&&actor.x<=26.5&&Math.abs(actor.y-center)<.72&&Math.abs(actor.z-4)<.30)entryArmed108=true;
+            if(entryArmed108&&actor.x<=24.68&&actor.x>=24.43&&Math.abs(actor.y-center)<.52&&Math.abs(actor.z-4)<.30){entryArmed108=false;startTransfer71(true,actor);}
+           }
+           gem.material=""")
+          rep(" function floor(x,y,z){return inside?routeFloor(x,y,z):null;}",""" function entryFloor108(x,y,z){return !inside&&transfer<=0&&coreTurn>.999&&x>=24.43&&x<=25.25&&Math.abs(y-center)<.52&&Math.abs(z-4)<.30?4:null;}
+           function entryPass108(a,b){return entryFloor108(a.x,a.y,a.z)!==null&&entryFloor108(b.x,b.y,b.z)!==null;}
+           function floor(x,y,z){return transfer>0?transferCab71.position.z:inside?routeFloor(x,y,z):entryFloor108(x,y,z);}""")
+          rep("function blocked(a,b){if(inside)return routeBlocked(a,b);","function blocked(a,b){if(transfer>0)return true;if(inside)return routeBlocked(a,b);if(entryPass108(a,b))return false;if(b.z>3.6&&b.z<4.4&&Math.abs(b.y-center)<.72&&b.x<25.02&&a.x>=25.02&&coreTurn<.999)return true;")
+          rep("function reset(){progress=0;angles=[0,0,0]","function reset(){entryArmed108=false;progress=0;angles=[0,0,0]")
+          rep("return {actions,allowed,use,tick,floor,blocked,cameraClear,reset,group,room,route,","return {actions,allowed,use,tick,floor,blocked,entryPass108,cameraClear,reset,group,room,route,")
+          rep("const visiting=estateDomain83(p)||houseDomain83(p)||secret36?.inside;","const visiting=estateDomain83(p)||houseDomain83(p)||secret36?.inside||secret36?.busy;")
+          rep("if(ap159.inPassenger||garage){ap159.atHouse=false;return apTick159(dt);}","if(!secret36?.inside&&!secret36?.busy&&(ap159.inPassenger||garage)){ap159.atHouse=false;return apTick159(dt);}")
+          rep("const p=root.worldToLocal(new THREE.Vector3(x,y,z));\n const f=liftGround71","const p=root.worldToLocal(new THREE.Vector3(x,y,z));\n if(secret36?.inside||secret36?.busy){const h=secret36.floor(p.x,p.y,p.z);return h==null?null:coords(p.x,p.y,h).y;}\n const e108=secret36?.floor(p.x,p.y,p.z);if(e108!=null)return coords(p.x,p.y,e108).y;\n const f=liftGround71")
+          rep("function walkBlocked83(a,b){\n const f=liftGround71","function walkBlocked83(a,b){\n const aa108=root.worldToLocal(a.clone()),bb108=root.worldToLocal(b.clone());if(secret36?.inside||secret36?.busy)return secret36.blocked(aa108,bb108);if(secret36?.entryPass108(aa108,bb108))return false;\n const f=liftGround71")
+          rep("human119.step(dt);liftWalkStep71();if(!ap159.atHouse","if(!secret36?.busy)human119.step(dt);else human119.clearWalkInputs();liftWalkStep71();if(!ap159.atHouse")
+          # The archive is beyond the house footprint; don't fall back to the outdoor or garage camera.
+          rep("const near=collision159&&(estateDomain83(a)||houseDomain83(a)||estateDomain83(b)||houseDomain83(b));","const archive108=secret36?.inside;if(archive108){const p=secret36.cameraClear(a,b);if(p){camera.position.copy(coords(p.x,p.y,p.z));camera.lookAt(anchor);avatarFade83(actor,camera.position.distanceTo(anchor));return;}}\n const near=collision159&&(estateDomain83(a)||houseDomain83(a)||estateDomain83(b)||houseDomain83(b));")
+          rep("if(ap159.atHouse&&!ap159.inPassenger&&!secret36?.inside&&transfer36<=0&&actor){","if(ap159.atHouse&&!ap159.inPassenger&&actor){")
+          # Room and transfer must remain visible at their real world coordinates (do not reparent into garage).
           p.write_text(s)
           m=re.search(r'<script type="module" id="world47Module">(.*?)</script>',s,re.S);assert m
-          pathlib.Path('/tmp/archive107.mjs').write_text(m.group(1))
-          a=s.index(' function routeAction(id,actor)');b=s.index(' function routeTick(',a)
-          c=s.index(' function routeBlocked(a,b)');d=s.index(' let progress=',c)
-          pathlib.Path('/tmp/archive107-test.mjs').write_text("""import assert from 'node:assert/strict';
-          let phase='bottom',routeTime=0,alt=0,doorA=1,doorB=0,wallTurn=0,reverse=false,rendered=0;
-          const renderRoute=()=>rendered++;
-          const activeRoute=()=>['down','up','unlock','relock'].includes(phase);
-          const routeFloor=(x,y,z)=>-12,obstacles=[];
-          """+s[a:b]+s[c:d]+"""
-          const a={x:65,y:4,z:-12};
-          assert.equal(routeAction('authorize',{x:70,y:4,z:-12}),null);
-          assert.equal(doorB,0);
-          assert.ok(routeAction('authorize',a));
-          assert.equal(phase,'room');assert.equal(doorB,1);assert.equal(wallTurn,1);assert.equal(rendered,1);
-          assert.equal(routeBlocked(a,{x:65,y:4.65,z:-12}),false);
-          assert.equal(routeBlocked(a,{x:65,y:6,z:-12}),false);
-          phase='returnLock';assert.ok(routeAction('authorize',a));assert.equal(phase,'relock');
-          """)
+          pathlib.Path('/tmp/archive108.mjs').write_text(m.group(1))
           PY
-          python archive107.py
-          node --check /tmp/archive107.mjs
-          node /tmp/archive107-test.mjs
-          printf '%s\n%s\n' 'WORLD159 public: archive authentication opens access immediately' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
+          python archive108.py
+          node --check /tmp/archive108.mjs
+          printf '%s\n%s\n' 'WORLD159 public: authenticated study door and walk-in archive' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
+      - name: Actual game WebGL entrance and walking smoke test
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          cat > archive108-qa.py <<'PY'
+          from pathlib import Path
+          p=Path('_site/world159-preview.html');s=p.read_text()
+          anchor="if(new URLSearchParams(location.search).has('verify86'))window.world159Input86=(mode)=>{"
+          assert s.count(anchor)==1
+          hook="""window.archive108QA=(cmd)=>{
+           if(!ready||!collision159||!secret36||!human119.actor())return null;
+           const actor=()=>human119.actor(), foot=()=>homeActor83(actor()), move=p=>human119.relocateWalk(coords(p.x,p.y,p.z));
+           const aim=(a,b)=>{const d=coords(...b).sub(coords(...a));orbitYaw=Math.atan2(d.x,d.z)-carYaw;orbitPitch=.15;};
+           const tick=(seconds)=>{for(let k=0;k<Math.ceil(seconds*10);k++)secret36.tick(.1,move,foot());};
+           if(cmd==='seed'){
+            lift145.phase='outside';ap159.atHouse=true;ap159.inPassenger=false;ap159.view='walk';ap159.walkFloor=homeLift159.height;apVisible159(true);window.world159WalkView75=0;
+            const h=collision159.height(25.20,6.385,4);
+            if(h===null||Math.abs(h-4)>.20)throw Error('Study actual support missing '+h);
+            human119.spawnWalk(coords(25.20,6.385,h),0);aim([25.20,6.385,h],[24.2,6.385,h]);walkDistance159=2.5;
+            secret36.reset();for(let i=0;i<3;i++)if(!secret36.use('book'+i,foot()))throw Error('book');
+            tick(3);for(const [i,n] of [1,3,2].entries())for(let j=0;j<n;j++)if(!secret36.use('ring'+i,foot()))throw Error('ring');
+            tick(2);if(!secret36.use('lever',foot()))throw Error('lever');tick(3);
+           }
+           if(cmd==='core'){
+            homeActionUpdate29();const item=homeAction29.nearby.find(i=>i.id==='core');
+            if(!item)throw Error('core is not reachable '+JSON.stringify(foot().toArray()));
+            homeAction29.near=item;if(!homeActionUse29())throw Error('actual core action failed');
+           }
+           if(cmd==='advance')tick(15);
+           if(cmd==='descend'){if(!secret36.use('descend',foot()))throw Error('descent action');tick(8.4);aim([65,1.6,-12],[65,6,-12]);}
+           if(cmd==='authorize'){if(!secret36.use('authorize',foot()))throw Error('airlock authorization');}
+           const f=foot(),st=secret36.state(),a=root.worldToLocal(camera.position.clone());
+           return {state:st,foot:f.toArray(),frame:renderer.info.render.frame,calls:renderer.info.render.calls,contextLost:renderer.getContext().isContextLost(),atHouse:ap159.atHouse,actorParent:actor().parent===scene,camera:a.toArray(),
+            thresholdClear:!walkBlocked83(coords(25.1,6.385,4),coords(24.55,6.385,4)),doorY:secret36.group.getObjectByName('ARCHIVE / mechanical cipher behind bookshelf').position.y};
+          };
+          """
+          s=s.replace(anchor,hook+anchor,1);Path('_site/archive108-qa.html').write_text(s)
+          PY
+          python archive108-qa.py
+          cat > archive108-qa.mjs <<'JS'
+          import fs from 'node:fs';
+          import {spawn} from 'node:child_process';
+          import {setTimeout as sleep} from 'node:timers/promises';
+          import assert from 'node:assert/strict';
+          const out='archive108-visual';fs.mkdirSync(out,{recursive:true});
+          const chrome=spawn('google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=9255','--user-data-dir=/tmp/world159-qa108','--window-size=1000,650','about:blank'],{stdio:'ignore'});
+          const server=spawn('python3',['-m','http.server','8765','--directory','_site'],{stdio:'ignore'});
+          let ws;const rows=[],errors=[];
+          try{
+           let tab;for(let i=0;i<40;i++){try{tab=(await(await fetch('http://127.0.0.1:9255/json/list')).json()).find(x=>x.type==='page');if(tab)break;}catch{}await sleep(500);}assert.ok(tab);
+           ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});let seq=0;const pending=new Map();
+           ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);}}else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails?.exception?.description||m.params.exceptionDetails?.text);});
+           function send(method,params={}){const id=++seq;return new Promise((resolve,reject)=>{pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
+           await send('Runtime.enable');await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
+           const q=async(cmd='state')=>{const e=await send('Runtime.evaluate',{expression:'window.archive108QA?.('+JSON.stringify(cmd)+')',returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result?.value;};
+           const wait=async(fn,label,ms=180000)=>{const end=Date.now()+ms;while(Date.now()<end){let r=await q();if(r&&fn(r))return r;await sleep(350);}throw Error(label+' '+JSON.stringify(await q()));};
+           const shot=async(name,r)=>{const s=await send('Page.captureScreenshot',{format:'png',fromSurface:true});fs.writeFileSync(out+'/'+name+'.png',Buffer.from(s.data,'base64'));rows.push({name,...r});fs.writeFileSync(out+'/report.json',JSON.stringify({rows,errors},null,2));console.log(name,JSON.stringify(r));assert.ok(r.calls>0&&!r.contextLost&&r.actorParent);};
+           const frames=async(f)=>wait(r=>r.frame>f+1,'no actual rendered frames');
+           const key=async(type)=>send('Input.dispatchKeyEvent',{type,key:'w',code:'KeyW',windowsVirtualKeyCode:87});
+           await send('Page.navigate',{url:'http://127.0.0.1:8765/archive108-qa.html?verify86=1'});
+           await wait(r=>r.calls>0,'boot',240000);
+           let a=await q('seed');a=await frames(a.frame);assert.equal(a.state.authenticated,false);assert.equal(a.thresholdClear,false);await shot('01_core_locked',a);
+           const b=await q('core');let c=await wait(r=>r.state.coreTurn>.999&&r.frame>b.frame,'door did not open');assert.equal(c.state.transfer,0);assert.equal(c.state.inside,false);assert.ok(Math.hypot(...c.foot.map((x,i)=>x-a.foot[i]))<.10);assert.equal(c.thresholdClear,true);assert.ok(c.doorY<5);await shot('02_open_walk_in',c);
+           await key('keyDown');try{c=await wait(r=>r.state.transfer>0,'walking into open doorway did not start travel');}finally{await key('keyUp');}assert.ok(c.foot[0]<25.0);await shot('03_entered_transport',c);
+           let d=await frames(c.frame);assert.ok(d.atHouse&&d.state.transfer<c.state.transfer);await shot('04_in_transit',d);
+           d=await q('advance');d=await wait(r=>r.state.inside&&r.state.transfer===0&&r.frame>d.frame,'arrival');await shot('05_arrival_platform',d);
+           let e=await q('descend');e=await frames(e.frame);assert.equal(e.state.phase,'bottom');await shot('06_bottom',e);
+           await key('keyDown');try{e=await wait(r=>r.foot[1]>3.72&&r.foot[1]<4.28,'walk to airlock');}finally{await key('keyUp');}
+           e=await q('authorize');e=await frames(e.frame);assert.equal(e.state.phase,'room');assert.equal(e.state.doorB,1);await shot('07_airlock_open',e);
+           await key('keyDown');try{e=await wait(r=>r.foot[1]>6.5,'walk through base gate');}finally{await key('keyUp');}
+           assert.ok(e.atHouse&&e.state.inside);await shot('08_inside_secret_base',e);assert.equal(errors.length,0,errors.join('\n'));
+          }catch(e){fs.writeFileSync(out+'/failure.txt',String(e.stack||e));throw e;}finally{ws?.close();chrome.kill();server.kill();}
+          JS
+          node archive108-qa.mjs
+      - name: Save real game screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive108-real-game
+          path: archive108-visual
+          if-no-files-found: ignore
+      - name: Remove QA-only page
+        run: rm -f _site/archive108-qa.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
