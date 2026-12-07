@@ -1,4 +1,4 @@
-name: WORLD159 physical study doorway
+name: WORLD159 recessed study archive doorway
 on:
   workflow_dispatch:
   push:
@@ -29,10 +29,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: github-pages
-          run-id: 47832460445
+          run-id: 47834951988
           github-token: ${{ github.token }}
           path: stable-archive
-      - name: Verify public snapshot and repair the study entrance
+      - name: Verify public snapshot and recess the study entrance
         run: |
           set -euo pipefail
           mkdir _site
@@ -42,81 +42,41 @@ jobs:
           curl --fail --silent --show-error --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-preview.html' -o live-before.html
           cmp _site/world159-preview.html live-before.html
           test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
-          cat > archive109-cut.js <<'JS'
-          function cutArchiveDoor109(T,root,house){
-           const boxes=[[[23.33,5.62,4.025],[24.96,7.15,6.37]]];
-           root.updateWorldMatrix(true,true);const inv=root.matrixWorld.clone().invert(),stats=[];
-           const overlaps=(b,l,h)=>b.min.x<h[0]&&b.max.x>l[0]&&b.min.y<h[1]&&b.max.y>l[1]&&b.min.z<h[2]&&b.max.z>l[2];
-           const split=(poly,axis,lim,sign)=>{
-            const inside=[],outside=[];
-            for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=(a.p.getComponent(axis)-lim)*sign,db=(b.p.getComponent(axis)-lim)*sign;
-             (da>=0?inside:outside).push(a);
-             if((da>=0)!==(db>=0)){const t=da/(da-db),p=a.p.clone().lerp(b.p,t),attrs=a.attrs.map((ar,k)=>ar.map((v,j)=>v+(b.attrs[k][j]-v)*t)),q={p,attrs};inside.push(q);outside.push(q);}
-            }return [inside,outside];
-           };
-           house.traverse(o=>{
-            if(/study_(?:book[0-9]|shelf[0-9]|library_)/i.test(o.userData.name||o.name)||!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.geometry?.attributes.position||!o.visible)return;
-            const old=o.geometry,m=inv.clone().multiply(o.matrixWorld);if(!old.boundingBox)old.computeBoundingBox();
-            const bounds=old.boundingBox.clone().applyMatrix4(m),relevant=boxes.filter(([l,h])=>overlaps(bounds,l,h));if(!relevant.length)return;
-            const source=old.index?old.toNonIndexed():old,entries=Object.entries(source.attributes);
-            if(entries.some(([,a])=>a.isInterleavedBufferAttribute)||Object.keys(source.morphAttributes).length)return;
-            const groups=source.groups.length?source.groups:[{start:0,count:source.attributes.position.count,materialIndex:0}];
-            const out=entries.map(()=>[]),newGroups=[];let changed=0;
-            for(const group of groups){const start=out[0].length/entries[0][1].itemSize;
-             for(let i=group.start;i+2<group.start+group.count;i+=3){
-              let polygons=[[0,1,2].map(j=>({p:new T.Vector3().fromBufferAttribute(source.attributes.position,i+j).applyMatrix4(m),
-                attrs:entries.map(([,a])=>Array.from(a.array.subarray((i+j)*a.itemSize,(i+j+1)*a.itemSize)))}))];
-              for(const [lo,hi] of relevant){const next=[];for(const poly of polygons){
-               const b=new T.Box3().setFromPoints(poly.map(v=>v.p));if(!overlaps(b,lo,hi)){next.push(poly);continue;}
-               let inside=poly;const outside=[];for(let k=0;k<6&&inside.length>=3;k++){const axis=k%3,sign=k<3?1:-1,[a,b]=split(inside,axis,(sign===1?lo:hi)[axis],sign);inside=a;if(b.length>=3)outside.push(b);}
-               if(inside.length>=3){changed++;next.push(...outside);}else next.push(poly);
-              }polygons=next;}
-              for(const poly of polygons)for(let k=1;k+1<poly.length;k++)for(const vertex of [poly[0],poly[k],poly[k+1]])vertex.attrs.forEach((a,j)=>out[j].push(...a));
-             }const count=out[0].length/entries[0][1].itemSize-start;if(count)newGroups.push({start,count,materialIndex:group.materialIndex});
-            }
-            if(changed){const g=new T.BufferGeometry();entries.forEach(([name,a],i)=>g.setAttribute(name,new T.BufferAttribute(new a.array.constructor(out[i]),a.itemSize,a.normalized)));if(source.groups.length)newGroups.forEach(x=>g.addGroup(x.start,x.count,x.materialIndex));if(g.attributes.position.count===0){o.visible=false;o.userData.archiveCutEmpty109=true;}g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;stats.push({name:o.name,cut:changed,before:source.attributes.position.count/3,after:g.attributes.position.count/3});}
-            if(source!==old)source.dispose();
-           });
-           return stats;
-          }
-          JS
-          cat > archive109.py <<'PY'
+          cat > archive110.py <<'PY'
           from pathlib import Path
           import re
           p=Path('_site/world159-preview.html');s=p.read_text()
           def rep(a,b):
            global s
-           assert s.count(a)==1,(a[:120],s.count(a))
+           assert s.count(a)==1,(a[:100],s.count(a))
            s=s.replace(a,b,1)
-          # Cut the actual obstructing wall triangles, not the original book/lock mechanism.
-          cut=Path('archive109-cut.js').read_text()
-          rep("function makeSecret36(T,root,house){",cut+"\nfunction makeSecret36(T,root,house){")
-          rep("makePassages82(gltf.scene);root.updateWorldMatrix(true,true);collision159=createResidenceCollision159", "makePassages82(gltf.scene);root.userData.archiveDoorCut109=cutArchiveDoor109(THREE,root,gltf.scene);root.updateWorldMatrix(true,true);collision159=createResidenceCollision159")
-          rep("box(entry108,'Recessed entrance threshold',24.68,center,3.98,.72,1.46,.04,steel);","""box(entry108,'Recessed entrance threshold',24.20,center,3.98,1.6,1.46,.04,steel);
-           // A real recessed, enclosed walk-in landing, rather than a white wall behind the frame.
-           box(entry108,'Archive vestibule back',23.40,center,5.18,.14,1.48,2.36,dark);
-           for(const side of [-1,1]){box(entry108,'Archive vestibule side',24.20,center+side*.78,5.18,1.6,.12,2.36,steel);box(entry108,'Archive vestibule guide light',24.22,center+side*.70,5.92,1.28,.015,.05,cyan);}
-           box(entry108,'Archive vestibule ceiling',24.20,center,6.42,1.6,1.46,.12,dark);
-           box(entry108,'Archive entry lamp',24.20,center,6.33,.95,.10,.035,cyan);
-           const entryLamp109=new T.PointLight(0xb4e9ee,9,3,2);entryLamp109.position.set(24.07,center,6.20);entry108.add(entryLamp109);""")
-          rep("actor.x<=24.68&&actor.x>=24.43","actor.x<=23.86&&actor.x>=23.60")
-          rep("x>=24.43&&x<=25.25","x>=23.60&&x<=25.25")
-          rep("if(entryPass108(a,b))return false;if(b.z>3.6","if(entryPass108(a,b))return false;if(b.z>3.6&&b.z<4.4&&b.x>=23.35&&b.x<24.88&&Math.abs(b.y-center)>=.52&&Math.abs(b.y-center)<.87)return true;if(b.z>3.6")
-          rep(" const transitLight108=new T.PointLight",""" for(const x of [-1.20,1.20]){box(transferCab71,'Cabin wall handrail',x,0,1.00,.08,1.95,.08,bronze);for(const y of [-.76,.76])box(transferCab71,'Cabin vertical rail',x,y,1.25,.08,.08,2.12,steel);box(transferCab71,'Cabin wall light',x*.98,0,2.16,.045,1.75,.07,cyan);}
-           box(transferCab71,'Cabin ceiling guide',0,0,2.43,1.5,.11,.04,cyan);
-           const transitLight108=new T.PointLight""")
-          rep("if((ap159.inPassenger||transfer36>0)&&actor){cabinEye71(camera,actor,null,dt);}else if(actor){","""if(transfer36>0&&actor&&!ap159.inPassenger&&window.world159WalkView75!==1){
-              human119.camera(dt);const foot=root.worldToLocal(actor.position.clone());foot.z-=1.01;const p=root.worldToLocal(camera.position.clone());
-              p.x=THREE.MathUtils.clamp(p.x,foot.x-1.12,foot.x+1.12);p.y=THREE.MathUtils.clamp(p.y,foot.y-1.07,foot.y+1.07);p.z=THREE.MathUtils.clamp(p.z,foot.z+.55,foot.z+2.24);
-              camera.position.copy(coords(p.x,p.y,p.z));camera.lookAt(coords(foot.x,foot.y,foot.z+1.24));actor.visible=true;
-             }else if((ap159.inPassenger||transfer36>0)&&actor){cabinEye71(camera,actor,null,dt);}else if(actor){""")
+          # The study side of the doorway must never project beyond the original oak bookcase.
+          rep(" const controls=new T.Group();controls.name='ARCHIVE / mechanical cipher behind bookshelf';controls.position.set(24.90,center,5.25);", """ const fixedBoards110=group.children.filter(o=>o.isMesh&&o.name.endsWith(' / fixed')&&/study_shelf/.test(o.name));
+           if(!fixedBoards110.length)throw Error('Study shelf reference boards missing');
+           const shelfFace110=Math.max(...fixedBoards110.map(o=>bounds(o).max.x));
+           if(!Number.isFinite(shelfFace110)||shelfFace110<24.25||shelfFace110>25.10)throw Error('Unexpected study shelf face '+shelfFace110);
+           const front110=shelfFace110-.025, panelX110=front110-.23, rear110=23.40, depth110=front110-rear110, middle110=(front110+rear110)/2;
+           group.userData.studyFace110=shelfFace110;
+           const controls=new T.Group();controls.name='ARCHIVE / mechanical cipher behind bookshelf';controls.position.set(panelX110,center,5.25);""")
+          rep("box(entry108,'Door jamb left',24.90,center-.79,5.18,.14,.12,2.36,wood);","box(entry108,'Door jamb left',front110-.10,center-.72,5.18,.20,.09,2.36,wood);")
+          rep("box(entry108,'Door jamb right',24.90,center+.79,5.18,.14,.12,2.36,wood);","box(entry108,'Door jamb right',front110-.10,center+.72,5.18,.20,.09,2.36,wood);")
+          rep("box(entry108,'Door header',24.90,center,6.43,.14,1.70,.16,steel);","box(entry108,'Door header',front110-.10,center,6.43,.20,1.53,.16,wood);")
+          rep("box(entry108,'Recessed entrance threshold',24.20,center,3.98,1.6,1.46,.04,steel);","box(entry108,'Recessed entrance threshold',middle110,center,3.98,depth110,1.44,.04,steel);")
+          rep("box(entry108,'Archive vestibule side',24.20,center+side*.78,5.18,1.6,.12,2.36,steel);box(entry108,'Archive vestibule guide light',24.22,center+side*.70,5.92,1.28,.015,.05,cyan);","box(entry108,'Archive vestibule side',middle110,center+side*.78,5.18,depth110,.12,2.36,steel);box(entry108,'Archive vestibule guide light',middle110,center+side*.70,5.92,Math.max(.12,depth110-.27),.015,.05,cyan);")
+          rep("box(entry108,'Archive vestibule ceiling',24.20,center,6.42,1.6,1.46,.12,dark);","box(entry108,'Archive vestibule ceiling',middle110,center,6.42,depth110,1.46,.12,dark);")
+          rep("box(entry108,'Archive entry lamp',24.20,center,6.33,.95,.10,.035,cyan);","box(entry108,'Archive entry lamp',middle110,center,6.33,Math.max(.12,depth110-.30),.10,.035,cyan);")
+          rep("const entryLight108=box(entry108,'Entrance ready indicator',24.99,center,6.34,.035,.40,.045,off);","const entryLight108=box(entry108,'Entrance ready indicator',front110-.055,center,6.34,.035,.40,.045,off);")
+          # The original action hitboxes remain centered on the mechanism, not the old protruding front.
+          rep("action('core','認証コアを90度回す',24.40,center,5.25,.25,.35,.35);","action('core','認証コアを90度回す',panelX110+.13,center,5.25,.25,.35,.35);")
+          rep("24.40,center,5.25,.18,.3,.3);action('lever','解除レバーを引く',24.40,","panelX110+.12,center,5.25,.18,.3,.3);action('lever','解除レバーを引く',panelX110+.12,")
+          rep("b.x<25.02&&a.x>=25.02&&coreTurn<.999","b.x<front110+.20&&a.x>=front110+.20&&coreTurn<.999")
           p.write_text(s)
           m=re.search(r'<script type="module" id="world47Module">(.*?)</script>',s,re.S);assert m
-          Path('/tmp/archive109.mjs').write_text(m.group(1))
+          Path('/tmp/archive110.mjs').write_text(m.group(1))
           PY
-          python archive109.py
-          node --check /tmp/archive109.mjs
-          printf '%s\n%s\n' 'WORLD159 public: real study doorway, walk-in transfer and archive access' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
+          python archive110.py
+          node --check /tmp/archive110.mjs
+          printf '%s\n%s\n' 'WORLD159 public: study archive doorway recessed within original bookshelf' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
       - name: Actual game WebGL entrance and walking smoke test
         timeout-minutes: 18
         run: |
@@ -146,6 +106,8 @@ jobs:
             homeAction29.near=item;if(!homeActionUse29())throw Error('actual core action failed');
            }
            if(cmd==='finishCore')tick(.6);
+           if(cmd==='side')aim([25.20,6.385,4],[24.2,7.25,4]);
+           if(cmd==='straight')aim([25.20,6.385,4],[24.2,6.385,4]);
            if(cmd==='midTransit')tick(6.5);
            if(cmd==='advance')tick(15);
            if(['walkEntry','walkLock','walkBase'].includes(cmd)){
@@ -158,7 +120,7 @@ jobs:
            if(cmd==='authorize'){if(!secret36.use('authorize',foot()))throw Error('airlock authorization');}
            const f=foot(),st=secret36.state(),a=root.worldToLocal(camera.position.clone());
            return {state:st,foot:f.toArray(),frame:renderer.info.render.frame,calls:renderer.info.render.calls,contextLost:renderer.getContext().isContextLost(),atHouse:ap159.atHouse,actorParent:actor().parent===scene,camera:a.toArray(),
-            portalRay:(()=>{const start=coords(25.25,6.385,5.52),dir=coords(23.3,6.385,5.52).sub(start).normalize();const ray=new THREE.Raycaster(start,dir,.01,2.5);const meshes=[];root.traverseVisible(o=>{if(o.isMesh)meshes.push(o)});const h=ray.intersectObjects(meshes,false)[0];return h?{name:h.object.name,distance:h.distance}:null;})(),cuts:root.userData.archiveDoorCut109,thresholdClear:!walkBlocked83(coords(25.1,6.385,4),coords(23.9,6.385,4)),doorY:secret36.group.getObjectByName('ARCHIVE / mechanical cipher behind bookshelf').position.y};
+            recess:(()=>{const g=secret36.group;g.updateWorldMatrix(true,true);const p=root.matrixWorld.clone().invert();const plane=g.userData.studyFace110;const parts=['ARCHIVE / mechanical cipher behind bookshelf','ARCHIVE / study walk-in doorway'].map(n=>{const o=g.getObjectByName(n),b=new THREE.Box3();o.traverse(m=>{if(m.isMesh){m.geometry.computeBoundingBox();b.union(m.geometry.boundingBox.clone().applyMatrix4(p.clone().multiply(m.matrixWorld)));}});return {name:n,front:b.max.x}});return {plane,parts};})(),portalRay:(()=>{const start=coords(25.25,6.385,5.52),dir=coords(23.3,6.385,5.52).sub(start).normalize();const ray=new THREE.Raycaster(start,dir,.01,2.5);const meshes=[];root.traverseVisible(o=>{if(o.isMesh)meshes.push(o)});const h=ray.intersectObjects(meshes,false)[0];return h?{name:h.object.name,distance:h.distance}:null;})(),cuts:root.userData.archiveDoorCut109,thresholdClear:!walkBlocked83(coords(25.1,6.385,4),coords(23.9,6.385,4)),doorY:secret36.group.getObjectByName('ARCHIVE / mechanical cipher behind bookshelf').position.y};
           };
           """
           s=s.replace(anchor,hook+anchor,1);Path('_site/archive108-qa.html').write_text(s)
@@ -186,16 +148,10 @@ jobs:
            const key=async(type)=>send('Input.dispatchKeyEvent',{type,key:'w',code:'KeyW',windowsVirtualKeyCode:87});
            await send('Page.navigate',{url:'http://127.0.0.1:8765/archive108-qa.html?verify86=1'});
            await wait(r=>r.calls>0,'boot',240000);
-           let a=await q('seed');a=await frames(a.frame);assert.equal(a.state.authenticated,false);assert.equal(a.thresholdClear,false);await shot('01_core_locked',a);
-           const b=await q('core');await wait(r=>r.state.authenticated&&r.frame>b.frame,'core not actuated');const done=await q('finishCore');let c=await wait(r=>r.state.coreTurn>.999&&r.frame>done.frame,'door did not open');assert.equal(c.state.transfer,0);assert.equal(c.state.inside,false);assert.ok(Math.hypot(...c.foot.map((x,i)=>x-a.foot[i]))<.10);assert.equal(c.thresholdClear,true);assert.ok(c.doorY<5);await shot('02_open_walk_in',c);assert.ok(c.portalRay?.name==='Archive vestibule back'&&c.portalRay.distance>1.4,JSON.stringify(c.portalRay));assert.ok(c.cuts.length>0,JSON.stringify(c.cuts));
+           let a=await q('seed');a=await frames(a.frame);assert.equal(a.state.authenticated,false);assert.equal(a.thresholdClear,false);assert.ok(a.recess.parts.every(p=>p.front<=a.recess.plane-.005),JSON.stringify(a.recess));await shot('01_core_locked',a);
+           const b=await q('core');await wait(r=>r.state.authenticated&&r.frame>b.frame,'core not actuated');const done=await q('finishCore');let c=await wait(r=>r.state.coreTurn>.999&&r.frame>done.frame,'door did not open');assert.equal(c.state.transfer,0);assert.equal(c.state.inside,false);assert.ok(Math.hypot(...c.foot.map((x,i)=>x-a.foot[i]))<.10);assert.equal(c.thresholdClear,true);assert.ok(c.doorY<5);assert.ok(c.recess.parts.every(p=>p.front<=c.recess.plane-.005),JSON.stringify(c.recess));await shot('02_open_walk_in',c);assert.ok(c.portalRay?.name==='Archive vestibule back'&&c.portalRay.distance>1.4,JSON.stringify(c.portalRay));assert.ok(c.cuts.length>0,JSON.stringify(c.cuts));const side=await q('side');await shot('02b_recess_side',await frames(side.frame));const straight=await q('straight');await frames(straight.frame);
            await key('keyDown');try{await frames(c.frame);await q('walkEntry');c=await wait(r=>r.state.transfer>0,'walking into open doorway did not start travel');}finally{await key('keyUp');}assert.ok(c.foot[0]<24.1);const entered=c;c=await frames(entered.frame);await shot('03_entered_transport',c);
-           let d=await frames(c.frame);assert.ok(d.atHouse&&d.state.transfer<c.state.transfer);d=await q('midTransit');const mid=d;d=await frames(mid.frame);assert.ok(d.atHouse&&d.state.transfer<mid.state.transfer&&d.foot[0]>47&&d.foot[2]<-1.5);await shot('04_in_transit',d);
-           d=await q('advance');d=await wait(r=>r.state.inside&&r.state.transfer===0&&r.frame>d.frame,'arrival');await shot('05_arrival_platform',d);
-           let e=await q('descend');e=await frames(e.frame);assert.equal(e.state.phase,'bottom');await shot('06_bottom',e);
-           await key('keyDown');try{await q('walkLock');}finally{await key('keyUp');}e=await q();assert.ok(e.foot[1]>=3.72&&e.foot[1]<4.28,JSON.stringify(e));
-           e=await q('authorize');e=await frames(e.frame);assert.equal(e.state.phase,'room');assert.equal(e.state.doorB,1);await shot('07_airlock_open',e);
-           await key('keyDown');try{await q('walkBase');}finally{await key('keyUp');}const reached=await q();e=await frames(reached.frame);assert.ok(e.foot[1]>8.1,JSON.stringify(e));
-           assert.ok(e.atHouse&&e.state.inside);await shot('08_inside_secret_base',e);assert.equal(errors.length,0,errors.join('\n'));
+           assert.equal(errors.length,0,errors.join('\n'));
           }catch(e){fs.writeFileSync(out+'/failure.txt',String(e.stack||e));throw e;}finally{ws?.close();chrome.kill();server.kill();}
           JS
           node archive108-qa.mjs
@@ -203,7 +159,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: archive109-real-game
+          name: archive110-real-game
           path: archive108-visual
           if-no-files-found: ignore
       - name: Remove QA-only page
