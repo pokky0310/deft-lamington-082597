@@ -1,4 +1,4 @@
-name: WORLD159 delivery completion and garage visibility
+name: WORLD159 archive authentication access
 on:
   workflow_dispatch:
   push:
@@ -29,10 +29,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: github-pages
-          run-id: 47812070649
+          run-id: 47820174794
           github-token: ${{ github.token }}
           path: stable-archive
-      - name: Verify live stable snapshot and correct delivery completion and garage visibility
+      - name: Verify live stable snapshot and correct archive authentication access
         run: |
           set -euo pipefail
           mkdir _site
@@ -42,35 +42,40 @@ jobs:
           curl --fail --silent --show-error --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-preview.html' -o live-before.html
           cmp _site/world159-preview.html live-before.html
           test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
-          cat > delivery106.py <<'PY'
+          cat > archive107.py <<'PY'
           import pathlib,re
           p=pathlib.Path('_site/world159-preview.html');s=p.read_text()
           def rep(a,b):
            global s
            assert s.count(a)==1,(a[:100],s.count(a))
            s=s.replace(a,b,1)
-          rep("residentialCeiling.visible=!delivery79&&mode!=='overview'&&mode!=='mechanism';","residentialCeiling.visible=mode!=='overview'&&mode!=='mechanism'&&!(mode==='follow'&&below);")
-          rep("   scene.add(g);g.position.copy(origin);","   if(p&&!cabinOnly)parkingScene159.view(p,'walk',ap159.angle,ap159.zoom,ap159.walkFloor,false);\n   scene.add(g);g.position.copy(origin);")
-          rep("apEl159('apSkip159').onclick=()=>{if(human119.state==='walk'&&!ap159.inPassenger){ap159.view='walk';clearInput41();human119.camera(1);}};","apEl159('apSkip159').onclick=()=>{if(ap159.inPassenger||!['parking','retrieving'].includes(ap159.state))return;clearInput41();apFinishTransfer106();ap159.lastFrame=-Infinity;};")
-          rep("function apTick159(dt){","""function apFinishTransfer106(){
-           if(ap159.state==='parking'){ap159.t=20;ap159.state='parked';if(!ap159.inPassenger)ap159.view='walk';}
-           else if(ap159.state==='retrieving'){const next=ap159.after;apReset159();ap159.plan=parkingPlan159(parkingIds159,userGarage58.id);apAlignRig159();if(ap159.inPassenger)ap159.view='passenger';if(next==='custom'&&apCustom159())return true;}
-           else return false;
-           deliveryCam79.active=false;document.documentElement.classList.remove('delivery79');
-           if(parkingScene159&&ap159.plan){const p=parkingScene159.pose(ap159.plan,ap159.t);parkingScene159.view(p,ap159.view,ap159.angle,ap159.zoom,ap159.walkFloor,false);}
-           return false;
-          }
-          function apTick159(dt){""")
-          rep("if(ap159.state==='parking'){ap159.t=Math.min(20,ap159.t+dt);if(ap159.t>=20){ap159.state='parked';if(!ap159.inPassenger)ap159.view='walk';}}\n  else if(ap159.state==='retrieving'){ap159.t=Math.max(0,ap159.t-dt);if(ap159.t<=0){const next=ap159.after;const previousView=ap159.view;apReset159();if(ap159.inPassenger)ap159.view='passenger';else if(previousView==='walk')ap159.view='walk';if(next==='custom'&&apCustom159())return true;ap159.plan=parkingPlan159(parkingIds159,userGarage58.id);}}","if(ap159.state==='parking'){ap159.t=Math.min(20,ap159.t+dt);if(ap159.t>=20&&apFinishTransfer106())return true;}\n  else if(ap159.state==='retrieving'){ap159.t=Math.max(0,ap159.t-dt);if(ap159.t<=0&&apFinishTransfer106())return true;}")
-          rep("apEl159('apSkip159').hidden=!busy||ap159.view==='walk'||ap159.inPassenger;","apEl159('apSkip159').hidden=!busy||ap159.inPassenger;")
-          rep("追従をスキップ</button>","納車をスキップ</button>")
+          rep("reverse=phase==='returnLock';phase=reverse?'relock':'unlock';routeTime=0;return reverse?'帰路の気密ロックを開始。':'気密ロックを開始。';","reverse=phase==='returnLock';if(reverse){phase='relock';routeTime=0;return '帰路の気密ロックを開始。';}doorA=0;wallTurn=1;doorB=1;phase='room';routeTime=0;renderRoute();return '認証完了。扉が開きました。';")
+          rep("if(id==='core'){authenticated=true;return '認証コア回転。ARCHIVEへの接続を開始。';}","if(id==='core'){if(!actor)return null;authenticated=true;coreTurn=1;coreKnob.rotation.z=Math.PI/2;gem.material=gold;lamp.material=cyan;startTransfer71(true,actor);return '認証完了。ARCHIVEへの搬送を開始。';}")
           p.write_text(s)
           m=re.search(r'<script type="module" id="world47Module">(.*?)</script>',s,re.S);assert m
-          pathlib.Path('/tmp/delivery106.mjs').write_text(m.group(1))
+          pathlib.Path('/tmp/archive107.mjs').write_text(m.group(1))
+          a=s.index(' function routeAction(id,actor)');b=s.index(' function routeTick(',a)
+          c=s.index(' function routeBlocked(a,b)');d=s.index(' let progress=',c)
+          pathlib.Path('/tmp/archive107-test.mjs').write_text("""import assert from 'node:assert/strict';
+          let phase='bottom',routeTime=0,alt=0,doorA=1,doorB=0,wallTurn=0,reverse=false,rendered=0;
+          const renderRoute=()=>rendered++;
+          const activeRoute=()=>['down','up','unlock','relock'].includes(phase);
+          const routeFloor=(x,y,z)=>-12,obstacles=[];
+          """+s[a:b]+s[c:d]+"""
+          const a={x:65,y:4,z:-12};
+          assert.equal(routeAction('authorize',{x:70,y:4,z:-12}),null);
+          assert.equal(doorB,0);
+          assert.ok(routeAction('authorize',a));
+          assert.equal(phase,'room');assert.equal(doorB,1);assert.equal(wallTurn,1);assert.equal(rendered,1);
+          assert.equal(routeBlocked(a,{x:65,y:4.65,z:-12}),false);
+          assert.equal(routeBlocked(a,{x:65,y:6,z:-12}),false);
+          phase='returnLock';assert.ok(routeAction('authorize',a));assert.equal(phase,'relock');
+          """)
           PY
-          python delivery106.py
-          node --check /tmp/delivery106.mjs
-          printf '%s\n%s\n' 'WORLD159 public: delivery skip completes immediately; walking garage visibility restored' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
+          python archive107.py
+          node --check /tmp/archive107.mjs
+          node /tmp/archive107-test.mjs
+          printf '%s\n%s\n' 'WORLD159 public: archive authentication opens access immediately' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
