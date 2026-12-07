@@ -1,4 +1,4 @@
-name: WORLD159 public receiving lift vehicle visibility
+name: WORLD159 delivery completion and garage visibility
 on:
   workflow_dispatch:
   push:
@@ -29,10 +29,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: github-pages
-          run-id: 47790498902
+          run-id: 47812070649
           github-token: ${{ github.token }}
           path: stable-archive
-      - name: Verify live stable snapshot and correct only vehicle support height
+      - name: Verify live stable snapshot and correct delivery completion and garage visibility
         run: |
           set -euo pipefail
           mkdir _site
@@ -42,81 +42,35 @@ jobs:
           curl --fail --silent --show-error --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-preview.html' -o live-before.html
           cmp _site/world159-preview.html live-before.html
           test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
-          cat > car105.py <<'PY'
-          import pathlib,sys,re
-          p=pathlib.Path(sys.argv[1]);s=p.read_text()
-          old='const min=parkingMinY39(T,object),offset=Number.isFinite(min)?object.position.y-min:.795;'
-          new='const min=parkingMinY39(T,object),offset=Number.isFinite(min)?object.getWorldPosition(new T.Vector3()).y-min:.795;'
-          assert s.count(old)==1
-          if '--diagnose' in sys.argv:
-           a='   renderer.render(scene,camera);\n  }finally{\n   if(oldRigParent'
-           b="""   if(new URLSearchParams(location.search).has('verify105')&&p&&actualGarageCar&&!cabinOnly){
-              const pos=rig.getWorldPosition(new THREE.Vector3()),bottom=parkingMinY39(THREE,rig);
-              window.world159Car105={phase:lift145.phase,visible:rig.visible,position:pos.toArray(),bottom,expected:origin.y+p.y+parkingScene159.contactHeight39(),offset:rig.userData.parkingGround39?.offset,frame:renderer.info.render.frame,calls:renderer.info.render.calls};
-             }
-          """+a
-           assert s.count(a)==1
-           s=s.replace(a,b)
-           p.with_name('before105.html').write_text(s)
-          s=s.replace(old,new)
+          cat > delivery106.py <<'PY'
+          import pathlib,re
+          p=pathlib.Path('_site/world159-preview.html');s=p.read_text()
+          def rep(a,b):
+           global s
+           assert s.count(a)==1,(a[:100],s.count(a))
+           s=s.replace(a,b,1)
+          rep("residentialCeiling.visible=!delivery79&&mode!=='overview'&&mode!=='mechanism';","residentialCeiling.visible=mode!=='overview'&&mode!=='mechanism'&&!(mode==='follow'&&below);")
+          rep("   scene.add(g);g.position.copy(origin);","   if(p&&!cabinOnly)parkingScene159.view(p,'walk',ap159.angle,ap159.zoom,ap159.walkFloor,false);\n   scene.add(g);g.position.copy(origin);")
+          rep("apEl159('apSkip159').onclick=()=>{if(human119.state==='walk'&&!ap159.inPassenger){ap159.view='walk';clearInput41();human119.camera(1);}};","apEl159('apSkip159').onclick=()=>{if(ap159.inPassenger||!['parking','retrieving'].includes(ap159.state))return;clearInput41();apFinishTransfer106();ap159.lastFrame=-Infinity;};")
+          rep("function apTick159(dt){","""function apFinishTransfer106(){
+           if(ap159.state==='parking'){ap159.t=20;ap159.state='parked';if(!ap159.inPassenger)ap159.view='walk';}
+           else if(ap159.state==='retrieving'){const next=ap159.after;apReset159();ap159.plan=parkingPlan159(parkingIds159,userGarage58.id);apAlignRig159();if(ap159.inPassenger)ap159.view='passenger';if(next==='custom'&&apCustom159())return true;}
+           else return false;
+           deliveryCam79.active=false;document.documentElement.classList.remove('delivery79');
+           if(parkingScene159&&ap159.plan){const p=parkingScene159.pose(ap159.plan,ap159.t);parkingScene159.view(p,ap159.view,ap159.angle,ap159.zoom,ap159.walkFloor,false);}
+           return false;
+          }
+          function apTick159(dt){""")
+          rep("if(ap159.state==='parking'){ap159.t=Math.min(20,ap159.t+dt);if(ap159.t>=20){ap159.state='parked';if(!ap159.inPassenger)ap159.view='walk';}}\n  else if(ap159.state==='retrieving'){ap159.t=Math.max(0,ap159.t-dt);if(ap159.t<=0){const next=ap159.after;const previousView=ap159.view;apReset159();if(ap159.inPassenger)ap159.view='passenger';else if(previousView==='walk')ap159.view='walk';if(next==='custom'&&apCustom159())return true;ap159.plan=parkingPlan159(parkingIds159,userGarage58.id);}}","if(ap159.state==='parking'){ap159.t=Math.min(20,ap159.t+dt);if(ap159.t>=20&&apFinishTransfer106())return true;}\n  else if(ap159.state==='retrieving'){ap159.t=Math.max(0,ap159.t-dt);if(ap159.t<=0&&apFinishTransfer106())return true;}")
+          rep("apEl159('apSkip159').hidden=!busy||ap159.view==='walk'||ap159.inPassenger;","apEl159('apSkip159').hidden=!busy||ap159.inPassenger;")
+          rep("追従をスキップ</button>","納車をスキップ</button>")
           p.write_text(s)
           m=re.search(r'<script type="module" id="world47Module">(.*?)</script>',s,re.S);assert m
-          pathlib.Path('/tmp/world159-car-module.mjs').write_text(m.group(1))
+          pathlib.Path('/tmp/delivery106.mjs').write_text(m.group(1))
           PY
-          cp _site/world159-preview.html _site/car105.html
-          python car105.py _site/car105.html --diagnose
-          python car105.py _site/world159-preview.html
-          node --check /tmp/world159-car-module.mjs
-          printf '%s\n%s\n' 'WORLD159 public: receiving lift vehicle support height corrected; existing approach, enclosure and controls retained' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
-      - name: Focused actual WebGL lift vehicle screenshot
-        timeout-minutes: 10
-        run: |
-          cat > qa105.mjs <<'JS'
-          // Actual game smoke probe using Chromium CDP, not a mock renderer.
-          import fs from 'node:fs';
-          import {spawn} from 'node:child_process';
-          import {setTimeout as sleep} from 'node:timers/promises';
-          const port=9255, out=process.env.OUT||'car105-visual';
-          fs.mkdirSync(out,{recursive:true});
-          const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir=/tmp/world159-qa105','--window-size=1000,650','about:blank'],{stdio:'ignore'});
-          const server=spawn('python3',['-m','http.server','8765','--directory','_site'],{stdio:'ignore'});
-          let ws;
-          try{
-           let tab;
-           for(let i=0;i<40;i++){try{tab=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page');if(tab)break;}catch{}await sleep(500);}
-           if(!tab)throw Error('Chromium CDP unavailable');
-           ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
-           let seq=0;const pending=new Map(),errors=[];
-           ws.addEventListener('message',e=>{let m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);}}else if(m.method==='Log.entryAdded'&&/Shader Error|WebGLProgram.*error/i.test(m.params.entry.text)){errors.push(m.params.entry.text);}else if(m.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type)){errors.push(m.params.args.map(a=>a.value??a.description??a.type).join(' ').slice(0,3000));}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails?.exception?.description||m.params.exceptionDetails?.text);}});
-           function send(method,params={}){const id=++seq;return new Promise((resolve,reject)=>{pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
-           await send('Runtime.enable');await send('Page.enable');await send('Log.enable');
-           await send('Emulation.setDeviceMetricsOverride',{width:1000,height:650,deviceScaleFactor:1,mobile:false});
-           await send('Emulation.setTouchEmulationEnabled',{enabled:false,maxTouchPoints:1});
-           const q=async(expr)=>{const e=await send('Runtime.evaluate',{expression:expr,returnByValue:true});if(e.exceptionDetails)throw Error(e.exceptionDetails.exception?.description||e.exceptionDetails.text);return e.result?.value;};
-           const wait=async(fn,label,ms=420000)=>{const end=Date.now()+ms;while(Date.now()<end){const v=await fn();if(v)return v;await sleep(500);}throw Error(label);};
-           const shot=async(name)=>{const s=await send('Page.captureScreenshot',{format:'png',fromSurface:true});fs.writeFileSync(out+'/'+name+'.png',Buffer.from(s.data,'base64'));};
-           const rows=[];
-           for(const [name,page] of [['after','car105.html']]){
-            await send('Page.navigate',{url:'http://127.0.0.1:8765/'+page+'?verify86=1&verify103=1&verify104=1&verify105=1'});
-            const boot=await wait(async()=>{const v=await q('window.world159Car105');return v?.calls>0&&v.visible&&Number.isFinite(v.bottom)?v:null;},'no active vehicle '+name);
-            await q('window.world159Lift104("rear")');
-            const v=await wait(async()=>{const a=await q('window.world159Car105');return a?.frame>boot.frame+2?a:null;},'no rendered frame '+name);
-            await shot(name+'_rear');
-            rows.push({name,...v});fs.writeFileSync(out+'/report.json',JSON.stringify({rows,errors},null,2));console.log(name,JSON.stringify(v),errors.slice(-3));
-            if(name==='after'&&Math.abs(v.bottom-v.expected)>.04)throw Error('vehicle does not contact actual lift floor');
-           }
-          }finally{ws?.close();chrome.kill();server.kill();}
-          JS
-          node --check qa105.mjs
-          node qa105.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: public-lift-vehicle-actual-webgl
-          path: car105-visual
-          if-no-files-found: warn
-      - name: Remove temporary diagnostic pages
-        run: rm _site/car105.html _site/before105.html
+          python delivery106.py
+          node --check /tmp/delivery106.mjs
+          printf '%s\n%s\n' 'WORLD159 public: delivery skip completes immediately; walking garage visibility restored' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
