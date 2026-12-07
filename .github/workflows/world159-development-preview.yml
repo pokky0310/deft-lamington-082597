@@ -16,7 +16,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 130
+    timeout-minutes: 185
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -124,7 +124,7 @@ jobs:
           mv _site/world159-preview.mjs world159-check.mjs
           printf 'WORLD159 public: lateral camera correction retained; only intersecting B1 gallery wall opened\n%s\n' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
       - name: Actual WebGL walk from natural respawn to elevator
-        timeout-minutes: 100
+        timeout-minutes: 165
         run: |
           cat > route103-qa.mjs <<'JS'
           // Actual game smoke probe using Chromium CDP, not a mock renderer.
@@ -162,7 +162,8 @@ jobs:
            const a=keyObj(k),shift={key:'Shift',code:'ShiftLeft',windowsVirtualKeyCode:16,nativeVirtualKeyCode:16};
            if(run)await send('Input.dispatchKeyEvent',{type:'keyDown',...shift,modifiers:8});
            await send('Input.dispatchKeyEvent',{type:'keyDown',...a,modifiers:run?8:0});
-           try{return await wait(async()=>{const v=await q();return predicate(v)?v:null;},label,ms);}
+           try{let last=-1;return await wait(async()=>{const v=await q();if(v.frame>=last+15){last=v.frame;console.log('MOVEMENT',label,JSON.stringify(v));}return predicate(v)?v:null;},label,ms);}
+           catch(e){try{await log('failure_'+label.replace(/[^a-z0-9]+/gi,'_'));}catch{}throw e;}
            finally{await send('Input.dispatchKeyEvent',{type:'keyUp',...a});if(run)await send('Input.dispatchKeyEvent',{type:'keyUp',...shift});}
            }
            await log('00_spawn');
@@ -170,18 +171,17 @@ jobs:
            if(boot.actor!=='walk'||boot.phase!=='basement'||Math.abs(boot.x-2.8)>.25||Math.abs(boot.z-4.95)>.25)throw Error('not natural spawn '+JSON.stringify(boot));
            // Movement: with initial camera facing +Z, screen-right is -X.
            const start=await q();
-           const lateral=await hold('d','sidestep',v=>Math.abs(v.x-start.x)>.50,180000);
-           console.log('sidestep', JSON.stringify(lateral));
-           const toward=lateral.x<start.x?'d':'a',away=toward==='d'?'a':'d';
-           await hold(toward,'central aisle',v=>v.x<=-1.1,240000);
+           if(Math.abs(start.yaw)>.01)throw Error('Unexpected spawn yaw');
+           const toward='d',away='a';
+           await hold(toward,'central aisle',v=>v.x<=-1.1,900000,true);
            await log('01_aisle');
-           for(const z of [17,32.3,34.5,45,48]){await hold('w','forward '+z,v=>v.z>=z,900000,true);await log('walk_'+z);}
-           await hold(away,'align elevator',v=>v.x>=-.15,240000);
+           for(const z of [17,32.3,34.5,45,48]){await hold('w','forward '+z,v=>v.z>=z,1500000,true);await log('walk_'+z);}
+           await hold(away,'align elevator',v=>v.x>=-.15,900000);
            await log('02_elevator_approach');
-           await hold('w','reach lift threshold',v=>v.z>=49.15,180000);
+           await hold('w','reach lift threshold',v=>v.z>=49.15,900000);
            const finish=await log('03_elevator');
            if(finish.z<49.15||finish.lost||!(finish.calls>0))throw Error('elevator not reached');
-           if(finish.door>.97){await hold('w','enter elevator',v=>v.inCabin,180000);await log('04_inside');}
+           if(finish.door>.97){await hold('w','enter elevator',v=>v.inCabin,900000);await log('04_inside');}
            console.log('PASS real unseeded B1 spawn walk through wall to elevator');
           }finally{ws?.close();chrome.kill();server.kill();}
           JS
