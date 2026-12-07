@@ -12,7 +12,7 @@ permissions:
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -58,9 +58,11 @@ jobs:
            const receiverShell104=new T.Group();receiverShell104.name='B1 receiving lift rear enclosure';entry.add(receiverShell104);
            const receiverRoof104=new T.Group();receiverRoof104.name='B1 receiving lift ceiling';residentialCeiling.add(receiverRoof104);
            batch(receiverShell104,upperWall,[[0,2.24,-8.16,19.9,4.94,.32],[-9.78,2.24,-1.98,.32,4.94,12.68],[9.78,2.24,-1.98,.32,4.94,12.68],[-12.62,2.24,4.20,5.68,4.94,.26],[12.62,2.24,4.20,5.68,4.94,.26]]);
+           batch(receiverShell104,upperFloor,[[-7,-.24,-6.60,5.6,.48,3.20],[7,-.24,-6.60,5.6,.48,3.20]]);
            batch(receiverShell104,upperWing,[[0,.16,-7.98,19.2,.32,.06],[-9.58,.16,-1.95,.06,.32,11.8],[9.58,.16,-1.95,.06,.32,11.8]]);
            batch(receiverRoof104,upperRib,[[0,4.70,-2.82,19.92,.18,10.84]]);
            batch(receiverRoof104,upperWhite,[[0,4.38,-5.5,3.4,.08,.12],[-5.6,4.38,.2,3.4,.08,.12],[5.6,4.38,.2,3.4,.08,.12]]);""")
+          rep('const front=b>=-7.7&&b<=4.2&&Math.abs(a)<=(b< -5?4.0:9.1)', 'const front=b>=-7.7&&b<=4.2&&Math.abs(a)<=9.1')
           # Remove the obsolete B1 partition and the one pillar in the walking aisle;
           # preserve all other columns, exterior walls, doors and the passenger lift.
           fn=r"""function liftApproachCleanup104(T,root,house){
@@ -123,6 +125,12 @@ jobs:
              const ground=terrain?cast(p.clone().add(o),q.clone().add(o),[terrain]):null;
              rays.push({wall,ground,blocked:wall!==null&&(ground===null||wall<ground)});
             }
+            const floorRays=[];
+            for(const x of [-8,-6,6,8])for(const z of [-7.4,-5.5]){
+             const p=new THREE.Vector3(x,1.6,z),q=new THREE.Vector3(x,-2,z);
+             const floor=shell?cast(p,q,[shell]):null;
+             floorRays.push({x,z,floor,support:parkingGround159(o.x+x,o.y,o.z+z)===o.y});
+            }
             const obstruct=[];
             for(const x of [-1.7,-.3,0,.3,1.7])for(const h of [.3,1.15,1.9]){
              const p=new THREE.Vector3(x,h,30).add(o),q=new THREE.Vector3(x,h,49.1).add(o);
@@ -131,7 +139,7 @@ jobs:
              obstruct.push({x,h,hits:hs.map(a=>a.object.name).slice(0,8)});
             }
             const audit=root.userData.liftApproach104||null;
-            return {scene:!!actor.parent,frame:renderer.info.render.frame,calls:renderer.info.render.calls,lost:renderer.getContext().isContextLost(),position:actor.position.clone().sub(o).toArray(),rays,obstruct,audit,roof:!!roof,shell:!!shell};
+            return {scene:!!actor.parent,frame:renderer.info.render.frame,calls:renderer.info.render.calls,lost:renderer.getContext().isContextLost(),position:actor.position.clone().sub(o).toArray(),rays,floorRays,obstruct,audit,roof:!!roof,shell:!!shell};
            };
           """
           anchor=" if(new URLSearchParams(location.search).has('verify103'))window.world159Route103=()=>{"
@@ -193,7 +201,13 @@ jobs:
           for(const x of [-6,0,6])for(const z of [-6,-2,1])tests.push([[x,1.6,z],[x,8,z]]);
           for(const s of [-1,1])for(const z of [-6,-1,3])tests.push([[0,1.6,z],[s*16,1.6,z]]);
           for(const [a,b] of tests){const p=new T.Vector3(...a),q=new T.Vector3(...b);if(!new T.Raycaster(p,q.clone().sub(p).normalize(),.01,p.distanceTo(q)).intersectObjects([shell,roof],true).length)throw Error('open shell '+JSON.stringify([a,b]));}
-          console.log('PASS actual receiver enclosure rays',tests.length);
+          for(const x of [-8,-6,6,8])for(const z of [-7.4,-5.5]){
+          const p=new T.Vector3(x,1.6,z),q=new T.Vector3(x,-2,z);if(!new T.Raycaster(p,q.clone().sub(p).normalize(),.01,p.distanceTo(q)).intersectObject(shell,true).length)throw Error('rear corner floor missing');
+          }
+          for(const x of [-3.9,0,3.9])for(const z of [-3.9,0,3.9]){
+          const p=new T.Vector3(x,1.6,z),q=new T.Vector3(x,-2,z);if(new T.Raycaster(p,q.clone().sub(p).normalize(),.01,p.distanceTo(q)).intersectObject(shell,true).length)throw Error('shaft covered');
+          }
+          console.log('PASS actual receiver enclosure rays',tests.length,'eight floor rays and nine shaft rays');
           '''
           pathlib.Path('route104-unit.mjs').write_text(code)
           PY
@@ -240,7 +254,7 @@ jobs:
              rows.push({name,pose,...v});fs.writeFileSync(out+'/report.json',JSON.stringify({rows,errors},null,2));
              console.log(name,pose,JSON.stringify(v));
              if(name==='after'){
-              if(!v.audit||v.audit.removed.length!==16||v.audit.moved.length!==10||!v.shell||!v.roof||v.rays.length!==42||v.rays.some(r=>!r.blocked)||v.obstruct.some(o=>o.hits.length))throw Error('clearance or enclosure failed '+JSON.stringify(v));
+              if(!v.audit||v.audit.removed.length!==16||v.audit.moved.length!==10||!v.shell||!v.roof||v.rays.length!==42||v.rays.some(r=>!r.blocked)||v.floorRays.length!==8||v.floorRays.some(r=>r.floor===null||!r.support)||v.obstruct.some(o=>o.hits.length))throw Error('clearance or enclosure failed '+JSON.stringify(v));
              }
             }
            }
