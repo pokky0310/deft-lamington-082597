@@ -1,0 +1,155 @@
+name: WORLD159 one-action release
+# Future edits: update only world159-next.py. Initial setup is read-only.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/world159-one-action.yml'
+      - 'world159-next.py'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read patch metadata or run read-only setup check
+        id: config
+        run: |
+          python - <<'PY'
+          import ast, os, pathlib
+          p=pathlib.Path('world159-next.py')
+          if not p.exists():
+              base=47844164011
+              mode='setup'
+              label='WORLD159 one-action setup check'
+          else:
+              # Example:
+              # BASE_RUN = 47844164011
+              # LABEL = 'WORLD159 public: concise change'
+              # QA = 'visual'  # visual / movement / syntax
+              # from world159_shortcut import replace_once
+              # replace_once('exact old source', 'exact new source')
+              # visual/movement: write qa.mjs; save actual screenshots in qa-results.
+              # Optional temporary game page: _site/world159-qa.html.
+              meta={}
+              for n in ast.parse(p.read_text()).body:
+                  if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name) and n.targets[0].id in {'BASE_RUN','LABEL','QA'}:
+                      meta[n.targets[0].id]=ast.literal_eval(n.value)
+              base=meta['BASE_RUN']; label=meta['LABEL']; mode=meta['QA']
+              assert type(base) is int and base>0
+              assert type(label) is str and label.strip() and '\n' not in label and '\r' not in label
+              assert mode in ('visual','movement','syntax')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              print(f'base={base}\nmode={mode}\nlabel={label}',file=f)
+          PY
+      - name: Retrieve exact previously verified public site
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: ${{ steps.config.outputs.base }}
+          github-token: ${{ github.token }}
+          path: stable-archive
+      - name: Verify snapshot against live public game
+        run: |
+          set -euo pipefail
+          mkdir _site
+          tar -xf stable-archive/artifact.tar -C _site
+          base='https://pokky0310.github.io/deft-lamington-082597'
+          curl -fsSL --retry 3 "$base/world159-build.txt" -o live-before.txt
+          cmp _site/world159-build.txt live-before.txt
+          curl -fsSL --retry 3 "$base/world159-preview.html" -o live-before.html
+          cmp _site/world159-preview.html live-before.html
+          test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
+          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-before.sha
+      - name: Apply only requested change and check generated code
+        if: steps.config.outputs.mode != 'setup'
+        env:
+          RELEASE_LABEL: ${{ steps.config.outputs.label }}
+        run: |
+          set -euo pipefail
+          cat > world159_shortcut.py <<'PY'
+          from pathlib import Path
+          GAME=Path('_site/world159-preview.html')
+          def replace_once(old,new):
+              s=GAME.read_text()
+              assert s.count(old)==1, ('patch anchor not unique',old[:120],s.count(old))
+              GAME.write_text(s.replace(old,new,1))
+          PY
+          python -m py_compile world159-next.py
+          python world159-next.py
+          if cmp -s _site/world159-preview.html live-before.html; then echo 'Patch made no change'; exit 1; fi
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('_site/world159-preview.html').read_text()
+          m=re.search(r'<script type="module" id="world47Module">(.*?)</script>',s,re.S)
+          assert m, 'Game module missing'
+          Path('/tmp/world159-check.mjs').write_text(m.group(1))
+          PY
+          node --check /tmp/world159-check.mjs
+          printf '%s\n%s\n' "$RELEASE_LABEL" "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
+      - name: Run relevant actual browser checks and screenshots
+        if: steps.config.outputs.mode == 'visual' || steps.config.outputs.mode == 'movement'
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          test -f qa.mjs
+          mkdir -p qa-results
+          node --check qa.mjs
+          node qa.mjs
+          test -n "$(find qa-results -type f \( -iname '*.png' -o -iname '*.jpg' \) -print -quit)"
+      - name: Save actual screenshots and diagnostics
+        if: always() && (steps.config.outputs.mode == 'visual' || steps.config.outputs.mode == 'movement')
+        uses: actions/upload-artifact@v4
+        with:
+          name: world159-real-game
+          path: qa-results
+          if-no-files-found: warn
+      - name: Remove temporary QA page and verify unrelated assets unchanged
+        if: steps.config.outputs.mode != 'setup'
+        run: |
+          set -euo pipefail
+          rm -f _site/world159-qa.html
+          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-after.sha
+          cmp unchanged-before.sha unchanged-after.sha
+          test ! -e _site/world159-development.html
+          curl -fsSL --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-build.txt' -o live-latest.txt
+          cmp live-before.txt live-latest.txt
+      # Keep verified rollback/base snapshot even in read-only setup; no deployment in setup.
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          retention-days: 14
+      - name: Wait for Pages artifact
+        if: steps.config.outputs.mode != 'setup'
+        run: sleep 20
+      - uses: actions/deploy-pages@v4
+        if: steps.config.outputs.mode != 'setup'
+        id: deploy
+      - name: Verify published HTML and marker
+        if: steps.config.outputs.mode != 'setup'
+        run: |
+          set -euo pipefail
+          base='https://pokky0310.github.io/deft-lamington-082597'
+          for i in $(seq 1 20); do
+            curl -fsSL "$base/world159-build.txt?run=$GITHUB_RUN_ID" -o live-marker.txt && cmp _site/world159-build.txt live-marker.txt && break
+            sleep 15
+          done
+          cmp _site/world159-build.txt live-marker.txt
+          curl -fsSL "$base/world159-preview.html?run=$GITHUB_RUN_ID" -o live-after.html
+          cmp _site/world159-preview.html live-after.html
