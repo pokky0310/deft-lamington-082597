@@ -1,4 +1,4 @@
-name: WORLD159 study walk-in archive
+name: WORLD159 physical study doorway
 on:
   workflow_dispatch:
   push:
@@ -29,7 +29,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: github-pages
-          run-id: 47821114024
+          run-id: 47832460445
           github-token: ${{ github.token }}
           path: stable-archive
       - name: Verify public snapshot and repair the study entrance
@@ -42,60 +42,81 @@ jobs:
           curl --fail --silent --show-error --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-preview.html' -o live-before.html
           cmp _site/world159-preview.html live-before.html
           test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
-          cat > archive108.py <<'PY'
-          import pathlib,re,sys
-          p=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else '_site/world159-preview.html');s=p.read_text()
+          cat > archive109-cut.js <<'JS'
+          function cutArchiveDoor109(T,root,house){
+           const boxes=[[[23.33,5.62,4.025],[24.96,7.15,6.37]]];
+           root.updateWorldMatrix(true,true);const inv=root.matrixWorld.clone().invert(),stats=[];
+           const overlaps=(b,l,h)=>b.min.x<h[0]&&b.max.x>l[0]&&b.min.y<h[1]&&b.max.y>l[1]&&b.min.z<h[2]&&b.max.z>l[2];
+           const split=(poly,axis,lim,sign)=>{
+            const inside=[],outside=[];
+            for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=(a.p.getComponent(axis)-lim)*sign,db=(b.p.getComponent(axis)-lim)*sign;
+             (da>=0?inside:outside).push(a);
+             if((da>=0)!==(db>=0)){const t=da/(da-db),p=a.p.clone().lerp(b.p,t),attrs=a.attrs.map((ar,k)=>ar.map((v,j)=>v+(b.attrs[k][j]-v)*t)),q={p,attrs};inside.push(q);outside.push(q);}
+            }return [inside,outside];
+           };
+           house.traverse(o=>{
+            if(/study_(?:book[0-9]|shelf[0-9]|library_)/i.test(o.userData.name||o.name)||!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.geometry?.attributes.position||!o.visible)return;
+            const old=o.geometry,m=inv.clone().multiply(o.matrixWorld);if(!old.boundingBox)old.computeBoundingBox();
+            const bounds=old.boundingBox.clone().applyMatrix4(m),relevant=boxes.filter(([l,h])=>overlaps(bounds,l,h));if(!relevant.length)return;
+            const source=old.index?old.toNonIndexed():old,entries=Object.entries(source.attributes);
+            if(entries.some(([,a])=>a.isInterleavedBufferAttribute)||Object.keys(source.morphAttributes).length)return;
+            const groups=source.groups.length?source.groups:[{start:0,count:source.attributes.position.count,materialIndex:0}];
+            const out=entries.map(()=>[]),newGroups=[];let changed=0;
+            for(const group of groups){const start=out[0].length/entries[0][1].itemSize;
+             for(let i=group.start;i+2<group.start+group.count;i+=3){
+              let polygons=[[0,1,2].map(j=>({p:new T.Vector3().fromBufferAttribute(source.attributes.position,i+j).applyMatrix4(m),
+                attrs:entries.map(([,a])=>Array.from(a.array.subarray((i+j)*a.itemSize,(i+j+1)*a.itemSize)))}))];
+              for(const [lo,hi] of relevant){const next=[];for(const poly of polygons){
+               const b=new T.Box3().setFromPoints(poly.map(v=>v.p));if(!overlaps(b,lo,hi)){next.push(poly);continue;}
+               let inside=poly;const outside=[];for(let k=0;k<6&&inside.length>=3;k++){const axis=k%3,sign=k<3?1:-1,[a,b]=split(inside,axis,(sign===1?lo:hi)[axis],sign);inside=a;if(b.length>=3)outside.push(b);}
+               if(inside.length>=3){changed++;next.push(...outside);}else next.push(poly);
+              }polygons=next;}
+              for(const poly of polygons)for(let k=1;k+1<poly.length;k++)for(const vertex of [poly[0],poly[k],poly[k+1]])vertex.attrs.forEach((a,j)=>out[j].push(...a));
+             }const count=out[0].length/entries[0][1].itemSize-start;if(count)newGroups.push({start,count,materialIndex:group.materialIndex});
+            }
+            if(changed){const g=new T.BufferGeometry();entries.forEach(([name,a],i)=>g.setAttribute(name,new T.BufferAttribute(new a.array.constructor(out[i]),a.itemSize,a.normalized)));if(source.groups.length)newGroups.forEach(x=>g.addGroup(x.start,x.count,x.materialIndex));if(g.attributes.position.count===0){o.visible=false;o.userData.archiveCutEmpty109=true;}g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;stats.push({name:o.name,cut:changed,before:source.attributes.position.count/3,after:g.attributes.position.count/3});}
+            if(source!==old)source.dispose();
+           });
+           return stats;
+          }
+          JS
+          cat > archive109.py <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('_site/world159-preview.html');s=p.read_text()
           def rep(a,b):
            global s
-           assert s.count(a)==1,(a[:100],s.count(a))
+           assert s.count(a)==1,(a[:120],s.count(a))
            s=s.replace(a,b,1)
-          # The auth core is a latch, not a transport command.
-          rep("if(id==='core'){if(!actor)return null;authenticated=true;coreTurn=1;coreKnob.rotation.z=Math.PI/2;gem.material=gold;lamp.material=cyan;startTransfer71(true,actor);return '認証完了。ARCHIVEへの搬送を開始。';}","if(id==='core'){if(!actor)return null;authenticated=true;entryArmed108=false;return '認証完了。扉が開きます。開口へ歩いて入ってください。';}")
-          rep("controls.position.set(24.19,center,5.25);","controls.position.set(24.90,center,5.25);")
-          rep(" const room=new T.Group();room.name='ARCHIVE / hidden underground command chamber';",""" // The mechanical panel is now the actual sliding entrance leaf; the frame and sill are fixed.
-           const entry108=new T.Group();entry108.name='ARCHIVE / study walk-in doorway';group.add(entry108);
-           box(entry108,'Door jamb left',24.90,center-.79,5.18,.14,.12,2.36,wood);
-           box(entry108,'Door jamb right',24.90,center+.79,5.18,.14,.12,2.36,wood);
-           box(entry108,'Door header',24.90,center,6.43,.14,1.70,.16,steel);
-           box(entry108,'Recessed entrance threshold',24.68,center,3.98,.72,1.46,.04,steel);
-           const entryLight108=box(entry108,'Entrance ready indicator',24.99,center,6.34,.035,.40,.045,off);
-           const room=new T.Group();room.name='ARCHIVE / hidden underground command chamber';""")
-          rep("let progress=0,angles=[0,0,0]","let entryArmed108=false;\n let progress=0,angles=[0,0,0]")
-          rep(" const transferPath71={from:"," const transitLight108=new T.PointLight(0xc1e7ed,12,4,2);transitLight108.position.set(0,0,2.15);transferCab71.add(transitLight108);\n const transferPath71={from:")
-          rep("||(id==='enter'&&open>.999&&coreTurn>.999)","")
-          rep("if(id==='enter'||id==='exit'){if(!startTransfer71(id==='enter',actor))","if(id==='exit'){if(!startTransfer71(false,actor))")
-          rep("coreKnob.rotation.z=coreTurn*Math.PI/2;gem.material=","""coreKnob.rotation.z=coreTurn*Math.PI/2;
-           // Keep the leaf in place until authentication is complete, then slide it clear.
-           controls.position.y=center-1.65*T.MathUtils.smoothstep(coreTurn,.25,1);
-           controls.visible=slide>.01&&coreTurn<.999;
-           entryLight108.material=coreTurn>.999?cyan:off;
-           if(!inside&&transfer<=0&&coreTurn>.999&&actor){
-            if(actor.x>=25.02&&actor.x<=26.5&&Math.abs(actor.y-center)<.72&&Math.abs(actor.z-4)<.30)entryArmed108=true;
-            if(entryArmed108&&actor.x<=24.68&&actor.x>=24.43&&Math.abs(actor.y-center)<.52&&Math.abs(actor.z-4)<.30){entryArmed108=false;startTransfer71(true,actor);}
-           }
-           gem.material=""")
-          rep(" function floor(x,y,z){return inside?routeFloor(x,y,z):null;}",""" function entryFloor108(x,y,z){return !inside&&transfer<=0&&coreTurn>.999&&x>=24.43&&x<=25.25&&Math.abs(y-center)<.52&&Math.abs(z-4)<.30?4:null;}
-           function entryPass108(a,b){return entryFloor108(a.x,a.y,a.z)!==null&&entryFloor108(b.x,b.y,b.z)!==null;}
-           function floor(x,y,z){return transfer>0?transferCab71.position.z:inside?routeFloor(x,y,z):entryFloor108(x,y,z);}""")
-          rep("function blocked(a,b){if(inside)return routeBlocked(a,b);","function blocked(a,b){if(transfer>0)return true;if(inside)return routeBlocked(a,b);if(entryPass108(a,b))return false;if(b.z>3.6&&b.z<4.4&&Math.abs(b.y-center)<.72&&b.x<25.02&&a.x>=25.02&&coreTurn<.999)return true;")
-          rep("function reset(){progress=0;angles=[0,0,0]","function reset(){entryArmed108=false;progress=0;angles=[0,0,0]")
-          rep("return {actions,allowed,use,tick,floor,blocked,cameraClear,reset,group,room,route,","return {actions,allowed,use,tick,floor,blocked,entryPass108,cameraClear,reset,group,room,route,")
-          rep("const visiting=estateDomain83(p)||houseDomain83(p)||secret36?.inside;","const visiting=estateDomain83(p)||houseDomain83(p)||secret36?.inside||secret36?.busy;")
-          rep("if(ap159.inPassenger||garage){ap159.atHouse=false;return apTick159(dt);}","if(!secret36?.inside&&!secret36?.busy&&(ap159.inPassenger||garage)){ap159.atHouse=false;return apTick159(dt);}")
-          rep("const p=root.worldToLocal(new THREE.Vector3(x,y,z));\n const f=liftGround71","const p=root.worldToLocal(new THREE.Vector3(x,y,z));\n if(secret36?.inside||secret36?.busy){const h=secret36.floor(p.x,p.y,p.z);return h==null?null:coords(p.x,p.y,h).y;}\n const e108=secret36?.floor(p.x,p.y,p.z);if(e108!=null)return coords(p.x,p.y,e108).y;\n const f=liftGround71")
-          rep("function walkBlocked83(a,b){\n const f=liftGround71","function walkBlocked83(a,b){\n const aa108=root.worldToLocal(a.clone()),bb108=root.worldToLocal(b.clone());if(secret36?.inside||secret36?.busy)return secret36.blocked(aa108,bb108);if(secret36?.entryPass108(aa108,bb108))return false;\n const f=liftGround71")
-          rep("human119.step(dt);liftWalkStep71();if(!ap159.atHouse","if(!secret36?.busy)human119.step(dt);else human119.clearWalkInputs();liftWalkStep71();if(!ap159.atHouse")
-          # The archive is beyond the house footprint; don't fall back to the outdoor or garage camera.
-          rep("const near=collision159&&(estateDomain83(a)||houseDomain83(a)||estateDomain83(b)||houseDomain83(b));","const archive108=secret36?.inside;if(archive108){const p=secret36.cameraClear(a,b);if(p){camera.position.copy(coords(p.x,p.y,p.z));camera.lookAt(anchor);avatarFade83(actor,camera.position.distanceTo(anchor));return;}}\n const near=collision159&&(estateDomain83(a)||houseDomain83(a)||estateDomain83(b)||houseDomain83(b));")
-          rep("if(ap159.atHouse&&!ap159.inPassenger&&!secret36?.inside&&transfer36<=0&&actor){","if(ap159.atHouse&&!ap159.inPassenger&&actor){")
-          # Room and transfer must remain visible at their real world coordinates (do not reparent into garage).
+          # Cut the actual obstructing wall triangles, not the original book/lock mechanism.
+          cut=Path('archive109-cut.js').read_text()
+          rep("function makeSecret36(T,root,house){",cut+"\nfunction makeSecret36(T,root,house){")
+          rep("makePassages82(gltf.scene);root.updateWorldMatrix(true,true);collision159=createResidenceCollision159", "makePassages82(gltf.scene);root.userData.archiveDoorCut109=cutArchiveDoor109(THREE,root,gltf.scene);root.updateWorldMatrix(true,true);collision159=createResidenceCollision159")
+          rep("box(entry108,'Recessed entrance threshold',24.68,center,3.98,.72,1.46,.04,steel);","""box(entry108,'Recessed entrance threshold',24.20,center,3.98,1.6,1.46,.04,steel);
+           // A real recessed, enclosed walk-in landing, rather than a white wall behind the frame.
+           box(entry108,'Archive vestibule back',23.40,center,5.18,.14,1.48,2.36,dark);
+           for(const side of [-1,1]){box(entry108,'Archive vestibule side',24.20,center+side*.78,5.18,1.6,.12,2.36,steel);box(entry108,'Archive vestibule guide light',24.22,center+side*.70,5.92,1.28,.015,.05,cyan);}
+           box(entry108,'Archive vestibule ceiling',24.20,center,6.42,1.6,1.46,.12,dark);
+           box(entry108,'Archive entry lamp',24.20,center,6.33,.95,.10,.035,cyan);
+           const entryLamp109=new T.PointLight(0xb4e9ee,9,3,2);entryLamp109.position.set(24.07,center,6.20);entry108.add(entryLamp109);""")
+          rep("actor.x<=24.68&&actor.x>=24.43","actor.x<=23.86&&actor.x>=23.60")
+          rep("x>=24.43&&x<=25.25","x>=23.60&&x<=25.25")
+          rep("if(entryPass108(a,b))return false;if(b.z>3.6","if(entryPass108(a,b))return false;if(b.z>3.6&&b.z<4.4&&b.x>=23.35&&b.x<24.88&&Math.abs(b.y-center)>=.52&&Math.abs(b.y-center)<.87)return true;if(b.z>3.6")
+          rep(" const transitLight108=new T.PointLight",""" for(const x of [-1.20,1.20]){box(transferCab71,'Cabin wall handrail',x,0,1.00,.08,1.95,.08,bronze);for(const y of [-.76,.76])box(transferCab71,'Cabin vertical rail',x,y,1.25,.08,.08,2.12,steel);box(transferCab71,'Cabin wall light',x*.98,0,2.16,.045,1.75,.07,cyan);}
+           box(transferCab71,'Cabin ceiling guide',0,0,2.43,1.5,.11,.04,cyan);
+           const transitLight108=new T.PointLight""")
+          rep("if((ap159.inPassenger||transfer36>0)&&actor){cabinEye71(camera,actor,null,dt);}else if(actor){","""if(transfer36>0&&actor&&!ap159.inPassenger&&window.world159WalkView75!==1){
+              human119.camera(dt);const foot=root.worldToLocal(actor.position.clone());foot.z-=1.01;const p=root.worldToLocal(camera.position.clone());
+              p.x=THREE.MathUtils.clamp(p.x,foot.x-1.12,foot.x+1.12);p.y=THREE.MathUtils.clamp(p.y,foot.y-1.07,foot.y+1.07);p.z=THREE.MathUtils.clamp(p.z,foot.z+.55,foot.z+2.24);
+              camera.position.copy(coords(p.x,p.y,p.z));camera.lookAt(coords(foot.x,foot.y,foot.z+1.24));actor.visible=true;
+             }else if((ap159.inPassenger||transfer36>0)&&actor){cabinEye71(camera,actor,null,dt);}else if(actor){""")
           p.write_text(s)
           m=re.search(r'<script type="module" id="world47Module">(.*?)</script>',s,re.S);assert m
-          pathlib.Path('/tmp/archive108.mjs').write_text(m.group(1))
+          Path('/tmp/archive109.mjs').write_text(m.group(1))
           PY
-          python archive108.py
-          node --check /tmp/archive108.mjs
-          printf '%s\n%s\n' 'WORLD159 public: authenticated study door and walk-in archive' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
+          python archive109.py
+          node --check /tmp/archive109.mjs
+          printf '%s\n%s\n' 'WORLD159 public: real study doorway, walk-in transfer and archive access' "$(sha256sum _site/world159-preview.html | cut -d' ' -f1)" > _site/world159-build.txt
       - name: Actual game WebGL entrance and walking smoke test
         timeout-minutes: 18
         run: |
@@ -129,7 +150,7 @@ jobs:
            if(cmd==='advance')tick(15);
            if(['walkEntry','walkLock','walkBase'].includes(cmd)){
             for(let k=0;k<100;k++){
-             const f=foot();if(cmd==='walkEntry'&&secret36.state().transfer>0||cmd==='walkLock'&&f.y>=3.72||cmd==='walkBase'&&f.y>6.5)break;
+             const f=foot();if(cmd==='walkEntry'&&secret36.state().transfer>0||cmd==='walkLock'&&f.y>=3.72||cmd==='walkBase'&&f.y>8.1)break;
              human119.step(.05);secret36.tick(.05,move,foot());
             }
            }
@@ -137,7 +158,7 @@ jobs:
            if(cmd==='authorize'){if(!secret36.use('authorize',foot()))throw Error('airlock authorization');}
            const f=foot(),st=secret36.state(),a=root.worldToLocal(camera.position.clone());
            return {state:st,foot:f.toArray(),frame:renderer.info.render.frame,calls:renderer.info.render.calls,contextLost:renderer.getContext().isContextLost(),atHouse:ap159.atHouse,actorParent:actor().parent===scene,camera:a.toArray(),
-            thresholdClear:!walkBlocked83(coords(25.1,6.385,4),coords(24.55,6.385,4)),doorY:secret36.group.getObjectByName('ARCHIVE / mechanical cipher behind bookshelf').position.y};
+            portalRay:(()=>{const start=coords(25.25,6.385,5.52),dir=coords(23.3,6.385,5.52).sub(start).normalize();const ray=new THREE.Raycaster(start,dir,.01,2.5);const meshes=[];root.traverseVisible(o=>{if(o.isMesh)meshes.push(o)});const h=ray.intersectObjects(meshes,false)[0];return h?{name:h.object.name,distance:h.distance}:null;})(),cuts:root.userData.archiveDoorCut109,thresholdClear:!walkBlocked83(coords(25.1,6.385,4),coords(23.9,6.385,4)),doorY:secret36.group.getObjectByName('ARCHIVE / mechanical cipher behind bookshelf').position.y};
           };
           """
           s=s.replace(anchor,hook+anchor,1);Path('_site/archive108-qa.html').write_text(s)
@@ -166,14 +187,14 @@ jobs:
            await send('Page.navigate',{url:'http://127.0.0.1:8765/archive108-qa.html?verify86=1'});
            await wait(r=>r.calls>0,'boot',240000);
            let a=await q('seed');a=await frames(a.frame);assert.equal(a.state.authenticated,false);assert.equal(a.thresholdClear,false);await shot('01_core_locked',a);
-           const b=await q('core');await wait(r=>r.state.authenticated&&r.frame>b.frame,'core not actuated');const done=await q('finishCore');let c=await wait(r=>r.state.coreTurn>.999&&r.frame>done.frame,'door did not open');assert.equal(c.state.transfer,0);assert.equal(c.state.inside,false);assert.ok(Math.hypot(...c.foot.map((x,i)=>x-a.foot[i]))<.10);assert.equal(c.thresholdClear,true);assert.ok(c.doorY<5);await shot('02_open_walk_in',c);
-           await key('keyDown');try{await frames(c.frame);await q('walkEntry');c=await wait(r=>r.state.transfer>0,'walking into open doorway did not start travel');}finally{await key('keyUp');}assert.ok(c.foot[0]<25.0);await shot('03_entered_transport',c);
+           const b=await q('core');await wait(r=>r.state.authenticated&&r.frame>b.frame,'core not actuated');const done=await q('finishCore');let c=await wait(r=>r.state.coreTurn>.999&&r.frame>done.frame,'door did not open');assert.equal(c.state.transfer,0);assert.equal(c.state.inside,false);assert.ok(Math.hypot(...c.foot.map((x,i)=>x-a.foot[i]))<.10);assert.equal(c.thresholdClear,true);assert.ok(c.doorY<5);await shot('02_open_walk_in',c);assert.ok(c.portalRay?.name==='Archive vestibule back'&&c.portalRay.distance>1.4,JSON.stringify(c.portalRay));assert.ok(c.cuts.length>0,JSON.stringify(c.cuts));
+           await key('keyDown');try{await frames(c.frame);await q('walkEntry');c=await wait(r=>r.state.transfer>0,'walking into open doorway did not start travel');}finally{await key('keyUp');}assert.ok(c.foot[0]<24.1);const entered=c;c=await frames(entered.frame);await shot('03_entered_transport',c);
            let d=await frames(c.frame);assert.ok(d.atHouse&&d.state.transfer<c.state.transfer);d=await q('midTransit');const mid=d;d=await frames(mid.frame);assert.ok(d.atHouse&&d.state.transfer<mid.state.transfer&&d.foot[0]>47&&d.foot[2]<-1.5);await shot('04_in_transit',d);
            d=await q('advance');d=await wait(r=>r.state.inside&&r.state.transfer===0&&r.frame>d.frame,'arrival');await shot('05_arrival_platform',d);
            let e=await q('descend');e=await frames(e.frame);assert.equal(e.state.phase,'bottom');await shot('06_bottom',e);
            await key('keyDown');try{await q('walkLock');}finally{await key('keyUp');}e=await q();assert.ok(e.foot[1]>=3.72&&e.foot[1]<4.28,JSON.stringify(e));
            e=await q('authorize');e=await frames(e.frame);assert.equal(e.state.phase,'room');assert.equal(e.state.doorB,1);await shot('07_airlock_open',e);
-           await key('keyDown');try{await q('walkBase');}finally{await key('keyUp');}const reached=await q();e=await frames(reached.frame);assert.ok(e.foot[1]>6.5,JSON.stringify(e));
+           await key('keyDown');try{await q('walkBase');}finally{await key('keyUp');}const reached=await q();e=await frames(reached.frame);assert.ok(e.foot[1]>8.1,JSON.stringify(e));
            assert.ok(e.atHouse&&e.state.inside);await shot('08_inside_secret_base',e);assert.equal(errors.length,0,errors.join('\n'));
           }catch(e){fs.writeFileSync(out+'/failure.txt',String(e.stack||e));throw e;}finally{ws?.close();chrome.kill();server.kill();}
           JS
@@ -182,7 +203,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: archive108-real-game
+          name: archive109-real-game
           path: archive108-visual
           if-no-files-found: ignore
       - name: Remove QA-only page
