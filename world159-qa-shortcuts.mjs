@@ -1,0 +1,172 @@
+// WORLD159 reusable actual-game QA launcher. Use only for the affected feature.
+// qa.mjs example:
+// import {withGame} from './world159-qa-shortcuts.mjs';
+// await withGame({hook:'archive108QA'}, async q=>{
+//   const a=await q.call('seed');
+//   await q.frames(a.frame);
+//   await q.shot('01_before');
+//   await q.withKey('KeyW',()=>q.wait(s=>s.state.transfer>0,'walk-in'));
+//   await q.shot('02_after');
+// });
+// The hook must read real renderer.info.render.frame/calls and isContextLost().
+// It lives in _site/world159-qa.html only; the release workflow removes that page.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import net from 'node:net';
+import {spawn} from 'node:child_process';
+import {setTimeout as sleep} from 'node:timers/promises';
+import assert from 'node:assert/strict';
+
+export function assertRendered(s){
+  assert.ok(s && Number.isFinite(s.frame) && s.frame>0,'No actual WebGL frame');
+  assert.ok(Number.isFinite(s.calls) && s.calls>0,'No actual WebGL draw calls');
+  assert.equal(s.contextLost,false,'WebGL context unavailable/lost');
+  return s;
+}
+const safeName=s=>{
+  assert.match(s,/^[A-Za-z0-9][A-Za-z0-9_-]*$/,'Unsafe screenshot name');
+  return s;
+};
+async function port(){
+  const srv=net.createServer();
+  await new Promise((resolve,reject)=>{srv.once('error',reject);srv.listen(0,'127.0.0.1',resolve)});
+  const value=srv.address().port;
+  await new Promise(resolve=>srv.close(resolve));
+  return value;
+}
+async function bounded(fn,label,ms){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(Error(label+' timeout')),ms);
+  try{return await fn(controller.signal)}finally{clearTimeout(timer)}
+}
+function makeCDP(ws,errors,timeoutMs){
+  let seq=0;const pending=new Map();
+  const flush=reason=>{
+    for(const p of pending.values()){clearTimeout(p.timer);p.reject(reason)}
+    pending.clear();
+  };
+  ws.addEventListener('close',()=>flush(Error('CDP disconnected')));
+  ws.addEventListener('error',()=>flush(Error('CDP socket error')));
+  ws.addEventListener('message',e=>{
+    const m=JSON.parse(e.data);
+    if(m.id){
+      const p=pending.get(m.id);if(!p)return;
+      pending.delete(m.id);clearTimeout(p.timer);
+      m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);
+    }else if(m.method==='Runtime.exceptionThrown'){
+      errors.push(m.params.exceptionDetails?.exception?.description||m.params.exceptionDetails?.text||'Runtime exception');
+    }
+  });
+  return (method,params={})=>new Promise((resolve,reject)=>{
+    const id=++seq;
+    const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP command timed out: '+method))},timeoutMs);
+    pending.set(id,{resolve,reject,timer});
+    try{ws.send(JSON.stringify({id,method,params}))}
+    catch(e){pending.delete(id);clearTimeout(timer);reject(e)}
+  });
+}
+const keys={
+  KeyW:['w',87],KeyA:['a',65],KeyS:['s',83],KeyD:['d',68],KeyF:['f',70],
+  Space:[' ',32],ShiftLeft:['Shift',16],ArrowUp:['ArrowUp',38],
+  ArrowDown:['ArrowDown',40],ArrowLeft:['ArrowLeft',37],ArrowRight:['ArrowRight',39]
+};
+export async function withGame(options,task){
+  const {hook,page='world159-qa.html',width=1000,height=650,mobile=false,
+         output='qa-results',bootMs=240000,commandMs=120000}=options;
+  assert.match(hook,/^[A-Za-z_$][\w$]*$/,'Specify actual game QA hook');
+  assert.match(page,/^[\w.-]+\.html$/,'Specify a local game HTML filename');
+  assert.ok(fs.existsSync(path.join('_site',page)),'Actual game QA page missing');
+  fs.mkdirSync(output,{recursive:true});
+  const rows=[],errors=[];let server,chrome,ws,send;
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'world159-qa-'));
+  const report=(failure)=>fs.writeFileSync(path.join(output,'report.json'),
+    JSON.stringify({rows,errors,...(failure?{failure:String(failure.stack||failure)}:{})},null,2));
+  try{
+    const [httpPort,cdpPort]=await Promise.all([port(),port()]);
+    assert.notEqual(httpPort,cdpPort);
+    server=spawn('python3',['-m','http.server',String(httpPort),'--bind','127.0.0.1','--directory','_site'],{stdio:'ignore'});
+    chrome=spawn(process.env.WORLD159_CHROME||'google-chrome',
+      ['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader',
+       '--enable-unsafe-swiftshader','--remote-debugging-port='+cdpPort,
+       '--user-data-dir='+profile,'--window-size='+width+','+height,'about:blank'],{stdio:'ignore'});
+    let startupError;
+    for(const p of [server,chrome])p.on('error',e=>{startupError=e});
+    let tab;const until=Date.now()+30000;
+    while(Date.now()<until){
+      if(startupError)throw startupError;
+      if(chrome.exitCode!==null||server.exitCode!==null)throw Error('Browser or local server exited');
+      try{
+        tab=await bounded(async signal=>(await(await fetch('http://127.0.0.1:'+cdpPort+'/json/list',{signal})).json()).find(x=>x.type==='page'),'CDP discovery',2000);
+        if(tab)break;
+      }catch{}
+      await sleep(300);
+    }
+    assert.ok(tab,'Chrome debugging target not ready');
+    ws=new WebSocket(tab.webSocketDebuggerUrl);
+    await new Promise((resolve,reject)=>{
+      const t=setTimeout(()=>reject(Error('CDP connect timed out')),15000);
+      ws.addEventListener('open',()=>{clearTimeout(t);resolve()},{once:true});
+      ws.addEventListener('error',()=>{clearTimeout(t);reject(Error('CDP connect failed'))},{once:true});
+    });
+    send=makeCDP(ws,errors,commandMs);
+    await send('Runtime.enable');await send('Page.enable');
+    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+    if(mobile)await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+    const evaluate=async expression=>{
+      const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+      if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+      return r.result?.value;
+    };
+    const call=(cmd='state')=>evaluate('window['+JSON.stringify(hook)+']?.('+JSON.stringify(cmd)+')');
+    const wait=async(predicate,label='condition',ms=180000)=>{
+      const end=Date.now()+ms;let state;
+      do{state=await call();if(state&&predicate(state))return state;await sleep(350)}while(Date.now()<end);
+      throw Error(label+' timeout; last state '+JSON.stringify(state));
+    };
+    const frames=(frame,count=1,ms)=>wait(s=>s.frame>=frame+count,'actual rendered frames',ms);
+    const shot=async(name)=>{
+      safeName(name);
+      const s=assertRendered(await call());
+      const data=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
+      assert.ok(data.data,'Empty actual screenshot');
+      fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(data.data,'base64'));
+      rows.push({name,...s});report();console.log(name,JSON.stringify(s));
+      return s;
+    };
+    const key=async(code,down)=>{
+      const [k,v]=keys[code]||[code,0];
+      await send('Input.dispatchKeyEvent',{type:down?'keyDown':'keyUp',key:k,code,windowsVirtualKeyCode:v});
+    };
+    const withKey=async(code,fn)=>{
+      await key(code,true);try{return await fn()}finally{await key(code,false)}
+    };
+    const drag=async(x,y,dx,dy,steps=8)=>{
+      assert.ok(Number.isInteger(steps)&&steps>=1&&steps<=60);
+      await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+      await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
+      try{for(let i=1;i<=steps;i++)await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+dx*i/steps,y:y+dy*i/steps,button:'left',buttons:1})}
+      finally{await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:x+dx,y:y+dy,button:'left',buttons:0,clickCount:1})}
+    };
+    const touchSwipe=async(x,y,dx,dy,steps=8)=>{
+      assert.ok(Number.isInteger(steps)&&steps>=1&&steps<=60);
+      const touch=(type,a,b)=>send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:a,y:b,id:1}]});
+      await touch('touchStart',x,y);
+      try{for(let i=1;i<=steps;i++)await touch('touchMove',x+dx*i/steps,y+dy*i/steps)}
+      finally{await touch('touchEnd',0,0)}
+    };
+    await send('Page.navigate',{url:'http://127.0.0.1:'+httpPort+'/'+page+'?verify86=1'});
+    await wait(s=>s.frame>0&&s.calls>0&&s.contextLost===false,'actual game boot',bootMs);
+    await task({send,evaluate,call,wait,frames,shot,key,withKey,drag,touchSwipe,errors});
+    assert.ok(rows.length>0,'No actual game screenshots collected');
+    assert.equal(errors.length,0,errors.join('\n'));
+    report();
+  }catch(e){report(e);throw e}
+  finally{
+    try{ws?.close()}catch{}
+    chrome?.kill();server?.kill();
+    // Do not block the workflow on browser shutdown or leave a shared profile.
+    await sleep(250);
+    try{fs.rmSync(profile,{recursive:true,force:true})}catch{}
+  }
+}
