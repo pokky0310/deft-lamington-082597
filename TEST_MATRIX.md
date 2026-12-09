@@ -39,3 +39,13 @@
 - [x] 実ゲームPNG 3枚
 - [x] WebGL contextLost=false、console exceptionなし
 - [x] Pages公開HTML / marker照合
+
+## Stage135 — camera scratch vectors
+- [x] 5個のscratch Vector3が初期化される
+- [x] 12フレーム以上の通常視点更新で全座標が有限
+- [x] 一人称へ切り替えて12フレーム以上更新
+- [x] 通常視点へ復帰して12フレーム以上更新
+- [x] camera position / quaternionが有限値
+- [x] WebGL contextLost=false、console exceptionなし
+- [x] 実ゲームPNG 3枚
+- [x] Pages公開HTML / marker照合
