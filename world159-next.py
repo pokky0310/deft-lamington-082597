@@ -163,7 +163,7 @@ function loadAsset159(url,priority=0){return window.WORLD159_ASSETS.load(url,()=
       const response=await fetch('human_'+String(n).toLowerCase()+'.json.gz',{cache:'force-cache'});
       if(!response.ok)throw Error('人物データが見つかりません: '+n);
       const packed=await response.arrayBuffer();
-      const raw=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      const raw=packed.byteLength&&new Uint8Array(packed)[0]===123?new TextDecoder().decode(packed):await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
       m=JSON.parse(raw);
     }catch(error){
       if(!('DecompressionStream' in window))throw error;
@@ -321,7 +321,7 @@ window.world137QA=()=>{
   bootGlbRequests:glb.length,bootGlbBytes:bytes(glb),
   bootHumanRequests:human.length,bootHumanBytes:bytes(human),oldHumanChunks:oldHuman.length,
   coastLoaded:coast,assetsDone:residenceAssetCount145,assetsTotal:residenceAssetTotal145,
-  triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
+  frame:renderer.info.render.frame,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
   contextLost:renderer.getContext().isContextLost(),geometries:renderer.info.memory.geometries,
   textures:renderer.info.memory.textures,pixelRatio:renderer.getPixelRatio(),
   fps:perf?.last?.fps??null,assetManager:window.WORLD159_ASSETS?.stats(),
@@ -335,8 +335,12 @@ import assert from 'node:assert/strict';
 
 async function checkStartup(mobile){
  await withGame({hook:'world137QA',bootMs:420000,commandMs:180000,width:mobile?390:1000,height:mobile?844:650,mobile},async q=>{
-  const ready=await q.wait(s=>s.ready&&s.world143Done&&s.houseLoaded&&s.calls>0,(mobile?'mobile':'desktop')+' first interactive frame',420000);
+  const ready=await q.wait(s=>s.ready||s.failed,(mobile?'mobile':'desktop')+' first interactive frame',420000);
   assert.equal(ready.failed,false);
+  assert.equal(ready.ready,true);
+  assert.equal(ready.world143Done,true);
+  assert.equal(ready.houseLoaded,true);
+  assert.ok(ready.calls>0);
   assert.equal(ready.touch,mobile);
   assert.equal(ready.bootHumanRequests,1,'Only the selected gender pack should load before play');
   assert.equal(ready.oldHumanChunks,0,'Legacy five-part human pack must not load at startup');
@@ -346,7 +350,7 @@ async function checkStartup(mobile){
   assert.ok(ready.bootGlbBytes+ready.bootHumanBytes<65000000,'Combined startup asset transfer too large');
   assert.equal(ready.contextLost,false);
   await q.shot(mobile?'stage137_mobile_interactive':'stage137_desktop_interactive');
-  await q.frames(ready.triangles?1:0,20,120000);
+  await q.frames(ready.frame,20,120000);
   const background=await q.wait(s=>s.ready&&s.coastLoaded>=1,'background scenery begins after interactive',180000);
   assert.equal(background.contextLost,false);
   assert.equal(background.ready,true,'Background streaming must not block or reset gameplay');
