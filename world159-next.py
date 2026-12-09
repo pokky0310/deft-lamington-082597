@@ -16,6 +16,7 @@ patch_many([
 
 qa_page('function animate(manual63){', """
 window.spoiler132QA=(cmd='state')=>{
+ if(cmd==='inspect')return [...document.querySelectorAll('button')].map((b,i)=>({i,text:b.innerText,aria:b.getAttribute('aria-label'),title:b.title,id:b.id,disabled:b.disabled}));
  if(cmd==='air'&&flight<.02&&!transition)setMode();
  if(cmd==='land'&&flight>.98&&!transition)setMode();
  const supports=spoilerSets.reduce((n,s)=>n+s.posts.length,0);
@@ -51,6 +52,7 @@ await withGame({hook:'spoiler132QA',bootMs:420000,commandMs:240000,width:1000,he
  assert.ok(initial.finite&&!initial.contextLost&&initial.calls>0&&initial.triangles>0);
  await q.frames(initial.frame,4,180000);
  await q.shot('stage132_land_spoiler');
+ console.log('WORLD159_UI_BUTTONS',JSON.stringify(await q.call('inspect')));
 
  const triggerAir=await q.call('air');
  assert.ok(triggerAir&&triggerAir.transition,'Flight transformation did not start from QA hook');
