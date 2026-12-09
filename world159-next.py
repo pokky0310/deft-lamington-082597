@@ -17,8 +17,7 @@ patch_many([
 qa_page('function animate(manual63){', """
 window.spoiler132QA=(cmd='state')=>{
  if(cmd==='inspect')return [...document.querySelectorAll('button')].map((b,i)=>({i,text:b.innerText,aria:b.getAttribute('aria-label'),title:b.title,id:b.id,disabled:b.disabled}));
- if(cmd==='air'&&flight<.02&&!transition)setMode();
- if(cmd==='land'&&flight>.98&&!transition)setMode();
+ if((cmd==='air'&&flight<.02||cmd==='land'&&flight>.98)&&!transition)document.querySelector('#transform')?.click();
  const supports=spoilerSets.reduce((n,s)=>n+s.posts.length,0);
  let cachedVectors=0,finite=true;
  for(const set of spoilerSets)for(const p of set.posts){
