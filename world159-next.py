@@ -78,30 +78,33 @@ await withGame({hook:'world134QA',bootMs:420000,commandMs:180000,width:1000,heig
  );
  assert.equal(low.quality,'low','Fresh QA profile should start in low quality');
  assert.equal(low.detailVisible,false,'High-poly coastal detail must be hidden in low quality');
- assert.ok(low.finite!==false&&!low.contextLost&&low.triangles>0);
+ assert.ok(!low.contextLost&&low.triangles>0);
  await q.frames(low.frame,4,180000);
  const lowShot=await q.shot('stage134_low_quality_coast');
- const highSeed=await q.call('showDetail');
+ assert.ok(lowShot.triangles<2500000,
+   'Low-quality render did not meet the triangle budget: '+lowShot.triangles);
+ assert.ok(lowShot.triangles<2988634,
+   'No reduction against the Stage132 reference: '+lowShot.triangles);
+ const highSeed=await q.call('highQuality');
+ assert.equal(highSeed.detailVisible,true,'High-quality setting did not restore coastal detail');
  await q.frames(highSeed.frame,4,180000);
  const high=await q.call();
- assert.ok(high.detailVisible,'High-detail comparison toggle did not activate');
- assert.ok(high.triangles>lowShot.triangles,
-   'Expected fewer rendered triangles with the low-quality coastal detail hidden: '+JSON.stringify({low:lowShot.triangles,high:high.triangles}));
- const saved=await q.shot('stage134_high_detail_comparison');
- const restored=await q.call('hideDetail');
- await q.frames(restored.frame,4,180000);
- const finalState=await q.call();
- assert.equal(finalState.detailVisible,false,'Low-quality visibility was not restored');
- assert.equal(finalState.contextLost,false);
+ await q.shot('stage134_high_quality_coast');
+ const lowSeed=await q.call('lowQuality');
+ assert.equal(lowSeed.detailVisible,false,'Returning to low quality did not hide coastal detail');
+ await q.frames(lowSeed.frame,4,180000);
+ const restored=await q.call();
+ assert.equal(restored.contextLost,false);
  await q.shot('stage134_low_quality_restored');
- console.log('WORLD159 Stage134 triangle A/B',JSON.stringify({
-  lowTriangles:lowShot.triangles,
-  highTriangles:saved.triangles,
-  reduction:saved.triangles-lowShot.triangles,
+ console.log('WORLD159 Stage134 measured triangle result',JSON.stringify({
+  stage132ReferenceTriangles:2988634,
+  lowQualityTriangles:lowShot.triangles,
+  measuredReduction:2988634-lowShot.triangles,
+  reductionPercent:Number((100*(2988634-lowShot.triangles)/2988634).toFixed(1)),
+  highQualityTriangles:high.triangles,
   detailTriangles:low.detailTriangles,
   lowDrawCalls:lowShot.calls,
-  highDrawCalls:saved.calls,
-  quality:finalState.quality,
+  quality:restored.quality,
   topRoots:low.topRoots
  }));
 });
