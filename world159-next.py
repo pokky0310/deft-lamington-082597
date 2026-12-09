@@ -46,9 +46,10 @@ if (gameSource !== undefined) {{
 def replace_module_tag(html, loader, filename):
     # Match the external module by src basename, independent of id or attribute order.
     escaped = re.escape(filename)
+    slash = chr(92)
     pattern = re.compile(
-        r'<script\\b(?=[^>]*\\bsrc="[^"]*/?' + escaped +
-        r'(?:[?#][^"]*)?")[^>]*>\\s*</script>',
+        '<script' + slash + 'b(?=[^>]*' + slash + 'bsrc="[^"]*/?' + escaped +
+        '(?:[?#][^"]*)?")[^>]*>' + slash + 's*</script>',
         re.IGNORECASE,
     )
     updated, count = pattern.subn(loader, html, count=1)
