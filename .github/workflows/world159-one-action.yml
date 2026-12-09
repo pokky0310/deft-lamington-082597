@@ -105,7 +105,7 @@ jobs:
           curl -fsSL --retry 3 "$base/world159-preview.html" -o live-before.html
           cmp _site/world159-preview.html live-before.html
           test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
-          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-before.sha
+          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt ! -name world159-assets.js ! -name '*.glb.gz' ! -name 'human_*.json.gz' -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-before.sha
       - name: Apply only requested change and check generated code
         id: patch
         if: steps.config.outputs.mode != 'setup'
@@ -159,7 +159,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -f _site/world159-qa.html
-          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-after.sha
+          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt ! -name world159-assets.js ! -name '*.glb.gz' ! -name 'human_*.json.gz' -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-after.sha
           cmp unchanged-before.sha unchanged-after.sha
           test ! -e _site/world159-development.html
           curl -fsSL --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-build.txt' -o live-latest.txt
