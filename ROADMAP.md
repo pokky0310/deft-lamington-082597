@@ -8,8 +8,8 @@
 - [ ] スマートフォン実機の基準測定条件を定義
 
 ## Stage134 — メインループ調査
-- [ ] 公開HTML moduleのanimateと主要状態を取得・解析
-- [ ] animate内の処理を入力・カメラ・物理・AI・ワールド・UI・描画へ分類
+- [x] 公開HTML moduleのanimateと主要状態を取得・解析
+- [x] animate内の主要責務を入力・カメラ・車両・交通・変形・ワールド分岐・描画に分類（詳細な責務分離は継続）
 - [ ] 毎フレームnew / clone / 配列生成 / DOM検索の候補を抽出
 - [ ] 既存の動作と負荷の基準値を保存
 - [ ] 削除ではなく置換・統合を優先して重複処理を整理
@@ -27,3 +27,15 @@
 - グラフィック品質とワールド拡張
 
 各Stageは実装・関連QA・実撮影・公開確認が終わった範囲のみ完了にする。未測定・未確認の項目は完了にしない。
+
+## Stage134 — 三角形数の削減
+- [x] low / mobileで高密度coastal detailを描画対象から外し、highで復帰
+- [x] low / mobileでforest floor / garden shrubs / garden canopyのmobile variantを選択
+- [x] 実ブラウザで低 / 高画質の描画triangles・draw callsを記録
+- [ ] coastal detailの低画質用軽量GLBを作成し、非表示ではなくロード容量・GPUメモリも削減
+- [ ] 高画質5.94M trianglesの寄与元を屋外・住宅・地下に分けて調査
+
+## Stage135 — メインループの割当削減
+- [ ] animate内のカメラ更新にある毎フレームVector3生成とcloneを再利用ベクトルへ置換
+- [ ] 通常視点 / 一人称 / 車内視点を実ブラウザで検証
+- [ ] 変更前後のGC / frame timeを取得可能な範囲で比較
