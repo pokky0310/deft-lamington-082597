@@ -1,18 +1,25 @@
 # ASSET REGISTRY
 
-> 現時点で3Dモデル・テクスチャ全件の棚卸しは未完了。以下は開発基盤で確認できた範囲のみ。
+> mainブランチの追跡対象ファイルとStage132までの記録から確認できた範囲。公開HTMLに埋め込まれた素材やartifact内部の全件棚卸しは未完了。
+
+## 確認できた資産群
 
 | Asset / group | 形式・用途 | 読込 / 管理 | 最適化状況 |
 |---|---|---|---|
 | ゲーム本体 | HTML / JS module | Pages artifactのworld159-preview.html | 単一module内の構造調査が必要 |
-| 車両・スポイラー関連 | Three.js mesh / geometry | ゲームmodule内で生成・参照 | Stage132でスポイラー支持部のVector3再利用 |
-| 3D外部素材 | GLB等 | 個別一覧未取得 | 未監査 |
+| 車両・スポイラー関連 | Three.js mesh / geometry | ゲームmodule内で生成・参照 | Stage132で支持部Vector3再利用 |
+| 人物モーション補助 | JS差分ファイル | world159-motion74.js / 75.js / 82.js | WeakMap等のcache使用箇所あり。公開版への適用状況は未確認 |
+| 建築・室内補助 | JS差分ファイル | world159-static66.js / world159-interior81.js / world159-civic.js | バッチ化・材質共有のコード断片あり。現行適用状況は未確認 |
+| 地形・植生補助 | JS差分ファイル | world159-curve58.js / 59.js / grass60.js / valley70.js | 曲線メッシュ・地形処理。実際の素材数は未集計 |
+| 衝突・LOD・性能補助 | Python差分生成ファイル | world159-collision.py / world159-lod*.py / world159-performance*.py | 生成処理の存在を確認。現行公開版への適用状況は未確認 |
+| 3D外部素材 | GLB等 | main tree上で対象ファイルを全件確認できていない | 未監査 |
 | テクスチャ | 画像等 | 個別一覧未取得 | 圧縮形式・重複・atlas状況は未監査 |
 | QA撮影 | PNG | Actions artifact world159-real-game | ゲーム素材ではなく検証成果物 |
 
 ## 次回棚卸し
-- 実際の読み込みURL / ファイル名 /形式 /容量を抽出
+- 実際の読み込みURL / ファイル名 / 形式 / 容量を抽出
 - 重複ロードと共有可能な素材を特定
 - GLBごとのmesh / material / texture / triangle数を記録
 - LODの有無と遠距離代替表現を記録
 - 使用箇所と削除影響を確認してから不要素材を判定
+- 補助スクリプトの現行適用状況を公開HTMLと照合する
