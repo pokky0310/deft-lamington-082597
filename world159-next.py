@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage140: semantics-preserving JS whitespace minification; gameplay runtime unchanged"
+LABEL = "WORLD159 Stage140: module-aware semantics-preserving JS whitespace minification; gameplay runtime unchanged"
 QA = "visual"
 
 import gzip
@@ -99,7 +99,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
     subprocess.run(
         [
             "npx", "--yes", "terser@5", str(public_js),
-            "--no-compress", "--no-mangle",
+            "--module", "--no-compress", "--no-mangle",
             "--format", "comments=false",
             "--output", str(candidate),
         ],
