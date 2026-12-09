@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage137: compressed assets, selected-gender loading, and post-start scenery streaming"
+LABEL = "WORLD159 Stage138: external game module for smaller HTML and independent browser caching"
 QA = "visual"
 
 import base64
@@ -369,3 +369,24 @@ async function checkStartup(mobile){
 await checkStartup(false);
 await checkStartup(true);
 """)
+
+
+# Stage138: move the large inline game module into same-origin external files.
+# The QA page gets its own instrumented copy; the published game never receives QA hooks.
+def externalize_module(html_path, js_name):
+    html_path = Path(html_path)
+    source = html_path.read_text(encoding="utf-8")
+    pattern = re.compile(r'<script type="module" id="world47Module">(.*?)</script>', re.S)
+    match = pattern.search(source)
+    if not match:
+        raise RuntimeError(f"Stage138: inline game module missing in {html_path}")
+    module = match.group(1)
+    if not module.strip():
+        raise RuntimeError(f"Stage138: empty game module in {html_path}")
+    (Path("_site") / js_name).write_text(module, encoding="utf-8")
+    replacement = f'<script type="module" id="world47Module" src="{js_name}"></script>'
+    html_path.write_text(source[:match.start()] + replacement + source[match.end():], encoding="utf-8")
+    print(f"WORLD159 Stage138: externalized {len(module.encode('utf-8')):,} module bytes -> {js_name}")
+
+externalize_module("_site/world159-preview.html", "world159-game.js")
+externalize_module("_site/world159-qa.html", "world159-game-qa.js")
