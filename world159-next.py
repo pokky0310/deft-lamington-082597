@@ -56,9 +56,9 @@ source = public_js.read_text(encoding="utf-8")
 if not source.strip():
     raise RuntimeError("Stage139: game module is empty")
 # Blob modules must not rely on a relative module graph or import.meta URL.
-if re.search(r"(?m)^\\s*import\\s+(?!\\()", source):
+if re.search(r"(?m)^\s*import\s+(?!\()", source):
     raise RuntimeError("Stage139: static imports found; blob module loading would change their resolution")
-if re.search(r"\\bimport\\s*\\(", source) or "import.meta" in source:
+if re.search(r"\bimport\s*\(", source) or "import.meta" in source:
     raise RuntimeError("Stage139: dynamic import or import.meta found; retain file URL semantics")
 
 # Compress at build time. Keep the uncompressed file as a compatibility fallback.
@@ -96,13 +96,12 @@ Path("_site/world159-game-qa.js").write_text(qa_js, encoding="utf-8")
 Path("_site/world159-game-qa.js.gz").write_bytes(gzip.compress(qa_js.encode("utf-8"), compresslevel=9, mtime=0))
 
 page = Path("_site/world159-preview.html")
-html = page.read_text(encoding="utf-8")
-html = replace_module_tag(html, make_loader("world159-game.js.gz", "world159-game.js"), "world159-game.js")
+original_html = page.read_text(encoding="utf-8")
+html = replace_module_tag(original_html, make_loader("world159-game.js.gz", "world159-game.js"), "world159-game.js")
 page.write_text(html, encoding="utf-8")
 
 qa_page = Path("_site/world159-qa.html")
-qa_html = html
-qa_html = replace_module_tag(qa_html, make_loader("world159-game-qa.js.gz", "world159-game-qa.js"), "world159-game.js")
+qa_html = replace_module_tag(original_html, make_loader("world159-game-qa.js.gz", "world159-game-qa.js"), "world159-game.js")
 qa_page.write_text(qa_html, encoding="utf-8")
 print("WORLD159 Stage139: public and QA pages now bootstrap the gzip module with native browser decompression")
 
