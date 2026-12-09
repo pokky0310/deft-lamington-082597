@@ -62,6 +62,23 @@ def replace_module_tag(html, loader, filename):
         )
     return updated
 
+def replace_bootstrap_tag(html, loader):
+    # Stage139 already uses an inline module bootstrap with id=world47Module.
+    # Replace that bootstrap, not a nonexistent external script src tag.
+    pattern = re.compile(
+        r'<script\b(?=[^>]*\btype\s*=\s*["\']module["\'])'
+        r'(?=[^>]*\bid\s*=\s*["\']world47Module["\'])[^>]*>.*?</script>',
+        re.IGNORECASE | re.DOTALL,
+    )
+    updated, count = pattern.subn(lambda _match: loader, html, count=1)
+    if count != 1:
+        ids = re.findall(r'<script\b[^>]*\bid\s*=\s*["\'][^"\']+["\'][^>]*>', html, re.IGNORECASE)
+        raise RuntimeError(
+            f"Stage140: expected one inline world47Module bootstrap, got {count}; "
+            f"identified script tags={ids[:8]}"
+        )
+    return updated
+
 # The Stage138 build already has the public game module as a separate JS file.
 public_js = Path("_site/world159-game.js")
 if not public_js.exists():
@@ -137,11 +154,11 @@ print(f"WORLD159 Stage140: game JS {minified_bytes:,} -> gzip {len(compressed):,
 
 page = Path("_site/world159-preview.html")
 original_html = page.read_text(encoding="utf-8")
-html = replace_module_tag(original_html, make_loader("world159-game.js.gz", "world159-game.js"), "world159-game.js")
+html = replace_bootstrap_tag(original_html, make_loader("world159-game.js.gz", "world159-game.js"))
 page.write_text(html, encoding="utf-8")
 
 qa_page = Path("_site/world159-qa.html")
-qa_html = replace_module_tag(original_html, make_loader("world159-game-qa.js.gz", "world159-game-qa.js"), "world159-game.js")
+qa_html = replace_bootstrap_tag(original_html, make_loader("world159-game-qa.js.gz", "world159-game-qa.js"))
 qa_page.write_text(qa_html, encoding="utf-8")
 print("WORLD159 Stage139: public and QA pages now bootstrap the gzip module with native browser decompression")
 
