@@ -28,3 +28,13 @@
 - ROADMAP.mdを更新し、文書整備と公開HTML moduleの未調査部分を分離。
 - 公開ゲーム本体はPages artifact内の巨大な単一HTML moduleであり、リポジトリ内の補助スクリプトを実行時コードと混同しない方針を明文化。
 - この工程ではゲーム本体コードの変更・公開は行っていない。
+
+## 2026-12-09 — WORLD159 Stage134
+- 低画質 / mobile品質では「WORLD131 coastal woodland and roadside」を非表示にし、high / standardでは表示する。品質変更時にも表示状態を切り替える。
+- 低画質 / mobile品質でforest floor、garden shrubs、garden canopyに軽量GLB variantを選択。
+- 実ブラウザQAで低画質1,979,170 triangles / 729 draw calls、高画質5,941,733 triangles / 4,627 draw callsを記録。WebGL contextLost=false、console exceptionなし。
+- 低画質では973,956 triangles / 88 meshesのcoastal detailを描画対象から外し、高画質へ戻すと表示復帰することを確認。
+- 低画質のforest floorはmobile variantの128,260 trianglesを確認。
+- Stage132のQA基準2,988,634 trianglesと比較すると、今回の低画質初期画面は1,009,464 triangles少ない（約33.8%減）。単一QA視点・headless Chrome/SwiftShaderでの比較であり、全エリア・実機の削減率を保証するものではない。
+- GitHub Actions run #47 / 48293466781: success。実ブラウザ撮影3枚、構文・QA・Pages公開HTML/marker照合に合格。
+- 注意: coastal detailは低画質時も読み込み済みでvisible=falseとするため、描画三角形は減るが、このモデルのロードメモリや転送量は削減していない。
