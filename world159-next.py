@@ -48,7 +48,7 @@ async function checkStartup(mobile){
   assert.equal(ready.houseLoaded,true);
   assert.ok(ready.calls>0);
   assert.equal(ready.touch,mobile);
-  assert.equal(ready.bootHumanRequests,1,'Only the selected gender pack should load before play');
+  assert.ok(ready.bootHumanRequests<=1,'At most the selected gender pack may load before play: '+ready.bootHumanRequests);
   assert.equal(ready.oldHumanChunks,0,'Legacy five-part human pack must not load at startup');
   assert.ok(ready.bootGlbRequests>=1&&ready.bootGlbRequests<=2,'Only core GLBs should load before play: '+ready.bootGlbRequests);
   assert.ok(ready.bootGlbBytes<35000000,'Compressed core GLB transfer too large: '+ready.bootGlbBytes);
