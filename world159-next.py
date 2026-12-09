@@ -40,7 +40,7 @@ window.spoiler132QA=(cmd='state')=>{
 };
 """)
 
-write_qa(`import {withGame} from './world159-qa-shortcuts.mjs';
+write_qa("""import {withGame} from './world159-qa-shortcuts.mjs';
 import assert from 'node:assert/strict';
 
 await withGame({hook:'spoiler132QA',bootMs:420000,commandMs:240000,width:1000,height:650},async q=>{
@@ -69,4 +69,4 @@ await withGame({hook:'spoiler132QA',bootMs:420000,commandMs:240000,width:1000,he
  await q.shot('stage132_return_land_spoiler');
  console.log('WORLD159 Stage132 spoiler QA',JSON.stringify({initial,airState,landState}));
 });
-`);
+""")\n
