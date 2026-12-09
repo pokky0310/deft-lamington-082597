@@ -64,3 +64,14 @@
 - メインループは今後、入力 / カメラ / 車両 / 交通 / ワールド / UI / 描画に段階分割する候補。現時点で全面分割は未実施。
 - Stage134の品質制御: `setQuality()` が `WORLD131 coastal woodland and roadside` の可視状態を低 / mobileと標準 / highで切り替える。GLB自体は低画質時もロード済み。
 - 低 / mobileでforest floor、garden shrubs、garden canopyにmobile GLB variantを選ぶ。
+
+## Stage135 — main loop camera scratch
+- `animate(manual63)`直前にmodule-scope scratch vectorを5個確保:
+  - `cameraLookTarget134`
+  - `cameraLocalOffset134`
+  - `cameraSight134`
+  - `cameraAimDirection134`
+  - `cameraAimTarget134`
+- 毎フレームのlook target / first-person offset / sight target / third-person aim direction / aim targetで再利用する。
+- `cPos.clone()`は`cameraAimTarget134.copy(cPos).addScaledVector(cameraAimDirection134,100)`に置換。
+- 変更前にanimate本体内で確認した4箇所の`new THREE.Vector3`と1箇所のcloneを削除。これはカメラ更新経路の明示的な割当削減であり、呼び出し先全体の割当ゼロを意味しない。
