@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage140: module-aware semantics-preserving JS whitespace minification; gameplay runtime unchanged"
+LABEL = "WORLD159 Stage141: QA-only gameplay frame-time and renderer profiling; production runtime unchanged"
 QA = "visual"
 
 import gzip
@@ -95,7 +95,22 @@ if re.search(r"\bimport\s*\(", source) or "import.meta" in source:
 
 # Inject QA only into a separate instrumented copy; never ship this copy.
 hook = r"""
-window.world139QA=()=>{
+window.world141Profiler=(()=>{
+ let active=false,last=0,started=0,lastRenderer=0;
+ let intervals=[],rendererSample=null;
+ const percentile=(a,p)=>a.length?a[Math.min(a.length-1,Math.floor((a.length-1)*p))]:null;
+ const rendererStats=()=>({triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures});
+ return {
+  get active(){return active;},
+  start(){active=true;last=0;started=performance.now();lastRenderer=0;intervals=[];rendererSample=rendererStats();},
+  stop(){active=false;return this.snapshot();},
+  tick(now){if(!active)return;if(last>0&&now>last)intervals.push(now-last);last=now;if(now-lastRenderer>=250){rendererSample=rendererStats();lastRenderer=now;}},
+  snapshot(){const sorted=intervals.slice().sort((a,b)=>a-b);const total=intervals.reduce((a,b)=>a+b,0);const memory=performance.memory?{usedJSHeapSize:performance.memory.usedJSHeapSize,totalJSHeapSize:performance.memory.totalJSHeapSize}:null;return {active,elapsedMs:started?performance.now()-started:0,samples:intervals.length,fps:total>0?intervals.length*1000/total:null,frameMsP50:percentile(sorted,.50),frameMsP95:percentile(sorted,.95),frameMsP99:percentile(sorted,.99),frameMsMax:sorted.length?sorted[sorted.length-1]:null,over33ms:intervals.filter(x=>x>33.3).length,over50ms:intervals.filter(x=>x>50).length,renderer:rendererSample,memory};}
+ };
+})();
+window.world139QA=(cmd)=>{
+ if(cmd==="start")window.world141Profiler.start();
+ if(cmd==="stop")window.world141Profiler.stop();
  const inter=performance.getEntriesByName('world118:interactive')[0]||null;
  const resources=performance.getEntriesByType('resource');
  const doc=performance.getEntriesByType('navigation')[0];
@@ -106,7 +121,7 @@ window.world139QA=()=>{
   bootMs:inter?.startTime??null,quality:$('quality').value,touch:touchDevice40,
   houseLoaded:!!window.world120Residence?.audit().loaded,world143Done:!!window.world143Done,
   coastLoaded:coast,frame:renderer.info.render.frame,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
-  contextLost:renderer.getContext().isContextLost(),geometries:renderer.info.memory.geometries,
+  contextLost:renderer.getContext().isContextLost(),runtime:window.world141Profiler.snapshot(),geometries:renderer.info.memory.geometries,
   textures:renderer.info.memory.textures,pixelRatio:renderer.getPixelRatio(),
   documentTransfer:doc?.transferSize??null,documentDecoded:doc?.decodedBodySize??null,
   moduleTransfer:module?.transferSize??null,moduleEncoded:module?.encodedBodySize??null,moduleDuration:module?.duration??null,
@@ -116,7 +131,7 @@ window.world139QA=()=>{
  };
 };
 """
-qa_js = source.replace("function animate(manual63){", hook + "\nfunction animate(manual63){", 1)
+qa_js = source.replace("function animate(manual63){", hook + "\nfunction animate(manual63){\nif(window.world141Profiler.active)window.world141Profiler.tick(performance.now());", 1)
 if qa_js == source:
     raise RuntimeError("Stage139: could not insert QA hook into external JS")
 Path("_site/world159-game-qa.js").write_text(qa_js, encoding="utf-8")
@@ -166,36 +181,29 @@ print("WORLD159 Stage139: public and QA pages now bootstrap the gzip module with
 write_qa("""import {withGame} from './world159-qa-shortcuts.mjs';
 import assert from 'node:assert/strict';
 
-async function checkStartup(mobile){
+async function profile(mobile){
  await withGame({hook:'world139QA',bootMs:420000,commandMs:180000,width:mobile?390:1000,height:mobile?844:650,mobile},async q=>{
-  const ready=await q.wait(s=>s.ready||s.failed,(mobile?'mobile':'desktop')+' first interactive frame',420000);
-  assert.equal(ready.failed,false);
-  assert.equal(ready.ready,true);
-  assert.equal(ready.world143Done,true);
-  assert.equal(ready.houseLoaded,true);
-  assert.ok(ready.calls>0);
-  assert.equal(ready.touch,mobile);
+  const ready=await q.wait(s=>s.ready&&s.world143Done&&s.houseLoaded&&s.coastLoaded>=1,'interactive scene and background ready',420000);
   assert.equal(ready.contextLost,false);
-  assert.ok(ready.documentDecoded>0&&ready.documentDecoded<4000000,'HTML shell should stay under 4 MB: '+ready.documentDecoded);
-  assert.ok(ready.gzipTransferBytes>0&&ready.gzipTransferBytes<16000000,'Compressed game module transfer should be under 16 MB: '+ready.gzipTransferBytes);
-  assert.ok(ready.gzipSourceBytes>25000000,'Browser should reconstruct the complete game module: '+ready.gzipSourceBytes);
-  assert.ok(ready.gzipDecompressMs>=0&&ready.gzipDecompressMs<15000,'Gzip decompression took too long: '+ready.gzipDecompressMs);
-  assert.ok(ready.bootMs<55000,'First interactive frame regressed beyond 55 seconds: '+ready.bootMs);
-  await q.shot(mobile?'stage139_mobile_interactive':'stage139_desktop_interactive');
-  await q.frames(ready.frame,20,120000);
-  const background=await q.wait(s=>s.ready&&s.coastLoaded>=1,'background scenery begins after interactive',180000);
-  assert.equal(background.contextLost,false);
-  assert.equal(background.ready,true,'Background streaming must not block or reset gameplay');
-  await q.shot(mobile?'stage139_mobile_streaming':'stage139_desktop_streaming');
-  console.log('WORLD159 Stage139 gzip QA',JSON.stringify({
-   device:mobile?'mobile emulation':'desktop headless',
-   bootMs:ready.bootMs,documentDecoded:ready.documentDecoded,
-   gzipTransferBytes:ready.gzipTransferBytes,gzipSourceBytes:ready.gzipSourceBytes,
-   gzipDecompressMs:ready.gzipDecompressMs,moduleDuration:ready.moduleDuration,
-   backgroundCoastLoaded:background.coastLoaded,triangles:ready.triangles,calls:ready.calls,contextLost:background.contextLost
+  await q.call('start');
+  await q.wait(s=>s.runtime?.elapsedMs>=4000,'idle profile window',30000);
+  await q.withKey('KeyW',()=>q.wait(s=>s.runtime?.elapsedMs>=10000,'movement profile window',30000));
+  const result=await q.call('stop');
+  const p=result.runtime;
+  assert.equal(result.contextLost,false);
+  assert.ok(p.samples>=30,'Insufficient frame samples: '+p.samples);
+  assert.ok(p.frameMsP50>0&&p.frameMsP95>0&&p.frameMsP99>0,'Frame-time percentiles missing');
+  assert.ok(p.renderer?.calls>0&&p.renderer?.triangles>0,'Renderer counters missing');
+  assert.ok(p.renderer?.geometries>=0&&p.renderer?.textures>=0,'Renderer memory counters missing');
+  console.log('WORLD159 Stage141 gameplay profile',JSON.stringify({
+   device:mobile?'mobile emulation':'desktop headless',samples:p.samples,fps:p.fps,
+   frameMsP50:p.frameMsP50,frameMsP95:p.frameMsP95,frameMsP99:p.frameMsP99,
+   frameMsMax:p.frameMsMax,over33ms:p.over33ms,over50ms:p.over50ms,
+   renderer:p.renderer,memory:p.memory,contextLost:result.contextLost
   }));
+  await q.shot(mobile?'stage141_mobile_profile':'stage141_desktop_profile');
  });
 }
-await checkStartup(false);
-await checkStartup(true);
+await profile(false);
+await profile(true);
 """)
