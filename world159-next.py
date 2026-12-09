@@ -51,7 +51,10 @@ await withGame({hook:'spoiler132QA',bootMs:420000,commandMs:240000,width:1000,he
  assert.ok(initial.finite&&!initial.contextLost&&initial.calls>0&&initial.triangles>0);
  await q.frames(initial.frame,4,180000);
  await q.shot('stage132_land_spoiler');
- console.log('WORLD159_UI_BUTTONS',JSON.stringify(await q.call('inspect')));
+ console.log('WORLD159_VISIBLE_BUTTONS',JSON.stringify(await q.call('inspect')));
+ await q.call('terminal');
+ await q.frames(initial.frame,2,180000);
+ console.log('WORLD159_TERMINAL_BUTTONS',JSON.stringify(await q.call('inspect')));
 
  const triggerAir=await q.call('air');
  assert.ok(triggerAir&&triggerAir.transition,'Flight transformation did not start from QA hook');
