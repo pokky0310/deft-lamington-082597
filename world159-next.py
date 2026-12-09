@@ -44,13 +44,11 @@ if (gameSource !== undefined) {{
 </script>"""
 
 def replace_module_tag(html, loader, filename):
-    # Match the actual external module script by its src basename. The deployed
-    # Stage139 shell may use a relative "./" prefix or a different attribute order
-    # and does not guarantee the old bootstrap id.
+    # Match the external module by src basename, independent of id or attribute order.
     escaped = re.escape(filename)
     pattern = re.compile(
-        r'<script\\b(?=[^>]*\\bsrc=["\\'][^"\\']*/?' + escaped +
-        r'(?:[?#][^"\\']*)?["\\'])[^>]*>\\s*</script>',
+        r'<script\\b(?=[^>]*\\bsrc="[^"]*/?' + escaped +
+        r'(?:[?#][^"]*)?")[^>]*>\\s*</script>',
         re.IGNORECASE,
     )
     updated, count = pattern.subn(loader, html, count=1)
