@@ -30,6 +30,8 @@ patch_many([
 qa_page('function animate(manual63){', """
 window.world134QA=(cmd='state')=>{
  const detail=scene.getObjectByName('WORLD131 coastal woodland and roadside');
+ if(cmd==='highQuality'){$('quality').value='high';setQuality();}
+ if(cmd==='lowQuality'){$('quality').value='low';setQuality();}
  if(cmd==='showDetail'&&detail)detail.visible=true;
  if(cmd==='hideDetail'&&detail)detail.visible=false;
  const countTriangles=root=>{
