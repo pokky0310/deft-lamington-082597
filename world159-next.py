@@ -53,4 +53,4 @@ await withGame({hook:'spoiler132QA',bootMs:420000,commandMs:240000,width:1000,he
  await q.shot('stage132_land_spoiler');
  console.log('WORLD159 Stage132 spoiler allocation QA',JSON.stringify(state));
 });
-"""))
+""""")
