@@ -44,17 +44,22 @@ if (gameSource !== undefined) {{
 </script>"""
 
 def replace_module_tag(html, loader, filename):
-    # Match the external module by src basename, independent of id or attribute order.
+    # Match the external module by src basename, allowing either quote style,
+    # whitespace around '=', query strings, and arbitrary attribute ordering.
     escaped = re.escape(filename)
-    slash = chr(92)
     pattern = re.compile(
-        '<script' + slash + 'b(?=[^>]*' + slash + 'bsrc="[^"]*/?' + escaped +
-        '(?:[?#][^"]*)?")[^>]*>' + slash + 's*</script>',
+        r'<script\\b(?=[^>]*\\bsrc\\s*=\\s*["\\'][^"\\']*/?'
+        + escaped
+        + r'(?:[?#][^"\\']*)?["\\'])[^>]*>\\s*</script>',
         re.IGNORECASE,
     )
-    updated, count = pattern.subn(loader, html, count=1)
+    updated, count = pattern.subn(lambda _match: loader, html, count=1)
     if count != 1:
-        raise RuntimeError(f"Stage140: expected one external module tag ending in {filename}, got {count}")
+        tags = re.findall(r'<script\\b[^>]*\\bsrc\\s*=\\s*["\\'][^"\\']*["\\'][^>]*>', html, re.IGNORECASE)
+        raise RuntimeError(
+            f"Stage140: expected one external module tag ending in {filename}, got {count}; "
+            f"script src tags={tags[:8]}"
+        )
     return updated
 
 # The Stage138 build already has the public game module as a separate JS file.
