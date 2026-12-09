@@ -52,7 +52,7 @@ await withGame({hook:'spoiler132QA',bootMs:420000,commandMs:240000,width:1000,he
  await q.frames(initial.frame,4,180000);
  await q.shot('stage132_land_spoiler');
 
- await q.call('air');
+ await q.key('KeyF',true);\n await q.key('KeyF',false);
  const airborne=await q.wait(s=>s.ready&&s.flight>.985&&!s.transition,'complete flight transformation',180000);
  await q.frames(airborne.frame,5,180000);
  const airState=await q.call();
@@ -60,7 +60,7 @@ await withGame({hook:'spoiler132QA',bootMs:420000,commandMs:240000,width:1000,he
  assert.ok(airState.finite&&!airState.contextLost&&airState.calls>0&&airState.triangles>0);
  await q.shot('stage132_air_spoiler');
 
- await q.call('land');
+ await q.key('KeyF',true);\n await q.key('KeyF',false);
  const landed=await q.wait(s=>s.ready&&s.flight<.015&&!s.transition,'complete return to land mode',180000);
  await q.frames(landed.frame,4,180000);
  const landState=await q.call();
