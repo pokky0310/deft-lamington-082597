@@ -1,9 +1,11 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage139: gzip-compressed game module with browser-side streaming decompression"
+LABEL = "WORLD159 Stage140: semantics-preserving JS whitespace minification; gameplay runtime unchanged"
 QA = "visual"
 
 import gzip
 import re
+import subprocess
+import tempfile
 from pathlib import Path
 
 from world159_batch import write_qa
@@ -45,7 +47,7 @@ def replace_module_tag(html, loader, filename):
     pattern = re.compile(r'<script type="module" id="world47Module" src="' + re.escape(filename) + r'"></script>')
     updated, count = pattern.subn(loader, html, count=1)
     if count != 1:
-        raise RuntimeError(f"Stage139: expected one external module tag for {filename}, got {count}")
+        raise RuntimeError(f"Stage140: expected one external module tag for {filename}, got {count}")
     return updated
 
 # The Stage138 build already has the public game module as a separate JS file.
@@ -60,11 +62,6 @@ if re.search(r"(?m)^\s*import\s+(?!\()", source):
     raise RuntimeError("Stage139: static imports found; blob module loading would change their resolution")
 if re.search(r"\bimport\s*\(", source) or "import.meta" in source:
     raise RuntimeError("Stage139: dynamic import or import.meta found; retain file URL semantics")
-
-# Compress at build time. Keep the uncompressed file as a compatibility fallback.
-compressed = gzip.compress(source.encode("utf-8"), compresslevel=9, mtime=0)
-Path("_site/world159-game.js.gz").write_bytes(compressed)
-print(f"WORLD159 Stage139: game JS {len(source.encode('utf-8')):,} -> gzip {len(compressed):,} bytes ({len(compressed)/len(source.encode('utf-8')):.1%})")
 
 # Inject QA only into a separate instrumented copy; never ship this copy.
 hook = r"""
@@ -94,6 +91,37 @@ if qa_js == source:
     raise RuntimeError("Stage139: could not insert QA hook into external JS")
 Path("_site/world159-game-qa.js").write_text(qa_js, encoding="utf-8")
 Path("_site/world159-game-qa.js.gz").write_bytes(gzip.compress(qa_js.encode("utf-8"), compresslevel=9, mtime=0))
+
+# Remove whitespace/comments only. Runtime compression and identifier mangling are
+# deliberately disabled to preserve gameplay logic, dynamic lookups, and hot-path code.
+with tempfile.TemporaryDirectory() as temp_dir:
+    candidate = Path(temp_dir) / "world159-game.min.js"
+    subprocess.run(
+        [
+            "npx", "--yes", "terser@5", str(public_js),
+            "--no-compress", "--no-mangle",
+            "--format", "comments=false",
+            "--output", str(candidate),
+        ],
+        check=True,
+        timeout=300,
+    )
+    minified = candidate.read_text(encoding="utf-8")
+if not minified.strip():
+    raise RuntimeError("Stage140: minifier produced an empty module")
+original_bytes = len(source.encode("utf-8"))
+minified_bytes = len(minified.encode("utf-8"))
+if minified_bytes < original_bytes:
+    print(f"WORLD159 Stage140: whitespace-only minification {original_bytes:,} -> {minified_bytes:,} bytes ({1-minified_bytes/original_bytes:.1%} smaller)")
+else:
+    minified = source
+    minified_bytes = original_bytes
+    print("WORLD159 Stage140: minification did not reduce source; retaining original")
+
+public_js.write_text(minified, encoding="utf-8")
+compressed = gzip.compress(minified.encode("utf-8"), compresslevel=9, mtime=0)
+Path("_site/world159-game.js.gz").write_bytes(compressed)
+print(f"WORLD159 Stage140: game JS {minified_bytes:,} -> gzip {len(compressed):,} bytes ({len(compressed)/minified_bytes:.1%})")
 
 page = Path("_site/world159-preview.html")
 original_html = page.read_text(encoding="utf-8")
