@@ -28,3 +28,14 @@
 - [x] console exceptionなし
 - [x] 一時QAページ削除・既存アセット差分確認
 - [x] Pages公開後のHTML・build marker一致
+
+## Stage134 — 低 / 高画質の三角形QA
+- [x] 初期lowでcoastal detail 141aが非表示
+- [x] highへ切替時にcoastal detail 141aが表示
+- [x] lowへ戻した際に非表示へ復帰
+- [x] low: 1,979,170 triangles / 729 draw calls
+- [x] high: 5,941,733 triangles / 4,627 draw calls
+- [x] forest floor mobile variant 128,260 triangles
+- [x] 実ゲームPNG 3枚
+- [x] WebGL contextLost=false、console exceptionなし
+- [x] Pages公開HTML / marker照合
