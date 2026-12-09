@@ -12,6 +12,7 @@ from world159_batch import write_qa
 
 def make_loader(gzip_name, fallback_name):
     return f"""<script type="module" id="world47Module">
+/* WORLD159 Stage140: gzip bootstrap for minified production module. */
 const compressedAsset = {gzip_name!r};
 const fallbackAsset = {fallback_name!r};
 let gameSource;
