@@ -55,3 +55,12 @@
 - mainのGit treeに存在することと、公開ゲームで実行されることを混同しない。
 - 関数名は実ファイルで確認できたものだけ記載する。
 - 未確認の依存関係や適用状況は推測で埋めない。
+
+## Stage134で確認した実行時構造
+- 公開HTML内のThree.js moduleは約30.8MB。Three.js本体・GLTFLoader・GeometryUtils等のバンドルとゲーム実装が同居する。
+- renderer / scene / camera / rigの初期化はmodule後半のアプリケーション領域にある。
+- アプリケーション領域で名前付きfunction宣言を約819件検出（補助・生成関数を含み、モジュール全体の総数ではない）。
+- メインループは `animate(manual63)`。関数本体は約20.9KBで、入力・移動、交通、変形、車両、カメラ、海洋 / 地下 / ガレージ分岐、描画・FPS集計などをまとめて扱う。
+- メインループは今後、入力 / カメラ / 車両 / 交通 / ワールド / UI / 描画に段階分割する候補。現時点で全面分割は未実施。
+- Stage134の品質制御: `setQuality()` が `WORLD131 coastal woodland and roadside` の可視状態を低 / mobileと標準 / highで切り替える。GLB自体は低画質時もロード済み。
+- 低 / mobileでforest floor、garden shrubs、garden canopyにmobile GLB variantを選ぶ。
