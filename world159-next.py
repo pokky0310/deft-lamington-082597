@@ -48,14 +48,14 @@ def replace_module_tag(html, loader, filename):
     # whitespace around '=', query strings, and arbitrary attribute ordering.
     escaped = re.escape(filename)
     pattern = re.compile(
-        r'<script\\b(?=[^>]*\\bsrc\\s*=\\s*["\\'][^"\\']*/?'
+        r'<script\b(?=[^>]*\bsrc\s*=\s*["\'][^"\']*/?'
         + escaped
-        + r'(?:[?#][^"\\']*)?["\\'])[^>]*>\\s*</script>',
+        + r'(?:[?#][^"\']*)?["\'])[^>]*>\s*</script>',
         re.IGNORECASE,
     )
     updated, count = pattern.subn(lambda _match: loader, html, count=1)
     if count != 1:
-        tags = re.findall(r'<script\\b[^>]*\\bsrc\\s*=\\s*["\\'][^"\\']*["\\'][^>]*>', html, re.IGNORECASE)
+        tags = re.findall(r'<script\b[^>]*\bsrc\s*=\s*["\'][^"\']*["\'][^>]*>', html, re.IGNORECASE)
         raise RuntimeError(
             f"Stage140: expected one external module tag ending in {filename}, got {count}; "
             f"script src tags={tags[:8]}"
