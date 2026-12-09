@@ -44,10 +44,18 @@ if (gameSource !== undefined) {{
 </script>"""
 
 def replace_module_tag(html, loader, filename):
-    pattern = re.compile(r'<script type="module" id="world47Module" src="' + re.escape(filename) + r'"></script>')
+    # Match the actual external module script by its src basename. The deployed
+    # Stage139 shell may use a relative "./" prefix or a different attribute order
+    # and does not guarantee the old bootstrap id.
+    escaped = re.escape(filename)
+    pattern = re.compile(
+        r'<script\\b(?=[^>]*\\bsrc=["\\'][^"\\']*/?' + escaped +
+        r'(?:[?#][^"\\']*)?["\\'])[^>]*>\\s*</script>',
+        re.IGNORECASE,
+    )
     updated, count = pattern.subn(loader, html, count=1)
     if count != 1:
-        raise RuntimeError(f"Stage140: expected one external module tag for {filename}, got {count}")
+        raise RuntimeError(f"Stage140: expected one external module tag ending in {filename}, got {count}")
     return updated
 
 # The Stage138 build already has the public game module as a separate JS file.
