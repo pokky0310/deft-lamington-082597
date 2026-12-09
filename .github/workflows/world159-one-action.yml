@@ -1,5 +1,6 @@
-name: WORLD159 one-action release
-# Future edits: update only world159-next.py. Initial setup is read-only.
+name: TRANSFORMING WORLD — Stage Batch
+run-name: Stage batch · ${{ inputs.apply_patch && 'apply + verify + publish' || 'read-only check' }}
+# One dispatch runs the complete batch; keep all feature edits in world159-next.py.
 on:
   push:
     branches: [main]
@@ -9,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       apply_patch:
-        description: "Apply the current patch (unchecked = read-only verification)"
+        description: "ON = apply every change in the current Stage, run full QA, and publish only if all checks pass. OFF = read-only check."
         type: boolean
         default: false
 permissions:
