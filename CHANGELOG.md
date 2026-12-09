@@ -14,3 +14,9 @@
 - STAGE-BATCH.mdを追加し、apply_patchのON/OFFと公開条件を文書化。
 - 直近のmain HEAD: 52458d694fc8db5b5fff9bc91fafcb28d6547324。
 - Stage132のゲーム公開は上記成功runで確認。後続の文書・workflow補助コミットはゲーム差分の公開を意味しない。
+
+## 2026-12-09 — Stage133 開発ドキュメント基盤
+- AGENTS.md / ARCHITECTURE.md / CODE_MAP.md / CHANGELOG.md / KNOWN_ISSUES.md / ROADMAP.md / PERFORMANCE.md / TEST_MATRIX.md / ASSET_REGISTRY.mdをmainへ追加。
+- Stage132の検証値とheadless環境の制約をPERFORMANCE.md / KNOWN_ISSUES.mdに記録。
+- ゲーム本体の関数マップ・素材一覧の完全監査は未完了。公開HTML moduleの全体走査後に補完する。
+- 文書のみの更新であり、ゲーム本体のHTMLやPages公開内容は変更していない。
