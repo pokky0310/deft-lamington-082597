@@ -48,3 +48,10 @@
 - 高画質5.94M triangles / 4,627 draw callsの主な寄与元を屋外・住宅・地下で分離する。
 - scene rootのgeometry合計はロード済み全体の概算で、renderer.infoの実描画trianglesと混同しない。
 - CPU/GPU時間、frame-time p95、長時間メモリは未測定。
+
+## 2026-12-09 — Stage135 camera allocation reduction
+- animate(manual63)内のカメラ更新に存在した4個の `new THREE.Vector3(...)` と1個の `cPos.clone()` を、5個のmodule-scope scratch Vector3へ置換。
+- 対象はlook target、first-person local offset、first-person sight target、third-person aim direction、aim target。
+- QAは通常視点→一人称→通常視点復帰。scratchVectors=5、scratchFinite=true、cameraFinite=true、contextLost=false。
+- QA中の描画量: rear 1,979,170 triangles / 729 calls、first-person 778,416 triangles / 252 calls。視点の可視範囲が異なるため、これらを最適化前後のFPS / GPU性能比較として解釈しない。
+- 削減できたのはこのカメラ経路の明示的なVector3生成とclone。GC停止時間やframe-time改善量は未測定。
