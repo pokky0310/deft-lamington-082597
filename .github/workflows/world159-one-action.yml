@@ -105,7 +105,7 @@ jobs:
           curl -fsSL --retry 3 "$base/world159-preview.html" -o live-before.html
           cmp _site/world159-preview.html live-before.html
           test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
-          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt ! -name world159-assets.js ! -name '*.glb.gz' ! -name 'human_*.json.gz' ! -name 'world159-game.js' -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-before.sha
+          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt ! -name world159-assets.js ! -name '*.glb.gz' ! -name 'human_*.json.gz' ! -name 'world159-game.js' ! -name 'world159-game.js.gz' -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-before.sha
       - name: Apply only requested change and check generated code
         id: patch
         if: steps.config.outputs.mode != 'setup'
@@ -128,10 +128,10 @@ jobs:
           from pathlib import Path
           import re
           s=Path('_site/world159-preview.html').read_text()
-          m=re.search(r'<script type="module" id="world47Module"(?: src="([^"]+)")?>(.*?)</script>',s,re.S)
-          assert m, 'Game module missing'
-          code=m.group(2) if not m.group(1) else Path('_site',m.group(1)).read_text()
+          assert re.search(r'<script type="module" id="world47Module">',s), 'Compressed game bootstrap missing'
+          code=Path('_site/world159-game.js').read_text()
           assert code.strip(), 'Game module is empty'
+          assert Path('_site/world159-game.js.gz').stat().st_size < len(code.encode('utf-8')), 'Gzip did not reduce transfer size'
           Path('/tmp/world159-check.mjs').write_text(code)
           PY
           node --check /tmp/world159-check.mjs
@@ -160,8 +160,8 @@ jobs:
         if: steps.config.outputs.mode != 'setup'
         run: |
           set -euo pipefail
-          rm -f _site/world159-qa.html _site/world159-game-qa.js
-          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt ! -name world159-assets.js ! -name '*.glb.gz' ! -name 'human_*.json.gz' ! -name 'world159-game.js' -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-after.sha
+          rm -f _site/world159-qa.html _site/world159-game-qa.js _site/world159-game-qa.js.gz
+          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt ! -name world159-assets.js ! -name '*.glb.gz' ! -name 'human_*.json.gz' ! -name 'world159-game.js' ! -name 'world159-game.js.gz' -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-after.sha
           cmp unchanged-before.sha unchanged-after.sha
           test ! -e _site/world159-development.html
           curl -fsSL --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-build.txt' -o live-latest.txt
@@ -193,6 +193,8 @@ jobs:
           cmp _site/world159-preview.html live-after.html
           curl -fsSL "$base/world159-game.js?run=$GITHUB_RUN_ID" -o live-game.js
           cmp _site/world159-game.js live-game.js
+          curl -fsSL "$base/world159-game.js.gz?run=$GITHUB_RUN_ID" -o live-game.js.gz
+          cmp _site/world159-game.js.gz live-game.js.gz
       - name: Compact release receipt
         if: always()
         env:
