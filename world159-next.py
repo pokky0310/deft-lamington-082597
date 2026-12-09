@@ -16,7 +16,7 @@ patch_many([
 
 qa_page('function animate(manual63){', """
 window.spoiler132QA=(cmd='state')=>{
- if(cmd==='inspect')return [...document.querySelectorAll('button')].map((b,i)=>({i,text:b.innerText,aria:b.getAttribute('aria-label'),title:b.title,id:b.id,disabled:b.disabled}));
+ if(cmd==='inspect')return [...document.querySelectorAll('button')].map((b,i)=>{const r=b.getBoundingClientRect(),s=getComputedStyle(b);return {i,text:b.innerText,aria:b.getAttribute('aria-label'),title:b.title,id:b.id,disabled:b.disabled,visible:!!(r.width&&r.height&&s.visibility!=='hidden'&&s.display!=='none'),x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}}).filter(b=>b.visible); if(cmd==='terminal'){document.querySelector('#apTerminalOpen159')?.click();return 'terminal-clicked';}
  if((cmd==='air'&&flight<.02||cmd==='land'&&flight>.98)&&!transition)document.querySelector('#transform')?.click();
  const supports=spoilerSets.reduce((n,s)=>n+s.posts.length,0);
  let cachedVectors=0,finite=true;
