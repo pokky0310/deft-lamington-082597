@@ -20,3 +20,11 @@
 - Stage132の検証値とheadless環境の制約をPERFORMANCE.md / KNOWN_ISSUES.mdに記録。
 - ゲーム本体の関数マップ・素材一覧の完全監査は未完了。公開HTML moduleの全体走査後に補完する。
 - 文書のみの更新であり、ゲーム本体のHTMLやPages公開内容は変更していない。
+
+
+## 2026-12-09 — 開発基盤監査（Stage133 継続）
+- mainブランチの追跡対象ファイルを調査し、補助JS/Pythonの確認済み関数・責務をCODE_MAP.mdへ追記。
+- ASSET_REGISTRY.mdを実ファイル群に基づいて整理。GLB / texture全件の棚卸しや現行公開版への適用状況は未確認として明記。
+- ROADMAP.mdを更新し、文書整備と公開HTML moduleの未調査部分を分離。
+- 公開ゲーム本体はPages artifact内の巨大な単一HTML moduleであり、リポジトリ内の補助スクリプトを実行時コードと混同しない方針を明文化。
+- この工程ではゲーム本体コードの変更・公開は行っていない。
