@@ -23,3 +23,18 @@
 - LODの有無と遠距離代替表現を記録
 - 使用箇所と削除影響を確認してから不要素材を判定
 - 補助スクリプトの現行適用状況を公開HTMLと照合する
+
+## 主要GLBのtriangle inventory（Stage132 Pages artifact内JSONから算出）
+| Asset | triangles | low/mobile variant | variant triangles |
+|---|---:|---|---:|
+| coastal_woodland142.glb | 4,647,730 | coastal_woodland142_mobile49.glb | 1,552,749 |
+| CLIFF_HOUSE_V84_WORLD.glb | 4,340,580 | CLIFF_HOUSE_V84_WORLD_mobile50.glb | 3,437,556 |
+| garden_canopy142.glb | 1,286,164 | garden_canopy142_mobile51.glb | 198,696 |
+| coastal_detail141a.glb | 973,956 | なし。Stage134ではlow/mobile時に非表示 | — |
+| coastal_detail141b.glb | 460,252 | なし | — |
+| garden_shrubs141.glb | 274,400 | garden_shrubs141_mobile51.glb | 110,048 |
+| forest_floor138.glb | 251,796 | forest_floor138_mobile52.glb | 128,260 |
+| forest_ferns140.glb | 250,790 | forest_ferns140_mobile52.glb | 69,347 |
+
+- JSON accessor countから算出したGLBファイル単体のtriangle数。sceneでの実描画数とは異なる。
+- Stage134はlow/mobileで一部mobile variantを使用する。coastal_detail141aはロードしたまま非表示なので、次段階では軽量GLBの作成または遅延ロードを検討。
