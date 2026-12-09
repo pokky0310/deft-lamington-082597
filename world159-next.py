@@ -1,7 +1,72 @@
-BASE_RUN = 48260011370
-LABEL = "WORLD159 public: close ceiling seam and clean indoor frame scheduling"
+BASE_RUN = 0
+LABEL = "WORLD159 Stage132: reuse spoiler linkage vectors without per-frame allocation"
 QA = "visual"
 from world159_batch import patch_many, qa_page, write_qa
-patch_many([('walls.push([side*15.4,2.25,20,.24,4.5,32]);', 'walls.push([side*15.4,2.35,20,.24,4.70,32]);'), ('const fog48=new THREE.Fog(0x99b6cc,32,64);let lastDraw49=-Infinity;const hiddenForest49=[];', 'const fog48=new THREE.Fog(0x99b6cc,32,64);const hiddenForest49=[];'), ('function leaveResidence48(){lastDraw49=-Infinity;scenic50=false;', 'function leaveResidence48(){scenic50=false;'), ('if(touchDevice40&&forcedOutside===null&&!photos59.active&&!first&&now-lastDraw49<(scenic?30:42))return;\n  lastDraw49=now;', '// Every available animation frame renders; pressure-based quality control remains independent.'), ('const keep=new Set(scope.map(renderRoot130).filter(Boolean));', 'const keep=new Set(scope.keep.map(renderRoot130).filter(Boolean));'), ('eye.userData.skipRoots130=skip;skipped=skip.size;', 'skipped=skip.size;\n  if(!eye.userData.noHouseCull131)for(const mesh of scope.upper)skip.add(mesh);\n  eye.userData.skipRoots130=skip;'), ('skippedRoots:skipped,closed:!!scope', 'skippedRoots:skipped,skippedUpper:scope&&!eye.userData.noHouseCull131?scope.upper.size:0,closed:!!scope'), ('batchHouse66(gltf.scene);loadAsset159(', 'batchHouse66(gltf.scene);houseMeshSource131=gltf.scene;loadAsset159('), ('function renderGarageFrame130(g,actor,origin,busy){', 'let houseMeshSource131=null,upperCache131=null;\n function staticUpperMeshes131(origin){\n  if(!houseMeshSource131)return new Set();\n  const cutoff=origin.y+5.05;\n  if(upperCache131?.source===houseMeshSource131&&upperCache131.cutoff===cutoff)return upperCache131.meshes;\n  houseMeshSource131.updateWorldMatrix(true,true);\n  const meshes=new Set(),bounds=new THREE.Box3();\n  houseMeshSource131.traverse(o=>{\n   // Only immutable architectural leaf meshes, safely above the B1 ceiling.\n   // Movable doors, elevator parts, animated/instanced meshes and interactive pieces are left alone.\n   if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.children.length||o.morphTargetInfluences||!o.geometry||/lift|door|gate|shaft|panel|window|core|moving/i.test(o.name))return;\n   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();\n   bounds.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);\n   if(Number.isFinite(bounds.min.y)&&bounds.min.y>cutoff)meshes.add(o);\n  });\n  upperCache131={source:houseMeshSource131,cutoff,meshes};\n  return meshes;\n }\n function renderGarageFrame130(g,actor,origin,busy){'), ('camera.userData.closedGarage130=b1&&!busy&&enclosed(x,y,z)&&enclosed(ax,ay,az)?[g,root,actor,rig]:null;', 'camera.userData.closedGarage130=b1&&!busy&&enclosed(x,y,z)&&enclosed(ax,ay,az)?{keep:[g,root,actor,rig],upper:staticUpperMeshes131(origin)}:null;')])
-qa_page('window.world120Residence={enter,leave,load,view:setView,audit,',"\nwindow.perf131QA=(cmd='state')=>{\n if(window.boot47?.state?.failed)throw Error(window.boot47.state.error+' '+(report47.stack||''));\n if(!ready||!parkingScene159)return null;\n if(cmd==='baseline')camera.userData.noHouseCull131=true;\n if(cmd==='optimized')camera.userData.noHouseCull131=false;\n return {frame:renderer.info.render.frame,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,contextLost:renderer.getContext().isContextLost(),scope:lastPerf127,restored:renderState127===null&&!camera.userData.skipRoots130&&!camera.userData.closedGarage130,pose:camera.position.toArray(),phase:lift145.phase,display:parkingScene159.displayAudit129(),terminal:{hidden:apEl159('apTerminalOpen159').hidden,open:ap159.terminalOpen,status:apEl159('apStatus159').textContent,visible:!apUi159.hidden}};\n};\n")
-write_qa("import {withGame} from './world159-qa-shortcuts.mjs';\nimport assert from 'node:assert/strict';\nawait withGame({hook:'perf131QA',bootMs:420000,commandMs:240000,width:1000,height:650},async q=>{\n await q.wait(s=>s.phase==='basement'&&s.scope?.closed&&s.scope.skippedUpper>0&&s.display.count>=3,'actual enclosed house mesh culling',240000);\n let a,b;\n for(let i=0;i<3;i++){\n  let x=await q.call('baseline');await q.frames(x.frame,2,180000);a=await q.shot('baseline-'+i);\n  x=await q.call('optimized');await q.frames(x.frame,2,180000);b=await q.shot('optimized-'+i);\n  if(a.display.count===b.display.count)break;\n }\n console.log('WORLD131 actual render reduction',JSON.stringify({a,b}));\n assert.equal(a.display.count,b.display.count);assert.deepEqual(a.pose,b.pose);assert.deepEqual(a.terminal,b.terminal);\n assert.ok(a.scope.skippedUpper===0&&b.scope.skippedUpper>0&&b.calls<=a.calls&&b.triangles<=a.triangles);\n assert.ok(!a.contextLost&&!b.contextLost&&a.restored&&b.restored&&b.triangles>0);\n});\n")
+
+patch_many([
+    (
+        'posts.push({post,slider,side});',
+        'posts.push({post,slider,side,anchor:new THREE.Vector3(),tip:new THREE.Vector3(),toward:new THREE.Vector3(),sliderBase:new THREE.Vector3()});'
+    ),
+    (
+        '    const anchor=new THREE.Vector3(x,.012,0);\n    const tip=new THREE.Vector3(x,tipY-.03,tipZ+.014);\n    makeBeamBetween(support.post,anchor,tip);\n    const toward=tip.clone().sub(anchor);\n    const sliderBase=anchor.clone().addScaledVector(toward,.43);\n    makeBeamBetween(support.slider,sliderBase,tip);',
+        '    support.anchor.set(x,.012,0);\n    support.tip.set(x,tipY-.03,tipZ+.014);\n    makeBeamBetween(support.post,support.anchor,support.tip);\n    support.toward.subVectors(support.tip,support.anchor);\n    support.sliderBase.copy(support.anchor).addScaledVector(support.toward,.43);\n    makeBeamBetween(support.slider,support.sliderBase,support.tip);'
+    )
+])
+
+qa_page('function animate(manual63){', """
+window.spoiler132QA=(cmd='state')=>{
+ if(cmd==='air'&&flight<.02&&!transition)setMode();
+ if(cmd==='land'&&flight>.98&&!transition)setMode();
+ const supports=spoilerSets.reduce((n,s)=>n+s.posts.length,0);
+ let cachedVectors=0,finite=true;
+ for(const set of spoilerSets)for(const p of set.posts){
+  for(const key of ['anchor','tip','toward','sliderBase']){
+   const v=p[key];
+   if(v?.isVector3)cachedVectors++;else finite=false;
+   if(v&&!Number.isFinite(v.x+v.y+v.z))finite=false;
+  }
+  for(const mesh of [p.post,p.slider]){
+   if(!Number.isFinite(mesh.position.x+mesh.position.y+mesh.position.z))finite=false;
+  }
+ }
+ return {
+  frame:renderer.info.render.frame,
+  calls:renderer.info.render.calls,
+  triangles:renderer.info.render.triangles,
+  contextLost:renderer.getContext().isContextLost(),
+  ready,flight,transition,spoilers:spoilerSets.length,supports,cachedVectors,finite
+ };
+};
+""")
+
+write_qa(`import {withGame} from './world159-qa-shortcuts.mjs';
+import assert from 'node:assert/strict';
+
+await withGame({hook:'spoiler132QA',bootMs:420000,commandMs:240000,width:1000,height:650},async q=>{
+ const initial=await q.wait(
+  s=>s.ready&&s.spoilers>=1&&s.supports>=2&&s.cachedVectors===s.supports*4,
+  'spoiler linkage buffer initialization',420000
+ );
+ assert.ok(initial.finite&&!initial.contextLost&&initial.calls>0&&initial.triangles>0);
+ await q.frames(initial.frame,4,180000);
+ await q.shot('stage132_land_spoiler');
+
+ await q.call('air');
+ const airborne=await q.wait(s=>s.ready&&s.flight>.985&&!s.transition,'complete flight transformation',180000);
+ await q.frames(airborne.frame,5,180000);
+ const airState=await q.call();
+ assert.equal(airState.cachedVectors,airState.supports*4);
+ assert.ok(airState.finite&&!airState.contextLost&&airState.calls>0&&airState.triangles>0);
+ await q.shot('stage132_air_spoiler');
+
+ await q.call('land');
+ const landed=await q.wait(s=>s.ready&&s.flight<.015&&!s.transition,'complete return to land mode',180000);
+ await q.frames(landed.frame,4,180000);
+ const landState=await q.call();
+ assert.equal(landState.cachedVectors,landState.supports*4);
+ assert.ok(landState.finite&&!landState.contextLost&&landState.calls>0&&landState.triangles>0);
+ await q.shot('stage132_return_land_spoiler');
+ console.log('WORLD159 Stage132 spoiler QA',JSON.stringify({initial,airState,landState}));
+});
+`);
