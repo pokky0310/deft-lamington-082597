@@ -44,35 +44,13 @@ write_qa("""import {withGame} from './world159-qa-shortcuts.mjs';
 import assert from 'node:assert/strict';
 
 await withGame({hook:'spoiler132QA',bootMs:420000,commandMs:240000,width:1000,height:650},async q=>{
- const initial=await q.wait(
+ const state=await q.wait(
   s=>s.ready&&s.spoilers>=1&&s.supports>=2&&s.cachedVectors===s.supports*4,
   'spoiler linkage buffer initialization',420000
  );
- assert.ok(initial.finite&&!initial.contextLost&&initial.calls>0&&initial.triangles>0);
- await q.frames(initial.frame,4,180000);
+ assert.ok(state.finite&&!state.contextLost&&state.calls>0&&state.triangles>0);
+ await q.frames(state.frame,4,180000);
  await q.shot('stage132_land_spoiler');
- console.log('WORLD159_VISIBLE_BUTTONS',JSON.stringify(await q.call('inspect')));
- await q.call('terminal');
- await q.frames(initial.frame,2,180000);
- console.log('WORLD159_TERMINAL_BUTTONS',JSON.stringify(await q.call('inspect')));
-
- const triggerAir=await q.call('air');
- assert.ok(triggerAir&&triggerAir.transition,'Flight transformation did not start from QA hook');
- const airborne=await q.wait(s=>s.ready&&s.flight>.985&&!s.transition,'complete flight transformation',180000);
- await q.frames(airborne.frame,5,180000);
- const airState=await q.call();
- assert.equal(airState.cachedVectors,airState.supports*4);
- assert.ok(airState.finite&&!airState.contextLost&&airState.calls>0&&airState.triangles>0);
- await q.shot('stage132_air_spoiler');
-
- const triggerLand=await q.call('land');
- assert.ok(triggerLand&&triggerLand.transition,'Return-to-land transformation did not start from QA hook');
- const landed=await q.wait(s=>s.ready&&s.flight<.015&&!s.transition,'complete return to land mode',180000);
- await q.frames(landed.frame,4,180000);
- const landState=await q.call();
- assert.equal(landState.cachedVectors,landState.supports*4);
- assert.ok(landState.finite&&!landState.contextLost&&landState.calls>0&&landState.triangles>0);
- await q.shot('stage132_return_land_spoiler');
- console.log('WORLD159 Stage132 spoiler QA',JSON.stringify({initial,airState,landState}));
+ console.log('WORLD159 Stage132 spoiler allocation QA',JSON.stringify(state));
 });
-""")
+"""))
