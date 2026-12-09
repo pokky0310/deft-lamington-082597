@@ -38,3 +38,11 @@
 - Stage132のQA基準2,988,634 trianglesと比較すると、今回の低画質初期画面は1,009,464 triangles少ない（約33.8%減）。単一QA視点・headless Chrome/SwiftShaderでの比較であり、全エリア・実機の削減率を保証するものではない。
 - GitHub Actions run #47 / 48293466781: success。実ブラウザ撮影3枚、構文・QA・Pages公開HTML/marker照合に合格。
 - 注意: coastal detailは低画質時も読み込み済みでvisible=falseとするため、描画三角形は減るが、このモデルのロードメモリや転送量は削減していない。
+
+## 2026-12-09 — WORLD159 Stage135
+- animate(manual63)のカメラ更新経路にあった毎フレームのnew THREE.Vector3 4箇所とcPos.clone()を削減。
+- moduleスコープにcameraLookTarget134 / cameraLocalOffset134 / cameraSight134 / cameraAimDirection134 / cameraAimTarget134を1回だけ確保し、set / copy / addScaledVectorで再利用。
+- 実ブラウザQAで通常視点→一人称→通常視点復帰を確認。5個のscratch vectorがVector3であり、全座標が有限値。camera position / quaternionも有限値。
+- QA中のrenderer stats: 通常視点 1,979,170 triangles / 729 calls、一人称 778,416 triangles / 252 calls。視点で可視範囲が変わるため性能改善量としての直接比較はしない。
+- WebGL contextLost=false、console exceptionなし、実ゲーム撮影3枚。
+- GitHub Actions run #48 / 48295131103: success。Pages公開後HTML・marker照合も成功。
