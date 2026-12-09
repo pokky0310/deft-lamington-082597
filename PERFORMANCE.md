@@ -26,3 +26,25 @@
 
 ## 60FPSの基準
 60FPSのフレーム間隔は16.67ms。CPU/GPUは個別に測定し、片方のボトルネックを特定する。全エリア・全端末での達成を確認するまでは「60FPS達成」と表現しない。
+
+## 2026-12-09 — Stage134 実ブラウザQA
+条件: headless Chrome + SwiftShader、1000×650、初期ワールド視点、低画質 / 高画質を切り替え。実機FPS測定ではない。
+
+| 指標 | 低画質 | 高画質 |
+|---|---:|---:|
+| renderer.info.render.triangles | 1,979,170 | 5,941,733 |
+| renderer.info.render.calls | 729 | 4,627 |
+| WebGL contextLost | false | false |
+| QA screenshot | 成功 | 成功 |
+
+- 低画質におけるcoastal detail 141a: 973,956 triangles / 88 meshes、visible=false。
+- 高画質へ変更すると同モデルがvisible=trueへ復帰。
+- 低画質へ戻すと1,979,170 trianglesへ復帰。
+- forest floorはmobile variantで128,260 triangles。
+- Stage132基準の2,988,634 trianglesから1,009,464減（約33.8%）。初期画面の一回のQA比較であり、端末・視点・ロード完了状態によって値は変化する。
+- 低画質でモデルを非表示にしているだけなので、GPU draw trianglesは減るがGLBのメモリ占有は残る。
+
+## Stage134の次の測定課題
+- 高画質5.94M triangles / 4,627 draw callsの主な寄与元を屋外・住宅・地下で分離する。
+- scene rootのgeometry合計はロード済み全体の概算で、renderer.infoの実描画trianglesと混同しない。
+- CPU/GPU時間、frame-time p95、長時間メモリは未測定。
