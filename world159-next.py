@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage147: profile startup and inspect frame-loop repeated work"
+LABEL = "WORLD159 Stage147: reduce repeated frame-loop DOM lookup and measure startup"
 QA = "movement"
 
 import gzip
@@ -169,6 +169,33 @@ for marker in ("function animate(", "function updateWheelRotation(", "for(const 
     if at >= 0:
         print("WORLD159 Stage146 HOTPATH", marker, repr(source[max(0, at-240):at+1700]))
 source, optimizations145 = runtime_patch145(source)
+
+# Stage147: cache the stable quality selector used in the per-frame loop.
+# The control is created with the page and is not replaced during gameplay.
+quality_anchor = "const $=id=>document.getElementById(id);"
+if source.count(quality_anchor) != 1:
+    raise RuntimeError("Stage147: stable DOM lookup anchor is not unique")
+source = source.replace(
+    quality_anchor,
+    quality_anchor + 'const qualityControl147=$("quality");',
+    1
+)
+animate_at = source.find("function animate(manual63){")
+if animate_at < 0:
+    raise RuntimeError("Stage147: animate function not found")
+animate_end = source.find("function ", animate_at + len("function animate(manual63){"))
+if animate_end < 0:
+    animate_end = min(len(source), animate_at + 60000)
+animate_source = source[animate_at:animate_end]
+quality_lookups = animate_source.count('$("quality").value')
+if quality_lookups < 1:
+    raise RuntimeError("Stage147: no quality lookups found in animate")
+animate_source = animate_source.replace('$("quality").value', "qualityControl147.value")
+source = source[:animate_at] + animate_source + source[animate_end:]
+print("WORLD159 Stage147 runtime optimization:", json.dumps({
+    "stableQualityElementCached": True,
+    "animateQualityLookupsReplaced": quality_lookups
+}))
 
 # Stage143 mobile LOD is already part of the verified base snapshot.
 # Inject QA only into a separate instrumented copy; never ship this copy.
