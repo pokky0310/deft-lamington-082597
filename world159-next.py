@@ -85,6 +85,12 @@ public_js = Path("_site/world159-game.js")
 if not public_js.exists():
     raise RuntimeError("Stage139: Stage138 external game module is missing")
 source = public_js.read_text(encoding="utf-8")
+# Stage142 source audit: report the exact current quality/asset loading paths before editing.
+for token in ("coastal_detail141a", "coastal_woodland142", "CLIFF_HOUSE_V84_WORLD", "garden_canopy142"):
+    positions = [m.start() for m in re.finditer(re.escape(token), source)]
+    print(f"WORLD159 Stage142 audit {token}: occurrences={len(positions)}")
+    for pos in positions[:8]:
+        print("WORLD159 Stage142 context:", source[max(0,pos-420):min(len(source),pos+620)].replace("\\n"," ")[:1100])
 if not source.strip():
     raise RuntimeError("Stage139: game module is empty")
 # Blob modules must not rely on a relative module graph or import.meta URL.
