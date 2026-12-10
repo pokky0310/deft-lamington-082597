@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage155: measure module execution separately from asset startup"
+LABEL = "WORLD159 Stage157: safely mangle module locals and validate the optimized build"
 QA = "movement"
 
 import gzip
@@ -284,6 +284,22 @@ hook += "\nwindow.world150OptimizationQA=()=>({cached:window.world159QualityCont
 qa_js = source.replace("function animate(manual63){", hook + "\nfunction animate(manual63){\nif(window.world141Profiler.active)window.world141Profiler.tick(performance.now());", 1)
 if qa_js == source:
     raise RuntimeError("Stage139: could not insert QA hook into external JS")
+# Minify QA with the same safe local-identifier mangling as the public build.
+with tempfile.TemporaryDirectory() as temp_dir:
+    qa_input = Path(temp_dir) / "world159-game-qa.input.js"
+    qa_output = Path(temp_dir) / "world159-game-qa.min.js"
+    qa_input.write_text(qa_js, encoding="utf-8")
+    subprocess.run(
+        ["npx", "--yes", "terser@5", str(qa_input), "--module",
+         "--compress", "passes=2,unsafe=false", "--mangle",
+         "--format", "comments=false", "--output", str(qa_output)],
+        check=True, timeout=300,
+    )
+    qa_js = qa_output.read_text(encoding="utf-8")
+qa_bytes = len(qa_js.encode("utf-8"))
+if qa_bytes >= len(source.encode("utf-8")):
+    raise RuntimeError("Stage157: QA module did not shrink after local identifier mangling")
+print("WORLD159 Stage157: QA module bytes", len(source.encode("utf-8")), "->", qa_bytes)
 Path("_site/world159-game-qa.js").write_text(qa_js, encoding="utf-8")
 Path("_site/world159-game-qa.js.gz").write_bytes(gzip.compress(qa_js.encode("utf-8"), compresslevel=9, mtime=0))
 
@@ -294,7 +310,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
     subprocess.run(
         [
             "npx", "--yes", "terser@5", str(public_js),
-            "--module", "--compress", "passes=2,unsafe=false", "--no-mangle",
+            "--module", "--compress", "passes=2,unsafe=false", "--mangle",
             "--format", "comments=false",
             "--output", str(candidate),
         ],
@@ -307,11 +323,9 @@ if not minified.strip():
 original_bytes = len(source.encode("utf-8"))
 minified_bytes = len(minified.encode("utf-8"))
 if minified_bytes < original_bytes:
-    print(f"WORLD159 Stage144: safe compression {original_bytes:,} -> {minified_bytes:,} bytes ({1-minified_bytes/original_bytes:.1%} smaller)")
+    print(f"WORLD159 Stage157: safe compression and local mangling {original_bytes:,} -> {minified_bytes:,} bytes ({1-minified_bytes/original_bytes:.1%} smaller)")
 else:
-    minified = source
-    minified_bytes = original_bytes
-    print("WORLD159 Stage144: compression did not reduce source; retaining original")
+    raise RuntimeError("Stage157: local identifier mangling did not reduce the public module; refusing a no-op optimization")
 
 public_js.write_text(minified, encoding="utf-8")
 compressed = gzip.compress(minified.encode("utf-8"), compresslevel=9, mtime=0)
