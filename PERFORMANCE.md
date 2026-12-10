@@ -55,3 +55,19 @@
 - QAは通常視点→一人称→通常視点復帰。scratchVectors=5、scratchFinite=true、cameraFinite=true、contextLost=false。
 - QA中の描画量: rear 1,979,170 triangles / 729 calls、first-person 778,416 triangles / 252 calls。視点の可視範囲が異なるため、これらを最適化前後のFPS / GPU性能比較として解釈しない。
 - 削減できたのはこのカメラ経路の明示的なVector3生成とclone。GC停止時間やframe-time改善量は未測定。
+
+
+## 2026-12-10 — Stage142/143 asset pressure and mobile LOD
+Stage142 / Stage143の同一QA条件（headless Chrome + SwiftShader、スマホ表示エミュレーション、low品質、住宅ガレージ内）で取得。実機性能値ではない。
+
+| 指標 | Stage142 | Stage143 | 差 |
+|---|---:|---:|---:|
+| 読み込み対象gzip合計 | 41.73MB | 35.94MB | -13.9% |
+| 読み込み対象展開後合計 | 106.85MB | 95.95MB | -10.2% |
+| coastal woodland gzip | 14.13MB | 8.34MB | -41.0% |
+| coastal woodland展開後 | 30.18MB | 19.29MB | -36.1% |
+| coastal woodland triangles | 1,552,749 | 1,085,216 | -30.1% |
+
+- Stage143のmobile LODはスマホ向けモデルの転送・展開量を削減した。デスクトップモデルは変更していない。
+- renderer.infoの描画trianglesは両QAで420,695のまま。ガレージ内のQA視点であり、森林モデルが画面内に入った状態での描画差分ではない。
+- frame time / FPSはheadless + SwiftShaderのばらつきが大きく、Stage143によるゲームプレイFPS改善とは結論づけない。森林専用視点と実機計測は未取得。
