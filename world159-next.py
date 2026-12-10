@@ -163,6 +163,11 @@ public_js = Path("_site/world159-game.js")
 if not public_js.exists():
     raise RuntimeError("Stage139: Stage138 external game module is missing")
 source = public_js.read_text(encoding="utf-8")
+# Stage146 reconnaissance: print bounded excerpts from real hot paths before patching.
+for marker in ("function animate(", "function updateWheelRotation(", "for(const d of doorPivots)", "function makeBeamBetween(", "function step(dt)", "function pose("):
+    at = source.find(marker)
+    if at >= 0:
+        print("WORLD159 Stage146 HOTPATH", marker, repr(source[max(0, at-240):at+1700]))
 source, optimizations145 = runtime_patch145(source)
 
 # Stage143 mobile LOD is already part of the verified base snapshot.
