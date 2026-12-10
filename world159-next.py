@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage144: safe JavaScript minification and gzip transfer optimization"
+LABEL = "WORLD159 Stage145: runtime hot-path allocation and redundant update reduction"
 QA = "movement"
 
 import gzip
@@ -12,6 +12,81 @@ import tempfile
 from pathlib import Path
 
 from world159_batch import write_qa
+
+def runtime_patch145(source):
+    """Apply only exact, behavior-preserving hot-path optimizations."""
+    applied = []
+
+    # Wheel rotation depends on the smoothed pose and wheel-list size.
+    if "lastWheelPose145" not in source and "lastWheelPose159" not in source:
+        pattern = re.compile(
+            r"(function\s+updateWheelRotation\(airFraction\)\s*\{\s*const\s+u\s*=\s*smooth\(airFraction\)\s*;)"
+        )
+        replacement = (
+            "let lastWheelPose145=NaN,lastWheelCount145=-1;"
+            + r"\1"
+            + "if(u===lastWheelPose145&&wheelRotators.length===lastWheelCount145)return;"
+            + "lastWheelPose145=u;lastWheelCount145=wheelRotators.length;"
+        )
+        source, count = pattern.subn(replacement, source, count=1)
+        if count > 1:
+            raise RuntimeError("Stage145: wheel update anchor is ambiguous")
+        if count == 1:
+            applied.append("wheel-update-skip-unchanged-pose")
+    else:
+        applied.append("wheel-update-already-cached")
+
+    # Avoid writing identical hinge rotations every frame.
+    if "doorPivots" in source and "const z=doors*" not in source:
+        pattern = re.compile(
+            r"for\(const d of doorPivots\)\{d\.hinge\.rotation\.x=doors;"
+            r"d\.hinge\.rotation\.z=doors\*(?:\.1|\.10|0\.1|0\.10)"
+            r"\*\(d\.hinge\.position\.x>0\?1:-1\);\}"
+        )
+        replacement = (
+            "for(const d of doorPivots){const z=doors*.1*(d.hinge.position.x>0?1:-1);"
+            "if(d.hinge.rotation.x!==doors||d.hinge.rotation.z!==z){"
+            "d.hinge.rotation.x=doors;d.hinge.rotation.z=z;}}"
+        )
+        source, count = pattern.subn(replacement, source, count=1)
+        if count > 1:
+            raise RuntimeError("Stage145: door pivot update anchor is ambiguous")
+        if count == 1:
+            applied.append("door-pivot-skip-identical-rotations")
+    elif "const z=doors*" in source:
+        applied.append("door-pivot-already-guarded")
+
+    # Reuse temporary vectors in the synchronous beam placement helper.
+    if "beamDir145" not in source and "beamDir159" not in source:
+        start = re.compile(
+            r"function\s+makeBeamBetween\(beam,a,b\)\{\s*const\s+dir=new THREE\.Vector3\(\)"
+            r"\.subVectors\(b,a\),length=Math\.max\(\.01,dir\.length\(\)\);"
+        )
+        end = re.compile(
+            r"beam\.quaternion\.setFromUnitVectors\(new THREE\.Vector3\(0,1,0\),dir\.normalize\(\)\);"
+        )
+        if len(list(start.finditer(source))) == 1 and len(list(end.finditer(source))) == 1:
+            source, n1 = start.subn(
+                "const beamDir145=new THREE.Vector3(),beamUp145=new THREE.Vector3(0,1,0);"
+                "function makeBeamBetween(beam,a,b){const dir=beamDir145.subVectors(b,a),"
+                "length=Math.max(.01,dir.length());",
+                source, count=1
+            )
+            source, n2 = end.subn(
+                "beam.quaternion.setFromUnitVectors(beamUp145,dir.normalize());",
+                source, count=1
+            )
+            if n1 != 1 or n2 != 1:
+                raise RuntimeError("Stage145: beam scratch replacement failed")
+            applied.append("beam-vector-scratch-reuse")
+    else:
+        applied.append("beam-vector-scratch-already-reused")
+
+    if not applied:
+        raise RuntimeError("Stage145: no verified runtime optimization anchor was found")
+    print("WORLD159 Stage145 runtime optimizations:", json.dumps(applied))
+    return source, applied
+
 
 def make_loader(gzip_name, fallback_name):
     return f"""<script type="module" id="world47Module">
@@ -88,6 +163,7 @@ public_js = Path("_site/world159-game.js")
 if not public_js.exists():
     raise RuntimeError("Stage139: Stage138 external game module is missing")
 source = public_js.read_text(encoding="utf-8")
+source, optimizations145 = runtime_patch145(source)
 
 # Stage143 mobile LOD is already part of the verified base snapshot.
 # Inject QA only into a separate instrumented copy; never ship this copy.
@@ -129,6 +205,7 @@ window.world139QA=(cmd)=>{
  };
 };
 """
+hook += "\nwindow.world145OptimizationQA=()=>({applied:"+json.dumps(optimizations145)+",wheelCount:typeof wheelRotators==='undefined'?null:wheelRotators.length,doorCount:typeof doorPivots==='undefined'?null:doorPivots.length,beamScratch:typeof beamDir145!=='undefined'});\n";
 qa_js = source.replace("function animate(manual63){", hook + "\nfunction animate(manual63){\nif(window.world141Profiler.active)window.world141Profiler.tick(performance.now());", 1)
 if qa_js == source:
     raise RuntimeError("Stage139: could not insert QA hook into external JS")
@@ -186,6 +263,11 @@ async function profile(mobile){
   await q.call('start');
   await q.wait(s=>s.runtime?.elapsedMs>=4000,'idle profile window',30000);
   await q.withKey('KeyW',()=>q.wait(s=>s.runtime?.elapsedMs>=10000,'movement profile window',30000));
+  const optimization=await q.evaluate('window.world145OptimizationQA()');
+  assert.ok(Array.isArray(optimization.applied)&&optimization.applied.length>0,'Runtime optimization hook missing');
+  assert.ok(optimization.wheelCount===null||Number.isInteger(optimization.wheelCount),'Invalid wheel list telemetry');
+  assert.ok(optimization.doorCount===null||Number.isInteger(optimization.doorCount),'Invalid door list telemetry');
+  console.log('WORLD159 Stage145 optimization audit',JSON.stringify(optimization));
   const result=await q.call('stop');
   const p=result.runtime;
   assert.equal(result.contextLost,false);
