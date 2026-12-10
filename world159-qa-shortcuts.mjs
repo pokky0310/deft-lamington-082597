@@ -92,7 +92,7 @@ const keys={
 };
 export async function withGame(options,task){
   const {hook,page='world159-qa.html',width=1000,height=650,mobile=false,
-         output='qa-results',bootMs=240000,commandMs=120000,captureCommand=null}=options;
+         output='qa-results',bootMs=240000,commandMs=120000,captureCommand=null,profileStartup=false}=options;
   assert.ok(captureCommand===null||(typeof captureCommand==='string'&&captureCommand.trim()),'Invalid capture command');
   assert.match(hook,/^[A-Za-z_$][\w$]*$/,'Specify actual game QA hook');
   assert.match(page,/^[\w.-]+\.html$/,'Specify a local game HTML filename');
@@ -205,10 +205,13 @@ export async function withGame(options,task){
       try{for(let i=1;i<=steps;i++)await touch('touchMove',x+dx*i/steps,y+dy*i/steps)}
       finally{await touch('touchEnd',0,0)}
     };
+    if(profileStartup){await send('Profiler.enable');await send('Profiler.start');}
     await send('Page.navigate',{url:'http://127.0.0.1:'+httpPort+'/'+page+'?verify86=1'});
     const boot=await wait(s=>s.failed||s.frame>0&&s.calls>0&&s.contextLost===false,'actual game boot or explicit boot failure',bootMs);
     if(boot.failed)throw Error('Game boot reported failure before first rendered frame: '+JSON.stringify(boot));
-    await task({send,evaluate,call,wait,frames,shot,poseShot,shots,click,tap,key,withKey,drag,touchSwipe,errors});
+    let startupProfile=null;
+    if(profileStartup){const raw=await send('Profiler.stop');const totals=new Map();for(let i=0;i<(raw.profile.samples||[]).length;i++){const id=raw.profile.samples[i],delta=raw.profile.timeDeltas?.[i]||0;totals.set(id,(totals.get(id)||0)+delta);}const nodes=new Map((raw.profile.nodes||[]).map(n=>[n.id,n]));startupProfile={totalSampledMs:[...totals.values()].reduce((a,b)=>a+b,0)/1000,top:[...totals].map(([id,us])=>{const n=nodes.get(id),f=n?.callFrame||{};return {functionName:f.functionName||'(anonymous)',url:(f.url||'').split('/').pop(),lineNumber:f.lineNumber,columnNumber:f.columnNumber,selfMs:Math.round(us/1000),hitCount:n?.hitCount||0};}).sort((a,b)=>b.selfMs-a.selfMs).slice(0,35)};console.log('WORLD159 startup CPU profile',JSON.stringify(startupProfile));await send('Profiler.disable');}
+    await task({send,evaluate,call,wait,frames,shot,poseShot,shots,click,tap,key,withKey,drag,touchSwipe,errors,startupProfile});
     assert.ok(rows.length>0,'No actual game screenshots collected');
     assert.equal(errors.length,0,errors.join('\n'));
     report();
