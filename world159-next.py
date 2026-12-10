@@ -197,77 +197,28 @@ if not optimizations145:
     raise RuntimeError("Stage147: expected previously verified hot-path optimizations are missing")
 print("WORLD159 existing optimization audit:", json.dumps(optimizations145))
 
-# Stage148: reduce per-frame avatar allocation and repeated UI DOM writes.
-optimizations148 = []
-pose_markers = ("posePool159", "poseBuffer159", "poseCursor159")
-pose_present = [m in source for m in pose_markers]
-pose_old = [
-    "function pose(m,k,t){let count=",
-    "let out=new Float32Array(N);for(let n=0;n<N;n++)",
-    "function step(dt){const showPlayer=game.show();"
-]
-pose_new = [
-    "const posePool159=new WeakMap();let poseCursor159=0;function poseBuffer159(m,N){let pool=posePool159.get(m);if(!pool){pool=[];posePool159.set(m,pool);}while(pool[poseCursor159]===shown&&shown)poseCursor159++;const i=poseCursor159++;return pool[i]||(pool[i]=new Float32Array(N));}\nfunction pose(m,k,t){let count=",
-    "let out=poseBuffer159(m,N);for(let n=0;n<N;n++)",
-    "function step(dt){poseCursor159=0;const showPlayer=game.show();"
-]
-if any(pose_present) and not all(pose_present):
-    raise RuntimeError("Stage148: avatar pose pool is partially present")
-if all(pose_present):
-    optimizations148.append("avatar-pose-buffer-pool-already-present")
-else:
-    counts = [source.count(x) for x in pose_old]
-    if counts != [1, 1, 1]:
-        raise RuntimeError(f"Stage148: pose anchors must each occur once, got {counts}")
-    for old, new in zip(pose_old, pose_new):
-        source = source.replace(old, new, 1)
-    optimizations148.append("avatar-pose-float32-buffer-reuse")
-
-walk_old = [
-    "const pos=new T.Vector3(),delta=new T.Vector3(),view=new T.Vector3();",
-    "const next=new T.Vector3(nx,y,nz);if(game.walkBlocked?.(pos,next))break;pos.copy(next);"
-]
-walk_new = [
-    "const pos=new T.Vector3(),delta=new T.Vector3(),view=new T.Vector3(),nextWalk159=new T.Vector3();",
-    "nextWalk159.set(nx,y,nz);if(game.walkBlocked?.(pos,nextWalk159))break;pos.copy(nextWalk159);"
-]
-if "nextWalk159" in source:
-    if not all(x in source for x in walk_new):
-        raise RuntimeError("Stage148: incomplete walking scratch implementation")
-    optimizations148.append("walking-vector-scratch-already-present")
-else:
-    counts = [source.count(x) for x in walk_old]
-    if counts == [1, 1]:
-        for old, new in zip(walk_old, walk_new):
-            source = source.replace(old, new, 1)
-        optimizations148.append("walking-step-vector-reuse")
-    elif counts != [0, 0]:
-        raise RuntimeError(f"Stage148: walking anchors ambiguous or partial: {counts}")
-
-status_patches = [
-    ("status.textContent=riding?'BIKE · 乗車中':'車内 · Pで降車';",
-     "const caption159=riding?'BIKE · 乗車中':'車内 · Pで降車';if(status.textContent!==caption159)status.textContent=caption159;",
-     "caption159"),
-    ("updateMesh(p);status.textContent=label;",
-     "updateMesh(p);if(status.textContent!==label)status.textContent=label;",
-     "status-label-guard"),
-    ("updateMesh(p);status.textContent=jump>=0?'ジャンプ':moving?(run?'走行':'歩行'):'徒歩待機';",
-     "updateMesh(p);const label159=jump>=0?'ジャンプ':moving?(run?'走行':'歩行'):'徒歩待機';if(status.textContent!==label159)status.textContent=label159;",
-     "label159")
-]
-for old, new, marker in status_patches:
-    if marker in source:
-        optimizations148.append(marker + "-already-present")
-        continue
-    count = source.count(old)
-    if count == 1:
-        source = source.replace(old, new, 1)
-        optimizations148.append(marker + "-guarded")
-    elif count > 1:
-        raise RuntimeError(f"Stage148: ambiguous status update {marker}: {count}")
-if not optimizations148:
-    raise RuntimeError("Stage148: no runtime optimization anchor found")
-print("WORLD159 Stage148 runtime optimization:", json.dumps(optimizations148))
+# Stage148: keep the quality selector cached across animation frames.
+# Terser may inline a local const holding a DOM lookup, so store the node on window.
+quality_lookups148 = source.count('$("quality").value')
+if quality_lookups148 < 1:
+    raise RuntimeError("Stage148: no repeated quality selector lookup was found")
+quality_anchor148 = "function animate(manual63){"
+if source.count(quality_anchor148) != 1:
+    raise RuntimeError("Stage148: animation loop anchor is not unique")
+if "world159QualityControl148" in source:
+    raise RuntimeError("Stage148: quality cache marker already exists in source")
+source = source.replace(
+    quality_anchor148,
+    'window.world159QualityControl148=$("quality");\n' + quality_anchor148,
+    1
+)
+source = source.replace('$("quality").value', "window.world159QualityControl148.value")
+if '$("quality").value' in source:
+    raise RuntimeError("Stage148: repeated quality selector lookup remains")
+print("WORLD159 Stage148 runtime optimization:", json.dumps({
+    "cachedQualitySelectorOnWindow": True,
+    "replacedFrameLoopLookups": quality_lookups148
+}))
 
 # Stage143 mobile LOD is already part of the verified base snapshot.
 # Inject QA only into a separate instrumented copy; never ship this copy.
@@ -312,7 +263,7 @@ window.world139QA=(cmd)=>{
 };
 """
 hook += "\nwindow.world145OptimizationQA=()=>({applied:"+json.dumps(optimizations145)+",wheelCount:typeof wheelRotators==='undefined'?null:wheelRotators.length,doorCount:typeof doorPivots==='undefined'?null:doorPivots.length,beamScratch:typeof beamDir145!=='undefined'});\n";
-hook += "\nwindow.world148OptimizationQA=()=>({applied:"+json.dumps(optimizations148)+",posePool:"+json.dumps("posePool159" in source)+",walkScratch:"+json.dumps("nextWalk159" in source)+"});\n"
+hook += "\nwindow.world148OptimizationQA=()=>({cached:window.world159QualityControl148===document.getElementById('quality'),replacedLookups:"+str(quality_lookups148)+"});\n"
 qa_js = source.replace("function animate(manual63){", hook + "\nfunction animate(manual63){\nif(window.world141Profiler.active)window.world141Profiler.tick(performance.now());", 1)
 if qa_js == source:
     raise RuntimeError("Stage139: could not insert QA hook into external JS")
@@ -376,9 +327,8 @@ async function profile(mobile){
   assert.ok(optimization.doorCount===null||Number.isInteger(optimization.doorCount),'Invalid door list telemetry');
   console.log('WORLD159 Stage145 optimization audit',JSON.stringify(optimization));
   const optimization148=await q.evaluate('window.world148OptimizationQA()');
-  assert.ok(Array.isArray(optimization148.applied)&&optimization148.applied.length>0,'Stage148 optimization hook missing');
-  assert.ok(optimization148.posePool,'Stage148 avatar pose buffer pool missing');
-  assert.ok(optimization148.walkScratch,'Stage148 walking scratch vector missing');
+  assert.equal(optimization148.cached,true,'Stage148 quality selector cache missing');
+  assert.ok(optimization148.replacedLookups>0,'Stage148 did not replace repeated quality selector lookups');
   console.log('WORLD159 Stage148 optimization audit',JSON.stringify(optimization148));
   const result=await q.call('stop');
   console.log('WORLD159 Stage148 startup timing',JSON.stringify({bootMs:result.bootMs,documentLoadMs:result.documentLoadMs,domContentLoadedMs:result.domContentLoadedMs,domInteractiveMs:result.domInteractiveMs,loadEventMs:result.loadEventMs,moduleDuration:result.moduleDuration,gzipDecompressMs:result.gzipDecompressMs}));
