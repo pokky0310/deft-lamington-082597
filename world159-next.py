@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage145: runtime hot-path allocation and redundant update reduction"
+LABEL = "WORLD159 Stage147: profile startup and inspect frame-loop repeated work"
 QA = "movement"
 
 import gzip
@@ -164,7 +164,7 @@ if not public_js.exists():
     raise RuntimeError("Stage139: Stage138 external game module is missing")
 source = public_js.read_text(encoding="utf-8")
 # Stage146 reconnaissance: print bounded excerpts from real hot paths before patching.
-for marker in ("function animate(", "function updateWheelRotation(", "for(const d of doorPivots)", "function makeBeamBetween(", "function step(dt)", "function pose("):
+for marker in ("function animate(", "function updateWheelRotation(", "for(const d of doorPivots)", "function makeBeamBetween(", "function step(dt)", "function pose(", "nextRenderBudget", "function $(id)", "const $=", "getElementById("):
     at = source.find(marker)
     if at >= 0:
         print("WORLD159 Stage146 HOTPATH", marker, repr(source[max(0, at-240):at+1700]))
