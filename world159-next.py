@@ -342,7 +342,7 @@ write_qa("""import {withGame} from './world159-qa-shortcuts.mjs';
 import assert from 'node:assert/strict';
 
 async function profile(mobile){
- await withGame({hook:'world139QA',bootMs:120000,commandMs:120000,width:mobile?390:1000,height:mobile?844:650,mobile},async q=>{
+ await withGame({hook:'world139QA',bootMs:120000,commandMs:120000,width:mobile?390:1000,height:mobile?844:650,mobile,profileStartup:mobile},async q=>{
   const ready=await q.wait(s=>s.ready||s.failed,'game interactive or explicit boot failure',120000);
   assert.equal(ready.failed,false,'Game boot reported failure before becoming interactive');
   assert.equal(ready.contextLost,false);
@@ -359,7 +359,7 @@ async function profile(mobile){
   assert.ok(optimization150.replacedLookups>0,'Stage150 did not replace repeated quality selector reads');
   console.log('WORLD159 Stage150 optimization audit',JSON.stringify(optimization150));
   const result=await q.call('stop');
-  console.log('WORLD159 Stage154 startup timing',JSON.stringify({bootMs:result.bootMs,documentLoadMs:result.documentLoadMs,domContentLoadedMs:result.domContentLoadedMs,domInteractiveMs:result.domInteractiveMs,loadEventMs:result.loadEventMs,moduleDuration:result.moduleDuration,gzipDecompressMs:result.gzipDecompressMs,moduleImportMs:result.moduleImportMs,moduleToInteractiveMs:result.moduleToInteractiveMs,world143Done:result.world143Done,houseLoaded:result.houseLoaded,coastLoaded:result.coastLoaded,startupDiagnostics:result.startupDiagnostics}));
+  console.log('WORLD159 Stage156 startup timing',JSON.stringify({bootMs:result.bootMs,documentLoadMs:result.documentLoadMs,domContentLoadedMs:result.domContentLoadedMs,domInteractiveMs:result.domInteractiveMs,loadEventMs:result.loadEventMs,moduleDuration:result.moduleDuration,gzipDecompressMs:result.gzipDecompressMs,moduleImportMs:result.moduleImportMs,moduleToInteractiveMs:result.moduleToInteractiveMs,world143Done:result.world143Done,houseLoaded:result.houseLoaded,coastLoaded:result.coastLoaded,startupDiagnostics:result.startupDiagnostics,cpuProfile:q.startupProfile||null}));
   const p=result.runtime;
   assert.equal(result.contextLost,false);
   console.log('WORLD159 Stage141 gameplay profile',JSON.stringify({device:mobile?'mobile emulation':'desktop headless',samples:p.samples,fps:p.fps,frameMsP50:p.frameMsP50,frameMsP95:p.frameMsP95,frameMsP99:p.frameMsP99,frameMsMax:p.frameMsMax,over33ms:p.over33ms,over50ms:p.over50ms,renderer:p.renderer,memory:p.memory,gamePerformance:result.gamePerformance,contextLost:result.contextLost}));
