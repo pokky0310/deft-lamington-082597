@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage153: hoist lazy quality accessor before early callers"
+LABEL = "WORLD159 Stage154: profile startup main-thread long tasks before optimizing"
 QA = "movement"
 
 import gzip
@@ -266,6 +266,7 @@ window.world139QA=(cmd)=>{
   gzipTransferBytes:window.__WORLD159_GZIP_TRANSFER_BYTES__??null,
   gzipDecompressMs:window.__WORLD159_GZIP_DECOMPRESS_MS__??null,
   gzipSourceBytes:window.__WORLD159_GZIP_SOURCE_BYTES__??null,
+  startupDiagnostics:(()=>{const d=window.__WORLD159_STARTUP_DIAG__||{};const tasks=(d.longTasks||[]).slice().sort((a,b)=>b.duration-a.duration);return {supported:d.supported??false,longTaskCount:tasks.length,longTaskTotalMs:Math.round(tasks.reduce((n,x)=>n+x.duration,0)),longTasks:tasks.slice(0,20),resources:performance.getEntriesByType("resource").filter(x=>/world159|\.glb|\.gltf|three/i.test(x.name)).sort((a,b)=>b.duration-a.duration).slice(0,15).map(x=>({name:x.name.split("/").pop(),startMs:Math.round(x.startTime),durationMs:Math.round(x.duration),transferBytes:x.transferSize,decodedBytes:x.decodedBodySize}))}})(),
   gamePerformance:(()=>{const p=window.world159Performance?.();return p?{loading:p.loading,forestGpu:p.forestGpu,forest:p.forest}:null})()
  };
 };
@@ -318,6 +319,16 @@ page.write_text(html, encoding="utf-8")
 
 qa_page = Path("_site/world159-qa.html")
 qa_html = replace_bootstrap_tag(original_html, make_loader("world159-game-qa.js.gz", "world159-game-qa.js"))
+startup_observer = """<script>
+window.__WORLD159_STARTUP_DIAG__={supported:false,longTasks:[]};
+try{if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes?.includes("longtask")){window.__WORLD159_STARTUP_DIAG__.supported=true;new PerformanceObserver(list=>{for(const e of list.getEntries()){const d=window.__WORLD159_STARTUP_DIAG__;d.longTasks.push({startMs:Math.round(e.startTime),duration:Math.round(e.duration),name:e.name,attribution:(e.attribution||[]).slice(0,3).map(a=>({name:a.name,containerType:a.containerType,containerName:a.containerName}))});if(d.longTasks.length>300)d.longTasks.splice(0,d.longTasks.length-300);}}).observe({type:"longtask",buffered:true});}}catch(e){window.__WORLD159_STARTUP_DIAG__.error=String(e);}
+</script>"""
+qa_html, observer_count = re.subn(
+    r'(<script\b(?=[^>]*\btype=["\']module["\'])(?=[^>]*\bid=["\']world47Module["\'])[^>]*>)',
+    startup_observer + r'\1', qa_html, count=1, flags=re.IGNORECASE
+)
+if observer_count != 1:
+    raise RuntimeError("Stage154: could not install pre-bootstrap startup observer in QA page")
 qa_page.write_text(qa_html, encoding="utf-8")
 print("WORLD159 Stage139: public and QA pages now bootstrap the gzip module with native browser decompression")
 
@@ -342,7 +353,7 @@ async function profile(mobile){
   assert.ok(optimization150.replacedLookups>0,'Stage150 did not replace repeated quality selector reads');
   console.log('WORLD159 Stage150 optimization audit',JSON.stringify(optimization150));
   const result=await q.call('stop');
-  console.log('WORLD159 Stage150 startup timing',JSON.stringify({bootMs:result.bootMs,documentLoadMs:result.documentLoadMs,domContentLoadedMs:result.domContentLoadedMs,domInteractiveMs:result.domInteractiveMs,loadEventMs:result.loadEventMs,moduleDuration:result.moduleDuration,gzipDecompressMs:result.gzipDecompressMs,world143Done:result.world143Done,houseLoaded:result.houseLoaded,coastLoaded:result.coastLoaded}));
+  console.log('WORLD159 Stage154 startup timing',JSON.stringify({bootMs:result.bootMs,documentLoadMs:result.documentLoadMs,domContentLoadedMs:result.domContentLoadedMs,domInteractiveMs:result.domInteractiveMs,loadEventMs:result.loadEventMs,moduleDuration:result.moduleDuration,gzipDecompressMs:result.gzipDecompressMs,world143Done:result.world143Done,houseLoaded:result.houseLoaded,coastLoaded:result.coastLoaded,startupDiagnostics:result.startupDiagnostics}));
   const p=result.runtime;
   assert.equal(result.contextLost,false);
   console.log('WORLD159 Stage141 gameplay profile',JSON.stringify({device:mobile?'mobile emulation':'desktop headless',samples:p.samples,fps:p.fps,frameMsP50:p.frameMsP50,frameMsP95:p.frameMsP95,frameMsP99:p.frameMsP99,frameMsMax:p.frameMsMax,over33ms:p.over33ms,over50ms:p.over50ms,renderer:p.renderer,memory:p.memory,gamePerformance:result.gamePerformance,contextLost:result.contextLost}));
