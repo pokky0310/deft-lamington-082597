@@ -7,6 +7,7 @@ import json
 import re
 import runpy
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -102,6 +103,10 @@ with tempfile.TemporaryDirectory() as asset_temp:
         input_glb = temp_dir / "coastal_woodland142_mobile49.glb"
         input_glb.write_bytes(gzip.decompress(mobile_source_gz.read_bytes()))
     output_glb = temp_dir / "coastal_woodland142_mobile52.glb"
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "numpy"], check=True, timeout=300)
     reducer = runpy.run_path(str(Path(__file__).with_name("world159-lod49.py")))["reduce_asset"]
     mobile_report = reducer(input_glb, output_glb, 0.45)
     if mobile_report["triangles_after"] >= mobile_report["triangles_before"] * 0.85:
