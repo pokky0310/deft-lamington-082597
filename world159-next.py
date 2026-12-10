@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage151: diagnose startup boot failures before frame timeout"
+LABEL = "WORLD159 Stage152: preserve quality selector assignments while caching reads"
 QA = "movement"
 
 import gzip
@@ -197,27 +197,35 @@ if not optimizations145:
     raise RuntimeError("Stage147: expected previously verified hot-path optimizations are missing")
 print("WORLD159 existing optimization audit:", json.dumps(optimizations145))
 
-# Stage150: lazily cache the quality selector only after the DOM node exists.
-# The previous eager cache ran before the control was guaranteed to exist and broke startup.
-quality_lookups150 = source.count('$("quality").value')
+# Stage152: cache only read access to the quality selector.
+# Preserve assignments to .value; replacing an assignment target with a function call
+# creates invalid JavaScript ("Invalid left-hand side in assignment").
+quality_read_pattern150 = re.compile(
+    r'\\$\\("quality"\\)\\.value(?!\\s*(?:=(?!=|>)|\\+=|-=|\\*=|/=|%=|\\*\\*=|&&=|\\|\\|=|\\?\\?=|\\+\\+|--))'
+)
+quality_lookups150 = len(quality_read_pattern150.findall(source))
+quality_writes150 = source.count('$("quality").value') - quality_lookups150
 if quality_lookups150 < 1:
-    raise RuntimeError("Stage150: no quality selector reads were found")
+    raise RuntimeError("Stage152: no quality selector read sites were found")
 if "readQualityValue150" in source:
-    raise RuntimeError("Stage150: lazy quality accessor already exists in source")
+    raise RuntimeError("Stage152: lazy quality accessor already exists in source")
 source = source.replace(
     'function animate(manual63){',
-    'window.world159QualityControl150=null;\n'
+    'window.world159QualityControl150=null;\\n'
     'const readQualityValue150=()=>{const q=window.world159QualityControl150||$("quality");'
-    'if(q)window.world159QualityControl150=q;return q?.value;};\n'
+    'if(q)window.world159QualityControl150=q;return q?.value;};\\n'
     'function animate(manual63){',
     1
 )
-source = source.replace('$("quality").value', "readQualityValue150()")
-if '$("quality").value' in source:
-    raise RuntimeError("Stage150: direct quality selector reads remain")
-print("WORLD159 Stage150 runtime optimization:", json.dumps({
+source, replaced_quality_reads150 = quality_read_pattern150.subn("readQualityValue150()", source)
+if replaced_quality_reads150 != quality_lookups150:
+    raise RuntimeError("Stage152: quality read replacement count mismatch")
+if quality_read_pattern150.search(source):
+    raise RuntimeError("Stage152: direct quality selector reads remain")
+print("WORLD159 Stage152 runtime optimization:", json.dumps({
     "lazyQualitySelectorCache": True,
-    "replacedReads": quality_lookups150,
+    "replacedReads": replaced_quality_reads150,
+    "writeSitesPreserved": quality_writes150,
     "safeBeforeDomReady": True
 }))
 
