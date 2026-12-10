@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage149: cache forest visibility checks between safe distance thresholds"
+LABEL = "WORLD159 Stage150: safely lazy-cache quality selector during startup"
 QA = "movement"
 
 import gzip
@@ -197,55 +197,28 @@ if not optimizations145:
     raise RuntimeError("Stage147: expected previously verified hot-path optimizations are missing")
 print("WORLD159 existing optimization audit:", json.dumps(optimizations145))
 
-# Stage148: keep the quality selector cached across animation frames.
-# Terser may inline a local const holding a DOM lookup, so store the node on window.
-quality_lookups148 = source.count('$("quality").value')
-if quality_lookups148 < 1:
-    raise RuntimeError("Stage148: no repeated quality selector lookup was found")
-quality_anchor148 = "function animate(manual63){"
-if source.count(quality_anchor148) != 1:
-    raise RuntimeError("Stage148: animation loop anchor is not unique")
-if "world159QualityControl148" in source:
-    raise RuntimeError("Stage148: quality cache marker already exists in source")
+# Stage150: lazily cache the quality selector only after the DOM node exists.
+# The previous eager cache ran before the control was guaranteed to exist and broke startup.
+quality_lookups150 = source.count('$("quality").value')
+if quality_lookups150 < 1:
+    raise RuntimeError("Stage150: no quality selector reads were found")
+if "readQualityValue150" in source:
+    raise RuntimeError("Stage150: lazy quality accessor already exists in source")
 source = source.replace(
-    quality_anchor148,
-    'window.world159QualityControl148=$("quality");\n' + quality_anchor148,
+    'function animate(manual63){',
+    'window.world159QualityControl150=null;\\n'
+    'const readQualityValue150=()=>{const q=window.world159QualityControl150||$("quality");'
+    'if(q)window.world159QualityControl150=q;return q?.value;};\\n'
+    'function animate(manual63){',
     1
 )
-source = source.replace('$("quality").value', "window.world159QualityControl148.value")
+source = source.replace('$("quality").value', "readQualityValue150()")
 if '$("quality").value' in source:
-    raise RuntimeError("Stage148: repeated quality selector lookup remains")
-print("WORLD159 Stage148 runtime optimization:", json.dumps({
-    "cachedQualitySelectorOnWindow": True,
-    "replacedFrameLoopLookups": quality_lookups148
-}))
-
-# Stage149: cache forest visibility decisions until the player can reach a threshold.
-forest_visibility_old149 = """function updateResidenceForest145(position){
- for(const c of residenceForestChunks145){const d=c.bounds.distanceToPoint(position);c.mesh.visible=d<(c.mesh.visible?c.range+18:c.range);}
-}"""
-if source.count(forest_visibility_old149) != 1:
-    raise RuntimeError("Stage149: forest visibility function anchor is not unique")
-forest_visibility_new149 = """const forestCheck149={position:new THREE.Vector3(),margin:0,count:-1,calls:0,skips:0,checks:0};
-function updateResidenceForest145(position){
- const cache=forestCheck149;
- cache.calls++;
- if(cache.count===residenceForestChunks145.length&&position.distanceToSquared(cache.position)<cache.margin*cache.margin){cache.skips++;return;}
- let margin=Infinity;
- for(const c of residenceForestChunks145){
-  const d=c.bounds.distanceToPoint(position),wasVisible=c.mesh.visible,threshold=wasVisible?c.range+18:c.range;
-  c.mesh.visible=d<threshold;
-  margin=Math.min(margin,Math.abs(d-threshold));
-  cache.checks++;
- }
- cache.position.copy(position);
- cache.count=residenceForestChunks145.length;
- cache.margin=Number.isFinite(margin)?Math.max(0,margin-1e-6):0;
-}"""
-source = source.replace(forest_visibility_old149, forest_visibility_new149, 1)
-print("WORLD159 Stage149 runtime optimization:", json.dumps({
-    "forestVisibilityThresholdCache": True,
-    "proof": "AABB distance is 1-Lipschitz; skip only while movement is below the nearest unchanged visibility threshold."
+    raise RuntimeError("Stage150: direct quality selector reads remain")
+print("WORLD159 Stage150 runtime optimization:", json.dumps({
+    "lazyQualitySelectorCache": True,
+    "replacedReads": quality_lookups150,
+    "safeBeforeDomReady": True
 }))
 
 # Stage143 mobile LOD is already part of the verified base snapshot.
@@ -291,8 +264,9 @@ window.world139QA=(cmd)=>{
 };
 """
 hook += "\nwindow.world145OptimizationQA=()=>({applied:"+json.dumps(optimizations145)+",wheelCount:typeof wheelRotators==='undefined'?null:wheelRotators.length,doorCount:typeof doorPivots==='undefined'?null:doorPivots.length,beamScratch:typeof beamDir145!=='undefined'});\n";
-hook += "\nwindow.world149ForestVisibilityQA=()=>{const before=residenceForestChunks145.map(c=>c.mesh.visible);updateResidenceForest145(rig.position);const after=residenceForestChunks145.map(c=>c.mesh.visible);const stable=before.length===after.length&&before.every((v,i)=>v===after[i]);updateResidenceForest145(rig.position);return {calls:forestCheck149.calls,skips:forestCheck149.skips,checks:forestCheck149.checks,margin:forestCheck149.margin,tiles:residenceForestChunks145.length,stable};};\n";
-hook += "\nwindow.world148OptimizationQA=()=>({cached:window.world159QualityControl148===document.getElementById('quality'),replacedLookups:"+str(quality_lookups148)+"});\n"
+hook += "\\nwindow.world150OptimizationQA=()=>({cached:window.world159QualityControl150===document.getElementById('quality'),replacedLookups:"+str(quality_lookups150)+"});\\n"
+
+
 qa_js = source.replace("function animate(manual63){", hook + "\nfunction animate(manual63){\nif(window.world141Profiler.active)window.world141Profiler.tick(performance.now());", 1)
 if qa_js == source:
     raise RuntimeError("Stage139: could not insert QA hook into external JS")
@@ -355,15 +329,10 @@ async function profile(mobile){
   assert.ok(optimization.wheelCount===null||Number.isInteger(optimization.wheelCount),'Invalid wheel list telemetry');
   assert.ok(optimization.doorCount===null||Number.isInteger(optimization.doorCount),'Invalid door list telemetry');
   console.log('WORLD159 Stage145 optimization audit',JSON.stringify(optimization));
-  const optimization148=await q.evaluate('window.world148OptimizationQA()');
-  assert.equal(optimization148.cached,true,'Stage148 quality selector cache missing');
-  assert.ok(optimization148.replacedLookups>0,'Stage148 did not replace repeated quality selector lookups');
-  console.log('WORLD159 Stage148 optimization audit',JSON.stringify(optimization148));
-  const forest149=await q.evaluate('window.world149ForestVisibilityQA()');
-  assert.equal(forest149.stable,true,'Stage149 changed forest visibility during same-position cache check');
-  assert.ok(forest149.tiles>0,'Stage149 forest tile set missing');
-  assert.ok(forest149.skips>0,'Stage149 did not skip a safe repeated forest visibility scan');
-  console.log('WORLD159 Stage149 forest visibility audit',JSON.stringify(forest149));
+  const optimization150=await q.evaluate('window.world150OptimizationQA()');
+  assert.equal(optimization150.cached,true,'Stage150 lazy quality selector cache missing after boot');
+  assert.ok(optimization150.replacedLookups>0,'Stage150 did not replace repeated quality selector reads');
+  console.log('WORLD159 Stage150 optimization audit',JSON.stringify(optimization150));
   const result=await q.call('stop');
   console.log('WORLD159 Stage148 startup timing',JSON.stringify({bootMs:result.bootMs,documentLoadMs:result.documentLoadMs,domContentLoadedMs:result.domContentLoadedMs,domInteractiveMs:result.domInteractiveMs,loadEventMs:result.loadEventMs,moduleDuration:result.moduleDuration,gzipDecompressMs:result.gzipDecompressMs}));
   const p=result.runtime;
