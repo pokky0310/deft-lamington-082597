@@ -1,9 +1,11 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage142: QA-only asset residency and loading telemetry; production runtime unchanged"
+LABEL = "WORLD159 Stage143: reduce mobile coastal woodland geometry and verify gameplay visuals"
 QA = "movement"
 
 import gzip
+import json
 import re
+import runpy
 import subprocess
 import tempfile
 from pathlib import Path
@@ -12,7 +14,7 @@ from world159_batch import write_qa
 
 def make_loader(gzip_name, fallback_name):
     return f"""<script type="module" id="world47Module">
-/* WORLD159 Stage142: QA-only asset residency audit; production runtime unchanged. */
+/* WORLD159 Stage143: mobile woodland LOD52; desktop asset unchanged. */
 const compressedAsset = {gzip_name!r};
 const fallbackAsset = {fallback_name!r};
 let gameSource;
@@ -85,6 +87,40 @@ public_js = Path("_site/world159-game.js")
 if not public_js.exists():
     raise RuntimeError("Stage139: Stage138 external game module is missing")
 source = public_js.read_text(encoding="utf-8")
+
+# Stage143: create a second, mobile-only vegetation LOD from the existing
+# mobile49 GLB. The reducer preserves scene/material metadata and vertex colors.
+asset_dir = Path("_site/assets")
+mobile_source = asset_dir / "coastal_woodland142_mobile49.glb"
+mobile_source_gz = asset_dir / "coastal_woodland142_mobile49.glb.gz"
+if not mobile_source.exists() and not mobile_source_gz.exists():
+    raise RuntimeError("Stage143: existing mobile49 coastal woodland asset is missing")
+with tempfile.TemporaryDirectory() as asset_temp:
+    temp_dir = Path(asset_temp)
+    input_glb = mobile_source
+    if not input_glb.exists():
+        input_glb = temp_dir / "coastal_woodland142_mobile49.glb"
+        input_glb.write_bytes(gzip.decompress(mobile_source_gz.read_bytes()))
+    output_glb = temp_dir / "coastal_woodland142_mobile52.glb"
+    reducer = runpy.run_path(str(Path(__file__).with_name("world159-lod49.py")))["reduce_asset"]
+    mobile_report = reducer(input_glb, output_glb, 0.45)
+    if mobile_report["triangles_after"] >= mobile_report["triangles_before"] * 0.85:
+        raise RuntimeError("Stage143: mobile woodland reduction was too small to justify a new LOD")
+    compressed_mobile = gzip.compress(output_glb.read_bytes(), compresslevel=9, mtime=0)
+    (asset_dir / "coastal_woodland142_mobile52.glb.gz").write_bytes(compressed_mobile)
+    print("WORLD159 Stage143 mobile woodland LOD:", json.dumps({
+        **mobile_report,
+        "compressed_after": len(compressed_mobile),
+        "compressed_before": mobile_source_gz.stat().st_size if mobile_source_gz.exists() else mobile_source.stat().st_size
+    }, separators=(",", ":")))
+
+old_mobile_url = 'mobile?"assets/coastal_woodland142_mobile49.glb":"assets/coastal_woodland142.glb"'
+new_mobile_url = 'mobile?"assets/coastal_woodland142_mobile52.glb":"assets/coastal_woodland142.glb"'
+if source.count(old_mobile_url) != 1:
+    raise RuntimeError(f"Stage143: expected one mobile woodland URL selector, got {source.count(old_mobile_url)}")
+source = source.replace(old_mobile_url, new_mobile_url, 1)
+print("WORLD159 Stage143: mobile woodland loader now selects mobile52; desktop asset unchanged")
+
 # Inject QA only into a separate instrumented copy; never ship this copy.
 hook = r"""
 window.world141Profiler=(()=>{
