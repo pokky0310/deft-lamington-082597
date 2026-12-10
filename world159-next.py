@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage157: safely mangle module locals and validate the optimized build"
+LABEL = "WORLD159 Stage158: preload the selected residence model during module startup"
 QA = "movement"
 
 import gzip
@@ -335,7 +335,16 @@ print(f"WORLD159 Stage144: game JS {minified_bytes:,} -> gzip {len(compressed):,
 page = Path("_site/world159-preview.html")
 original_html = page.read_text(encoding="utf-8")
 html = replace_bootstrap_tag(original_html, make_loader("world159-game.js.gz", "world159-game.js"))
+# Stage158: start fetching the selected residence GLB while the large game module
+# is being downloaded, decompressed, and compiled. Match the game's own touch test.
+house_preload = """<script>
+(()=>{const mobile=matchMedia("(hover:none) and (pointer:coarse)").matches||navigator.maxTouchPoints>0;const href=mobile?"assets/CLIFF_HOUSE_V84_WORLD_mobile50.glb.gz":"assets/CLIFF_HOUSE_V84_WORLD.glb.gz";const link=document.createElement("link");link.rel="preload";link.as="fetch";link.crossOrigin="anonymous";link.href=new URL(href,document.baseURI).href;document.head.append(link);})();
+</script>"""
+html, preload_count = re.subn(r'(<head\\b[^>]*>)', lambda m: m.group(1) + house_preload, html, count=1, flags=re.IGNORECASE)
+if preload_count != 1:
+    raise RuntimeError("Stage158: could not add the early residence asset preload")
 page.write_text(html, encoding="utf-8")
+print("WORLD159 Stage158: residence GLB preload enabled before game-module startup")
 
 qa_page = Path("_site/world159-qa.html")
 qa_html = replace_bootstrap_tag(original_html, make_loader("world159-game-qa.js.gz", "world159-game-qa.js"))
