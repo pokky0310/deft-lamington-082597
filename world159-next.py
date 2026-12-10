@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage150: safely lazy-cache quality selector during startup"
+LABEL = "WORLD159 Stage151: diagnose startup boot failures before frame timeout"
 QA = "movement"
 
 import gzip
