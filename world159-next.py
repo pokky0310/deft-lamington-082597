@@ -321,7 +321,7 @@ qa_page = Path("_site/world159-qa.html")
 qa_html = replace_bootstrap_tag(original_html, make_loader("world159-game-qa.js.gz", "world159-game-qa.js"))
 startup_observer = """<script>
 window.__WORLD159_STARTUP_DIAG__={supported:false,longTasks:[]};
-try{if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes?.includes("longtask")){window.__WORLD159_STARTUP_DIAG__.supported=true;new PerformanceObserver(list=>{for(const e of list.getEntries()){const d=window.__WORLD159_STARTUP_DIAG__;d.longTasks.push({startMs:Math.round(e.startTime),duration:Math.round(e.duration),name:e.name,attribution:(e.attribution||[]).slice(0,3).map(a=>({name:a.name,containerType:a.containerType,containerName:a.containerName}))});if(d.longTasks.length>300)d.longTasks.splice(0,d.longTasks.length-300);}}).observe({type:"longtask",buffered:true});}}catch(e){window.__WORLD159_STARTUP_DIAG__.error=String(e);}
+try{if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes?.includes("longtask")){window.__WORLD159_STARTUP_DIAG__.supported=true;new PerformanceObserver(list=>{for(const e of list.getEntries()){const d=window.__WORLD159_STARTUP_DIAG__;d.longTasks.push({startMs:Math.round(e.startTime),duration:Math.round(e.duration),name:e.name,attribution:(e.attribution||[]).slice(0,3).map(a=>({name:a.name,containerType:a.containerType,containerName:a.containerName}))});if(d.longTasks.length>500)d.longTasks.splice(0,d.longTasks.length-500);}}).observe({type:"longtask",buffered:true});}}catch(e){window.__WORLD159_STARTUP_DIAG__.error=String(e);}
 </script>"""
 qa_html, observer_count = re.subn(
     r'(<script\b(?=[^>]*\btype=["\']module["\'])(?=[^>]*\bid=["\']world47Module["\'])[^>]*>)',
