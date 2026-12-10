@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage143: reduce mobile coastal woodland geometry and verify gameplay visuals"
+LABEL = "WORLD159 Stage144: safe JavaScript compression for runtime code"
 QA = "movement"
 
 import gzip
@@ -184,7 +184,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
     subprocess.run(
         [
             "npx", "--yes", "terser@5", str(public_js),
-            "--module", "--no-compress", "--no-mangle",
+            "--module", "--compress", "passes=2,unsafe=false", "--no-mangle",
             "--format", "comments=false",
             "--output", str(candidate),
         ],
@@ -197,16 +197,16 @@ if not minified.strip():
 original_bytes = len(source.encode("utf-8"))
 minified_bytes = len(minified.encode("utf-8"))
 if minified_bytes < original_bytes:
-    print(f"WORLD159 Stage140: whitespace-only minification {original_bytes:,} -> {minified_bytes:,} bytes ({1-minified_bytes/original_bytes:.1%} smaller)")
+    print(f"WORLD159 Stage144: safe compression {original_bytes:,} -> {minified_bytes:,} bytes ({1-minified_bytes/original_bytes:.1%} smaller)")
 else:
     minified = source
     minified_bytes = original_bytes
-    print("WORLD159 Stage140: minification did not reduce source; retaining original")
+    print("WORLD159 Stage144: compression did not reduce source; retaining original")
 
 public_js.write_text(minified, encoding="utf-8")
 compressed = gzip.compress(minified.encode("utf-8"), compresslevel=9, mtime=0)
 Path("_site/world159-game.js.gz").write_bytes(compressed)
-print(f"WORLD159 Stage140: game JS {minified_bytes:,} -> gzip {len(compressed):,} bytes ({len(compressed)/minified_bytes:.1%})")
+print(f"WORLD159 Stage144: game JS {minified_bytes:,} -> gzip {len(compressed):,} bytes ({len(compressed)/minified_bytes:.1%})")
 
 page = Path("_site/world159-preview.html")
 original_html = page.read_text(encoding="utf-8")
