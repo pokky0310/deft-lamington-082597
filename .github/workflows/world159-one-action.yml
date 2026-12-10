@@ -140,7 +140,7 @@ jobs:
           PY
           python -m py_compile world159-next.py
           python world159-next.py
-          if cmp -s _site/world159-preview.html live-before.html && cmp -s _site/world159-game.js live-before-game.js; then echo 'Patch made no change'; exit 1; fi
+          if cmp -s _site/world159-preview.html live-before.html && cmp -s _site/world159-game.js live-before-game.js && cmp -s _site/world159-qa.html live-before-qa.html 2>/dev/null && cmp -s _site/world159-game-qa.js.gz live-before-qa.js.gz 2>/dev/null; then echo 'Patch made no change'; exit 1; fi
           python - <<'PY'
           from pathlib import Path
           import re
