@@ -201,7 +201,7 @@ print("WORLD159 existing optimization audit:", json.dumps(optimizations145))
 # Preserve assignments to .value; replacing an assignment target with a function call
 # creates invalid JavaScript ("Invalid left-hand side in assignment").
 quality_read_pattern150 = re.compile(
-    r'\\$\\("quality"\\)\\.value(?!\\s*(?:=(?!=|>)|\\+=|-=|\\*=|/=|%=|\\*\\*=|&&=|\\|\\|=|\\?\\?=|\\+\\+|--))'
+    r'\$\("quality"\)\.value(?!\s*(?:=(?!=|>)|\+=|-=|\*=|/=|%=|\*\*=|&&=|\|\|=|\?\?=|\+\+|--))'
 )
 quality_lookups150 = len(quality_read_pattern150.findall(source))
 quality_writes150 = source.count('$("quality").value') - quality_lookups150
@@ -211,9 +211,9 @@ if "readQualityValue150" in source:
     raise RuntimeError("Stage152: lazy quality accessor already exists in source")
 source = source.replace(
     'function animate(manual63){',
-    'window.world159QualityControl150=null;\\n'
+    'window.world159QualityControl150=null;\n'
     'const readQualityValue150=()=>{const q=window.world159QualityControl150||$("quality");'
-    'if(q)window.world159QualityControl150=q;return q?.value;};\\n'
+    'if(q)window.world159QualityControl150=q;return q?.value;};\n'
     'function animate(manual63){',
     1
 )
