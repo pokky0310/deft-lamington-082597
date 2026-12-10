@@ -38,3 +38,14 @@
 
 - JSON accessor countから算出したGLBファイル単体のtriangle数。sceneでの実描画数とは異なる。
 - Stage134はlow/mobileで一部mobile variantを使用する。coastal_detail141aはロードしたまま非表示なので、次段階では軽量GLBの作成または遅延ロードを検討。
+
+
+## Stage143 mobile woodland variant
+| Asset | Source | triangles | GLB bytes | gzip bytes |
+|---|---|---:|---:|---:|
+| coastal_woodland142_mobile52.glb | mobile49, 0.45m grid | 1,085,216 | 19,287,696 | 8,336,772 |
+
+- mobile49比でtriangle約30.1%、GLB bytes約36.1%、gzip bytes約41.0%削減。
+- ビルド時にworld159-next.pyがworld159-lod49.pyのreducerを呼び出して生成し、Pages artifact内に配置する。mainには生成済みバイナリを直接コミットしない。
+- スマホ / low / mobile品質のみ使用。デスクトップ品質は元モデルを維持。
+- 専用森林視点での外観比較は未実施。
