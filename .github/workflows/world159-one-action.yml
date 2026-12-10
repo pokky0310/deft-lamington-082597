@@ -86,7 +86,18 @@ jobs:
               print(f'base={base}\nmode={mode}\nlabel={label}',file=f)
           print(f'WORLD159: mode={mode}, verified candidate run={base}')
           PY
+      # Restore the exact output of the previous successful release. The key is
+      # the selected base run ID, so stale game versions can never be mistaken for
+      # the requested base. The first run for a base falls back to the Pages artifact.
+      - name: Restore verified public site cache
+        id: site-cache
+        if: steps.config.outputs.mode != 'setup'
+        uses: actions/cache/restore@v4
+        with:
+          path: _site
+          key: world159-site-${{ steps.config.outputs.base }}
       - name: Retrieve exact previously verified public site
+        if: steps.config.outputs.mode != 'setup' && steps.site-cache.outputs.cache-hit != 'true'
         uses: actions/download-artifact@v4
         with:
           name: github-pages
@@ -95,10 +106,15 @@ jobs:
           path: stable-archive
       - name: Verify snapshot against live public game
         id: baseline
+        if: steps.config.outputs.mode != 'setup'
         run: |
           set -euo pipefail
-          mkdir _site
-          tar -xf stable-archive/artifact.tar -C _site
+          if [ "${{ steps.site-cache.outputs.cache-hit }}" != "true" ]; then
+            mkdir _site
+            tar -xf stable-archive/artifact.tar -C _site
+          fi
+          test -s _site/world159-preview.html
+          test -s _site/world159-build.txt
           base='https://pokky0310.github.io/deft-lamington-082597'
           curl -fsSL --retry 3 "$base/world159-build.txt" -o live-before.txt
           cmp _site/world159-build.txt live-before.txt
@@ -155,6 +171,13 @@ jobs:
           name: world159-real-game
           path: qa-results
           if-no-files-found: warn
+      # Seed the next run's exact-base cache from this run's verified output.
+      - name: Cache verified output for the next stage
+        if: steps.config.outputs.mode != 'setup' && steps.assets.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: _site
+          key: world159-site-${{ github.run_id }}
       - name: Remove temporary QA page and verify unrelated assets unchanged
         id: assets
         if: steps.config.outputs.mode != 'setup'
