@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage142: cache forest LOD visibility checks until camera nears a visibility boundary"
+LABEL = "WORLD159 Stage142: QA-only asset residency and loading telemetry; production runtime unchanged"
 QA = "movement"
 
 import gzip
@@ -12,7 +12,7 @@ from world159_batch import write_qa
 
 def make_loader(gzip_name, fallback_name):
     return f"""<script type="module" id="world47Module">
-/* WORLD159 Stage141: production runtime unchanged; profiling exists only in QA copy. */
+/* WORLD159 Stage142: QA-only asset residency audit; production runtime unchanged. */
 const compressedAsset = {gzip_name!r};
 const fallbackAsset = {fallback_name!r};
 let gameSource;
@@ -85,15 +85,6 @@ public_js = Path("_site/world159-game.js")
 if not public_js.exists():
     raise RuntimeError("Stage139: Stage138 external game module is missing")
 source = public_js.read_text(encoding="utf-8")
-# Stage142 diagnostic: inspect the current forest visibility implementation before patching.
-for token in ("updateResidenceForest145", "residenceForestChunks145", "distanceToPoint"):
-    positions = [m.start() for m in re.finditer(re.escape(token), source)]
-    print(f"WORLD159 Stage142 forest audit {token}: occurrences={len(positions)}")
-    for pos in positions[:5]:
-        print("WORLD159 Stage142 forest context:", source[max(0,pos-700):min(len(source),pos+1800)])
-# Harmless source marker ensures the diagnostic run is a verified patch rather than a no-op.
-source = source.replace("function animate(manual63){", "/* Stage142 forest audit marker */\nfunction animate(manual63){", 1)
-
 # Inject QA only into a separate instrumented copy; never ship this copy.
 hook = r"""
 window.world141Profiler=(()=>{
@@ -128,7 +119,8 @@ window.world139QA=(cmd)=>{
   moduleTransfer:module?.transferSize??null,moduleEncoded:module?.encodedBodySize??null,moduleDuration:module?.duration??null,
   gzipTransferBytes:window.__WORLD159_GZIP_TRANSFER_BYTES__??null,
   gzipDecompressMs:window.__WORLD159_GZIP_DECOMPRESS_MS__??null,
-  gzipSourceBytes:window.__WORLD159_GZIP_SOURCE_BYTES__??null
+  gzipSourceBytes:window.__WORLD159_GZIP_SOURCE_BYTES__??null,
+  gamePerformance:(()=>{const p=window.world159Performance?.();return p?{loading:p.loading,forestGpu:p.forestGpu,forest:p.forest}:null})()
  };
 };
 """
@@ -192,7 +184,7 @@ async function profile(mobile){
   const result=await q.call('stop');
   const p=result.runtime;
   assert.equal(result.contextLost,false);
-  console.log('WORLD159 Stage141 gameplay profile',JSON.stringify({device:mobile?'mobile emulation':'desktop headless',samples:p.samples,fps:p.fps,frameMsP50:p.frameMsP50,frameMsP95:p.frameMsP95,frameMsP99:p.frameMsP99,frameMsMax:p.frameMsMax,over33ms:p.over33ms,over50ms:p.over50ms,renderer:p.renderer,memory:p.memory,contextLost:result.contextLost}));
+  console.log('WORLD159 Stage141 gameplay profile',JSON.stringify({device:mobile?'mobile emulation':'desktop headless',samples:p.samples,fps:p.fps,frameMsP50:p.frameMsP50,frameMsP95:p.frameMsP95,frameMsP99:p.frameMsP99,frameMsMax:p.frameMsMax,over33ms:p.over33ms,over50ms:p.over50ms,renderer:p.renderer,memory:p.memory,gamePerformance:result.gamePerformance,contextLost:result.contextLost}));
   assert.ok(p.samples>=10,'Insufficient frame samples: '+p.samples);
   assert.ok(p.frameMsP50>0&&p.frameMsP95>0&&p.frameMsP99>0,'Frame-time percentiles missing');
   assert.ok(p.renderer?.calls>0&&p.renderer?.triangles>0,'Renderer counters missing');
