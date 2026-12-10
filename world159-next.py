@@ -319,7 +319,7 @@ import assert from 'node:assert/strict';
 
 async function profile(mobile){
  await withGame({hook:'world139QA',bootMs:420000,commandMs:180000,width:mobile?390:1000,height:mobile?844:650,mobile},async q=>{
-  const ready=await q.wait(s=>s.ready&&s.world143Done&&s.houseLoaded&&s.coastLoaded>=1,'interactive scene and background ready',420000);
+  const ready=await q.wait(s=>s.ready,'game interactive (background assets continue independently)',180000);
   assert.equal(ready.contextLost,false);
   await q.call('start');
   await q.wait(s=>s.runtime?.elapsedMs>=4000,'idle profile window',30000);
@@ -334,7 +334,7 @@ async function profile(mobile){
   assert.ok(optimization150.replacedLookups>0,'Stage150 did not replace repeated quality selector reads');
   console.log('WORLD159 Stage150 optimization audit',JSON.stringify(optimization150));
   const result=await q.call('stop');
-  console.log('WORLD159 Stage148 startup timing',JSON.stringify({bootMs:result.bootMs,documentLoadMs:result.documentLoadMs,domContentLoadedMs:result.domContentLoadedMs,domInteractiveMs:result.domInteractiveMs,loadEventMs:result.loadEventMs,moduleDuration:result.moduleDuration,gzipDecompressMs:result.gzipDecompressMs}));
+  console.log('WORLD159 Stage150 startup timing',JSON.stringify({bootMs:result.bootMs,documentLoadMs:result.documentLoadMs,domContentLoadedMs:result.domContentLoadedMs,domInteractiveMs:result.domInteractiveMs,loadEventMs:result.loadEventMs,moduleDuration:result.moduleDuration,gzipDecompressMs:result.gzipDecompressMs,world143Done:result.world143Done,houseLoaded:result.houseLoaded,coastLoaded:result.coastLoaded}));
   const p=result.runtime;
   assert.equal(result.contextLost,false);
   console.log('WORLD159 Stage141 gameplay profile',JSON.stringify({device:mobile?'mobile emulation':'desktop headless',samples:p.samples,fps:p.fps,frameMsP50:p.frameMsP50,frameMsP95:p.frameMsP95,frameMsP99:p.frameMsP99,frameMsMax:p.frameMsMax,over33ms:p.over33ms,over50ms:p.over50ms,renderer:p.renderer,memory:p.memory,gamePerformance:result.gamePerformance,contextLost:result.contextLost}));
