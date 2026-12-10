@@ -168,33 +168,30 @@ for marker in ("function animate(", "function updateWheelRotation(", "for(const 
     at = source.find(marker)
     if at >= 0:
         print("WORLD159 Stage146 HOTPATH", marker, repr(source[max(0, at-240):at+1700]))
-source, optimizations145 = runtime_patch145(source)
+# Stage145 wheel/beam optimizations are already present in the verified base.
+# Audit them instead of trying to apply the same patch a second time.
+optimizations145 = []
+if "lastWheelPose145" in source or "lastWheelPose159" in source:
+    optimizations145.append("wheel-update-cache-present")
+if "beamDir159" in source or "beamDir145" in source:
+    optimizations145.append("beam-vector-scratch-present")
+if not optimizations145:
+    raise RuntimeError("Stage147: expected previously verified hot-path optimizations are missing")
+print("WORLD159 existing optimization audit:", json.dumps(optimizations145))
 
-# Stage147: cache the stable quality selector used in the per-frame loop.
-# The control is created with the page and is not replaced during gameplay.
+# Stage147: cache the stable quality selector outside the animation loop.
+# It is created once with the page and is not replaced during gameplay.
 quality_anchor = "const $=id=>document.getElementById(id);"
 if source.count(quality_anchor) != 1:
     raise RuntimeError("Stage147: stable DOM lookup anchor is not unique")
-source = source.replace(
-    quality_anchor,
-    quality_anchor + 'const qualityControl147=$("quality");',
-    1
-)
-animate_at = source.find("function animate(manual63){")
-if animate_at < 0:
-    raise RuntimeError("Stage147: animate function not found")
-animate_end = source.find("function ", animate_at + len("function animate(manual63){"))
-if animate_end < 0:
-    animate_end = min(len(source), animate_at + 60000)
-animate_source = source[animate_at:animate_end]
-quality_lookups = animate_source.count('$("quality").value')
+source = source.replace(quality_anchor, quality_anchor + 'const qualityControl147=$("quality");', 1)
+quality_lookups = source.count('$("quality").value')
 if quality_lookups < 1:
-    raise RuntimeError("Stage147: no quality lookups found in animate")
-animate_source = animate_source.replace('$("quality").value', "qualityControl147.value")
-source = source[:animate_at] + animate_source + source[animate_end:]
+    raise RuntimeError("Stage147: no quality selector lookups found")
+source = source.replace('$("quality").value', "qualityControl147.value")
 print("WORLD159 Stage147 runtime optimization:", json.dumps({
     "stableQualityElementCached": True,
-    "animateQualityLookupsReplaced": quality_lookups
+    "qualityLookupsReplaced": quality_lookups
 }))
 
 # Stage143 mobile LOD is already part of the verified base snapshot.
@@ -229,6 +226,8 @@ window.world139QA=(cmd)=>{
   contextLost:renderer.getContext().isContextLost(),runtime:window.world141Profiler.snapshot(),geometries:renderer.info.memory.geometries,
   textures:renderer.info.memory.textures,pixelRatio:renderer.getPixelRatio(),
   documentTransfer:doc?.transferSize??null,documentDecoded:doc?.decodedBodySize??null,
+  documentLoadMs:doc?.duration??null,domContentLoadedMs:doc?.domContentLoadedEventEnd??null,
+  domInteractiveMs:doc?.domInteractive??null,loadEventMs:doc?.loadEventEnd??null,responseStartMs:doc?.responseStart??null,
   moduleTransfer:module?.transferSize??null,moduleEncoded:module?.encodedBodySize??null,moduleDuration:module?.duration??null,
   gzipTransferBytes:window.__WORLD159_GZIP_TRANSFER_BYTES__??null,
   gzipDecompressMs:window.__WORLD159_GZIP_DECOMPRESS_MS__??null,
