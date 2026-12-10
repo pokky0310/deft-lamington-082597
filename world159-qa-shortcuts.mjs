@@ -69,6 +69,12 @@ function makeCDP(ws,errors,timeoutMs){
       m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);
     }else if(m.method==='Runtime.exceptionThrown'){
       errors.push(m.params.exceptionDetails?.exception?.description||m.params.exceptionDetails?.text||'Runtime exception');
+    }else if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error'){
+      errors.push('console.error: '+(m.params.args||[]).map(a=>a.value??a.description??'').join(' ').slice(0,700));
+    }else if(m.method==='Log.entryAdded'&&m.params.entry?.level==='error'){
+      errors.push('browser log: '+String(m.params.entry.text||'').slice(0,700));
+    }else if(m.method==='Network.loadingFailed'){
+      errors.push('network failed: '+String(m.params.errorText||'unknown')+' '+String(m.params.requestId||''));
     }
   });
   return (method,params={})=>new Promise((resolve,reject)=>{
@@ -124,7 +130,7 @@ export async function withGame(options,task){
       ws.addEventListener('error',()=>{clearTimeout(t);reject(Error('CDP connect failed'))},{once:true});
     });
     send=makeCDP(ws,errors,commandMs);
-    await send('Runtime.enable');await send('Page.enable');
+    await send('Runtime.enable');await send('Page.enable');await send('Log.enable');await send('Network.enable');
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
     if(mobile)await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
     const evaluate=async expression=>{
@@ -136,7 +142,9 @@ export async function withGame(options,task){
     const wait=async(predicate,label='condition',ms=180000)=>{
       const end=Date.now()+ms;let state;
       do{state=await call();if(state&&predicate(state))return state;await sleep(350)}while(Date.now()<end);
-      throw Error(label+' timeout; last state '+JSON.stringify(state));
+      let browser={};
+      try{browser=await evaluate("(()=>{const r=performance.getEntriesByType('resource');return {readyState:document.readyState,title:document.title,href:location.href,boot:window.boot47?.state??null,scripts:[...document.scripts].map(x=>({src:x.src,type:x.type})),resources:r.filter(x=>/world159|three|\\\\.glb|\\\\.gltf/i.test(x.name)).slice(-30).map(x=>({name:x.name.split('/').pop(),duration:Math.round(x.duration),transfer:x.transferSize,decoded:x.decodedBodySize}))}})()")}catch(e){browser={diagnosticError:String(e)}}
+      throw Error(label+' timeout; last state '+JSON.stringify(state)+'; browser='+JSON.stringify(browser)+'; errors='+JSON.stringify(errors.slice(-30)));
     };
     const frames=(frame,count=1,ms)=>wait(s=>s.frame>=frame+count,'actual rendered frames',ms);
     const capture=async()=>{
