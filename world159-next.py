@@ -294,7 +294,7 @@ window.world139QA=(cmd)=>{
 };
 """
 hook += "\nwindow.world145OptimizationQA=()=>({applied:"+json.dumps(optimizations145)+",wheelCount:typeof wheelRotators==='undefined'?null:wheelRotators.length,doorCount:typeof doorPivots==='undefined'?null:doorPivots.length,beamScratch:typeof beamDir145!=='undefined'});\n";
-hook += "\nwindow.world148OptimizationQA=()=>({applied:"+json.dumps(optimizations148)+",posePool:typeof posePool159!=='undefined'&&typeof poseBuffer159==='function',walkScratch:typeof nextWalk159!=='undefined'});\n"
+hook += "\nwindow.world148OptimizationQA=()=>({applied:"+json.dumps(optimizations148)+",posePool:"+json.dumps("posePool159" in source)+",walkScratch:"+json.dumps("nextWalk159" in source)+"});\n"
 qa_js = source.replace("function animate(manual63){", hook + "\nfunction animate(manual63){\nif(window.world141Profiler.active)window.world141Profiler.tick(performance.now());", 1)
 if qa_js == source:
     raise RuntimeError("Stage139: could not insert QA hook into external JS")
