@@ -163,6 +163,24 @@ public_js = Path("_site/world159-game.js")
 if not public_js.exists():
     raise RuntimeError("Stage139: Stage138 external game module is missing")
 source = public_js.read_text(encoding="utf-8")
+# Persist bounded source diagnostics even if a conservative patch anchor fails.
+Path("qa-results").mkdir(exist_ok=True)
+audit_markers = [
+    "function pose(", "new Float32Array(N)", "function step(dt)",
+    "const pos=new T.Vector3()", "walkBlocked?.(pos", "status.textContent=",
+    "function animate(manual63){", "qualityControl147"
+]
+audit_data = {
+    "sourceBytes": len(source.encode("utf-8")),
+    "markers": {m: source.count(m) for m in audit_markers},
+    "snippets": {
+        m: source[max(0, source.find(m)-180):source.find(m)+950]
+        for m in audit_markers if source.find(m) >= 0
+    }
+}
+Path("qa-results/stage148-source-audit.json").write_text(
+    json.dumps(audit_data, ensure_ascii=False, indent=2), encoding="utf-8"
+)
 # Stage146 reconnaissance: print bounded excerpts from real hot paths before patching.
 for marker in ("function animate(", "function updateWheelRotation(", "for(const d of doorPivots)", "function makeBeamBetween(", "function step(dt)", "function pose(", "nextRenderBudget", "function $(id)", "const $=", "getElementById("):
     at = source.find(marker)
