@@ -106,7 +106,13 @@ with tempfile.TemporaryDirectory() as asset_temp:
     try:
         import numpy  # noqa: F401
     except ImportError:
-        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "numpy"], check=True, timeout=300)
+        dependency_dir = temp_dir / "python-dependencies"
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "--quiet", "--target", str(dependency_dir), "numpy"],
+            check=True,
+            timeout=300,
+        )
+        sys.path.insert(0, str(dependency_dir))
     reducer = runpy.run_path(str(Path(__file__).with_name("world159-lod49.py")))["reduce_asset"]
     mobile_report = reducer(input_glb, output_glb, 0.45)
     if mobile_report["triangles_after"] >= mobile_report["triangles_before"] * 0.85:
