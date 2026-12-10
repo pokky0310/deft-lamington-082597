@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage148: reuse avatar and walking buffers; skip unchanged UI writes"
+LABEL = "WORLD159 Stage149: cache forest visibility checks between safe distance thresholds"
 QA = "movement"
 
 import gzip
@@ -220,6 +220,34 @@ print("WORLD159 Stage148 runtime optimization:", json.dumps({
     "replacedFrameLoopLookups": quality_lookups148
 }))
 
+# Stage149: cache forest visibility decisions until the player can reach a threshold.
+forest_visibility_old149 = """function updateResidenceForest145(position){
+ for(const c of residenceForestChunks145){const d=c.bounds.distanceToPoint(position);c.mesh.visible=d<(c.mesh.visible?c.range+18:c.range);}
+}"""
+if source.count(forest_visibility_old149) != 1:
+    raise RuntimeError("Stage149: forest visibility function anchor is not unique")
+forest_visibility_new149 = """const forestCheck149={position:new THREE.Vector3(),margin:0,count:-1,calls:0,skips:0,checks:0};
+function updateResidenceForest145(position){
+ const cache=forestCheck149;
+ cache.calls++;
+ if(cache.count===residenceForestChunks145.length&&position.distanceToSquared(cache.position)<cache.margin*cache.margin){cache.skips++;return;}
+ let margin=Infinity;
+ for(const c of residenceForestChunks145){
+  const d=c.bounds.distanceToPoint(position),wasVisible=c.mesh.visible,threshold=wasVisible?c.range+18:c.range;
+  c.mesh.visible=d<threshold;
+  margin=Math.min(margin,Math.abs(d-threshold));
+  cache.checks++;
+ }
+ cache.position.copy(position);
+ cache.count=residenceForestChunks145.length;
+ cache.margin=Number.isFinite(margin)?Math.max(0,margin-1e-6):0;
+}"""
+source = source.replace(forest_visibility_old149, forest_visibility_new149, 1)
+print("WORLD159 Stage149 runtime optimization:", json.dumps({
+    "forestVisibilityThresholdCache": True,
+    "proof": "AABB distance is 1-Lipschitz; skip only while movement is below the nearest unchanged visibility threshold."
+}))
+
 # Stage143 mobile LOD is already part of the verified base snapshot.
 # Inject QA only into a separate instrumented copy; never ship this copy.
 hook = r"""
@@ -263,6 +291,7 @@ window.world139QA=(cmd)=>{
 };
 """
 hook += "\nwindow.world145OptimizationQA=()=>({applied:"+json.dumps(optimizations145)+",wheelCount:typeof wheelRotators==='undefined'?null:wheelRotators.length,doorCount:typeof doorPivots==='undefined'?null:doorPivots.length,beamScratch:typeof beamDir145!=='undefined'});\n";
+hook += "\nwindow.world149ForestVisibilityQA=()=>{const before=residenceForestChunks145.map(c=>c.mesh.visible);updateResidenceForest145(rig.position);const after=residenceForestChunks145.map(c=>c.mesh.visible);const stable=before.length===after.length&&before.every((v,i)=>v===after[i]);updateResidenceForest145(rig.position);return {calls:forestCheck149.calls,skips:forestCheck149.skips,checks:forestCheck149.checks,margin:forestCheck149.margin,tiles:residenceForestChunks145.length,stable};};\n";
 hook += "\nwindow.world148OptimizationQA=()=>({cached:window.world159QualityControl148===document.getElementById('quality'),replacedLookups:"+str(quality_lookups148)+"});\n"
 qa_js = source.replace("function animate(manual63){", hook + "\nfunction animate(manual63){\nif(window.world141Profiler.active)window.world141Profiler.tick(performance.now());", 1)
 if qa_js == source:
@@ -330,6 +359,11 @@ async function profile(mobile){
   assert.equal(optimization148.cached,true,'Stage148 quality selector cache missing');
   assert.ok(optimization148.replacedLookups>0,'Stage148 did not replace repeated quality selector lookups');
   console.log('WORLD159 Stage148 optimization audit',JSON.stringify(optimization148));
+  const forest149=await q.evaluate('window.world149ForestVisibilityQA()');
+  assert.equal(forest149.stable,true,'Stage149 changed forest visibility during same-position cache check');
+  assert.ok(forest149.tiles>0,'Stage149 forest tile set missing');
+  assert.ok(forest149.skips>0,'Stage149 did not skip a safe repeated forest visibility scan');
+  console.log('WORLD159 Stage149 forest visibility audit',JSON.stringify(forest149));
   const result=await q.call('stop');
   console.log('WORLD159 Stage148 startup timing',JSON.stringify({bootMs:result.bootMs,documentLoadMs:result.documentLoadMs,domContentLoadedMs:result.domContentLoadedMs,domInteractiveMs:result.domInteractiveMs,loadEventMs:result.loadEventMs,moduleDuration:result.moduleDuration,gzipDecompressMs:result.gzipDecompressMs}));
   const p=result.runtime;
