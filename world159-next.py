@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage152: preserve quality selector assignments while caching reads"
+LABEL = "WORLD159 Stage153: hoist lazy quality accessor before early callers"
 QA = "movement"
 
 import gzip
@@ -197,36 +197,35 @@ if not optimizations145:
     raise RuntimeError("Stage147: expected previously verified hot-path optimizations are missing")
 print("WORLD159 existing optimization audit:", json.dumps(optimizations145))
 
-# Stage152: cache only read access to the quality selector.
-# Preserve assignments to .value; replacing an assignment target with a function call
-# creates invalid JavaScript ("Invalid left-hand side in assignment").
+# Stage153: cache only quality-selector reads with a hoisted function declaration.
+# The accessor may be called by earlier top-level helpers before animate() is reached,
+# so a const arrow at the animate anchor would be in the temporal dead zone.
 quality_read_pattern150 = re.compile(
     r'\$\("quality"\)\.value(?!\s*(?:=(?!=|>)|\+=|-=|\*=|/=|%=|\*\*=|&&=|\|\|=|\?\?=|\+\+|--))'
 )
 quality_lookups150 = len(quality_read_pattern150.findall(source))
 quality_writes150 = source.count('$("quality").value') - quality_lookups150
 if quality_lookups150 < 1:
-    raise RuntimeError("Stage152: no quality selector read sites were found")
+    raise RuntimeError("Stage153: no quality selector read sites were found")
 if "readQualityValue150" in source:
-    raise RuntimeError("Stage152: lazy quality accessor already exists in source")
+    raise RuntimeError("Stage153: lazy quality accessor already exists in source")
 source = source.replace(
     'function animate(manual63){',
-    'window.world159QualityControl150=null;\n'
-    'const readQualityValue150=()=>{const q=window.world159QualityControl150||$("quality");'
-    'if(q)window.world159QualityControl150=q;return q?.value;};\n'
+    'function readQualityValue150(){const q=window.world159QualityControl150||$("quality");'
+    'if(q)window.world159QualityControl150=q;return q?.value;}\n'
     'function animate(manual63){',
     1
 )
 source, replaced_quality_reads150 = quality_read_pattern150.subn("readQualityValue150()", source)
 if replaced_quality_reads150 != quality_lookups150:
-    raise RuntimeError("Stage152: quality read replacement count mismatch")
+    raise RuntimeError("Stage153: quality read replacement count mismatch")
 if quality_read_pattern150.search(source):
-    raise RuntimeError("Stage152: direct quality selector reads remain")
-print("WORLD159 Stage152 runtime optimization:", json.dumps({
+    raise RuntimeError("Stage153: direct quality selector reads remain")
+print("WORLD159 Stage153 runtime optimization:", json.dumps({
     "lazyQualitySelectorCache": True,
     "replacedReads": replaced_quality_reads150,
     "writeSitesPreserved": quality_writes150,
-    "safeBeforeDomReady": True
+    "hoistedAccessor": True
 }))
 
 # Stage143 mobile LOD is already part of the verified base snapshot.
