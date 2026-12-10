@@ -120,6 +120,7 @@ jobs:
           cmp _site/world159-build.txt live-before.txt
           curl -fsSL --retry 3 "$base/world159-preview.html" -o live-before.html
           cmp _site/world159-preview.html live-before.html
+          cp _site/world159-game.js live-before-game.js
           test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
           (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt ! -name world159-assets.js ! -name '*.glb.gz' ! -name 'human_*.json.gz' ! -name 'world159-game.js' ! -name 'world159-game.js.gz' -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-before.sha
       - name: Apply only requested change and check generated code
@@ -139,7 +140,7 @@ jobs:
           PY
           python -m py_compile world159-next.py
           python world159-next.py
-          if cmp -s _site/world159-preview.html live-before.html; then echo 'Patch made no change'; exit 1; fi
+          if cmp -s _site/world159-preview.html live-before.html && cmp -s _site/world159-game.js live-before-game.js; then echo 'Patch made no change'; exit 1; fi
           python - <<'PY'
           from pathlib import Path
           import re
