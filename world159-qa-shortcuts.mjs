@@ -138,7 +138,7 @@ export async function withGame(options,task){
       if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
       return r.result?.value;
     };
-    const call=(cmd='state')=>evaluate('window['+JSON.stringify(hook)+']?.('+JSON.stringify(cmd)+')');
+    const call=(cmd='state')=>evaluate('window['+JSON.stringify(hook)+']?.('+JSON.stringify(cmd)+') ?? (window.boot47?.state ? {ready:!!window.boot47.state.done,failed:!!window.boot47.state.failed,bootState:window.boot47.state} : undefined)');
     const wait=async(predicate,label='condition',ms=180000)=>{
       const end=Date.now()+ms;let state;
       do{state=await call();if(state&&predicate(state))return state;await sleep(350)}while(Date.now()<end);
@@ -206,7 +206,8 @@ export async function withGame(options,task){
       finally{await touch('touchEnd',0,0)}
     };
     await send('Page.navigate',{url:'http://127.0.0.1:'+httpPort+'/'+page+'?verify86=1'});
-    await wait(s=>s.frame>0&&s.calls>0&&s.contextLost===false,'actual game boot',bootMs);
+    const boot=await wait(s=>s.failed||s.frame>0&&s.calls>0&&s.contextLost===false,'actual game boot or explicit boot failure',bootMs);
+    if(boot.failed)throw Error('Game boot reported failure before first rendered frame: '+JSON.stringify(boot));
     await task({send,evaluate,call,wait,frames,shot,poseShot,shots,click,tap,key,withKey,drag,touchSwipe,errors});
     assert.ok(rows.length>0,'No actual game screenshots collected');
     assert.equal(errors.length,0,errors.join('\n'));
