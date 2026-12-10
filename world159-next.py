@@ -206,9 +206,9 @@ if "readQualityValue150" in source:
     raise RuntimeError("Stage150: lazy quality accessor already exists in source")
 source = source.replace(
     'function animate(manual63){',
-    'window.world159QualityControl150=null;\\n'
+    'window.world159QualityControl150=null;\n'
     'const readQualityValue150=()=>{const q=window.world159QualityControl150||$("quality");'
-    'if(q)window.world159QualityControl150=q;return q?.value;};\\n'
+    'if(q)window.world159QualityControl150=q;return q?.value;};\n'
     'function animate(manual63){',
     1
 )
@@ -264,7 +264,7 @@ window.world139QA=(cmd)=>{
 };
 """
 hook += "\nwindow.world145OptimizationQA=()=>({applied:"+json.dumps(optimizations145)+",wheelCount:typeof wheelRotators==='undefined'?null:wheelRotators.length,doorCount:typeof doorPivots==='undefined'?null:doorPivots.length,beamScratch:typeof beamDir145!=='undefined'});\n";
-hook += "\\nwindow.world150OptimizationQA=()=>({cached:window.world159QualityControl150===document.getElementById('quality'),replacedLookups:"+str(quality_lookups150)+"});\\n"
+hook += "\nwindow.world150OptimizationQA=()=>({cached:window.world159QualityControl150===document.getElementById('quality'),replacedLookups:"+str(quality_lookups150)+"});\n"
 
 
 qa_js = source.replace("function animate(manual63){", hook + "\nfunction animate(manual63){\nif(window.world141Profiler.active)window.world141Profiler.tick(performance.now());", 1)
