@@ -1,5 +1,5 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage154: profile startup main-thread long tasks before optimizing"
+LABEL = "WORLD159 Stage155: measure module execution separately from asset startup"
 QA = "movement"
 
 import gzip
@@ -112,9 +112,12 @@ if (typeof DecompressionStream === "function") {{
 if (gameSource !== undefined) {{
   const moduleBlob = new Blob([gameSource], {{ type: "text/javascript" }});
   const moduleUrl = URL.createObjectURL(moduleBlob);
+  const moduleImportStarted = performance.now();
   try {{
     await import(moduleUrl);
   }} finally {{
+    window.__WORLD159_MODULE_IMPORT_MS__ = performance.now() - moduleImportStarted;
+    window.__WORLD159_MODULE_IMPORT_DONE_MS__ = performance.now();
     URL.revokeObjectURL(moduleUrl);
   }}
 }} else {{
@@ -266,6 +269,9 @@ window.world139QA=(cmd)=>{
   gzipTransferBytes:window.__WORLD159_GZIP_TRANSFER_BYTES__??null,
   gzipDecompressMs:window.__WORLD159_GZIP_DECOMPRESS_MS__??null,
   gzipSourceBytes:window.__WORLD159_GZIP_SOURCE_BYTES__??null,
+  moduleImportMs:window.__WORLD159_MODULE_IMPORT_MS__??null,
+  moduleImportDoneMs:window.__WORLD159_MODULE_IMPORT_DONE_MS__??null,
+  moduleToInteractiveMs:window.__WORLD159_MODULE_IMPORT_DONE_MS__!=null&&inter?inter.startTime-window.__WORLD159_MODULE_IMPORT_DONE_MS__:null,
   startupDiagnostics:(()=>{const d=window.__WORLD159_STARTUP_DIAG__||{};const tasks=(d.longTasks||[]).slice().sort((a,b)=>b.duration-a.duration);return {supported:d.supported??false,longTaskCount:tasks.length,longTaskTotalMs:Math.round(tasks.reduce((n,x)=>n+x.duration,0)),longTasks:tasks.slice(0,20),resources:performance.getEntriesByType("resource").filter(x=>/world159|\.glb|\.gltf|three/i.test(x.name)).sort((a,b)=>b.duration-a.duration).slice(0,15).map(x=>({name:x.name.split("/").pop(),startMs:Math.round(x.startTime),durationMs:Math.round(x.duration),transferBytes:x.transferSize,decodedBytes:x.decodedBodySize}))}})(),
   gamePerformance:(()=>{const p=window.world159Performance?.();return p?{loading:p.loading,forestGpu:p.forestGpu,forest:p.forest}:null})()
  };
@@ -353,7 +359,7 @@ async function profile(mobile){
   assert.ok(optimization150.replacedLookups>0,'Stage150 did not replace repeated quality selector reads');
   console.log('WORLD159 Stage150 optimization audit',JSON.stringify(optimization150));
   const result=await q.call('stop');
-  console.log('WORLD159 Stage154 startup timing',JSON.stringify({bootMs:result.bootMs,documentLoadMs:result.documentLoadMs,domContentLoadedMs:result.domContentLoadedMs,domInteractiveMs:result.domInteractiveMs,loadEventMs:result.loadEventMs,moduleDuration:result.moduleDuration,gzipDecompressMs:result.gzipDecompressMs,world143Done:result.world143Done,houseLoaded:result.houseLoaded,coastLoaded:result.coastLoaded,startupDiagnostics:result.startupDiagnostics}));
+  console.log('WORLD159 Stage154 startup timing',JSON.stringify({bootMs:result.bootMs,documentLoadMs:result.documentLoadMs,domContentLoadedMs:result.domContentLoadedMs,domInteractiveMs:result.domInteractiveMs,loadEventMs:result.loadEventMs,moduleDuration:result.moduleDuration,gzipDecompressMs:result.gzipDecompressMs,moduleImportMs:result.moduleImportMs,moduleToInteractiveMs:result.moduleToInteractiveMs,world143Done:result.world143Done,houseLoaded:result.houseLoaded,coastLoaded:result.coastLoaded,startupDiagnostics:result.startupDiagnostics}));
   const p=result.runtime;
   assert.equal(result.contextLost,false);
   console.log('WORLD159 Stage141 gameplay profile',JSON.stringify({device:mobile?'mobile emulation':'desktop headless',samples:p.samples,fps:p.fps,frameMsP50:p.frameMsP50,frameMsP95:p.frameMsP95,frameMsP99:p.frameMsP99,frameMsMax:p.frameMsMax,over33ms:p.over33ms,over50ms:p.over50ms,renderer:p.renderer,memory:p.memory,gamePerformance:result.gamePerformance,contextLost:result.contextLost}));
