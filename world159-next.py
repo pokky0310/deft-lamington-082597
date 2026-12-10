@@ -1,6 +1,6 @@
 BASE_RUN = 0
-LABEL = "WORLD159 Stage141: QA-only gameplay frame-time and renderer profiling; production runtime unchanged"
-QA = "visual"
+LABEL = "WORLD159 Stage142: cache forest LOD visibility checks until camera nears a visibility boundary"
+QA = "movement"
 
 import gzip
 import re
@@ -85,12 +85,24 @@ public_js = Path("_site/world159-game.js")
 if not public_js.exists():
     raise RuntimeError("Stage139: Stage138 external game module is missing")
 source = public_js.read_text(encoding="utf-8")
-# Stage142 source audit: report the exact current quality/asset loading paths before editing.
-for token in ("coastal_detail141a", "coastal_woodland142", "CLIFF_HOUSE_V84_WORLD", "garden_canopy142"):
-    positions = [m.start() for m in re.finditer(re.escape(token), source)]
-    print(f"WORLD159 Stage142 audit {token}: occurrences={len(positions)}")
-    for pos in positions[:8]:
-        print("WORLD159 Stage142 context:", source[max(0,pos-420):min(len(source),pos+620)].replace("\\n"," ")[:1100])
+# Stage142: avoid rechecking every forest chunk while the camera remains
+# farther from every LOD visibility boundary than its own movement distance.
+old_forest_visibility = """function updateResidenceForest145(position){
+ for(const c of residenceForestChunks145){const d=c.bounds.distanceToPoint(position);c.mesh.visible=d<(c.mesh.visible?c.range+18:c.range);}
+}"""
+new_forest_visibility = """const forestCheck159={position:new THREE.Vector3(),margin:0,count:-1};
+function updateResidenceForest145(position){
+ const cache=forestCheck159;
+ if(cache.count===residenceForestChunks145.length&&position.distanceToSquared(cache.position)<cache.margin*cache.margin)return;
+ let margin=Infinity;
+ for(const c of residenceForestChunks145){const d=c.bounds.distanceToPoint(position);c.mesh.visible=d<(c.mesh.visible?c.range+18:c.range);margin=Math.min(margin,Math.abs(d-(c.mesh.visible?c.range+18:c.range)));}
+ cache.position.copy(position);cache.count=residenceForestChunks145.length;cache.margin=Math.max(0,margin-1e-6);
+}"""
+forest_anchor_count = source.count(old_forest_visibility)
+if forest_anchor_count != 1:
+    raise RuntimeError(f"Stage142: expected one forest visibility function, got {forest_anchor_count}")
+source = source.replace(old_forest_visibility, new_forest_visibility, 1)
+print("WORLD159 Stage142: installed camera-boundary cache for forest visibility checks")
 if not source.strip():
     raise RuntimeError("Stage139: game module is empty")
 # Blob modules must not rely on a relative module graph or import.meta URL.
