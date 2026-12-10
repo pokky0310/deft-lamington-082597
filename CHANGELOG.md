@@ -46,3 +46,13 @@
 - QA中のrenderer stats: 通常視点 1,979,170 triangles / 729 calls、一人称 778,416 triangles / 252 calls。視点で可視範囲が変わるため性能改善量としての直接比較はしない。
 - WebGL contextLost=false、console exceptionなし、実ゲーム撮影3枚。
 - GitHub Actions run #48 / 48295131103: success。Pages公開後HTML・marker照合も成功。
+
+
+## 2026-12-10 — WORLD159 Stage142 / Stage143
+- Stage142で実際の読み込み管理情報をQAへ追加。スマホ表示の読み込み対象9件、圧縮合計41,730,994 bytes、展開後106,845,908 bytes、失敗0件を確認。
+- 主要な負荷対象はcoastal_woodland142_mobile49（展開後30,182,140 bytes / 1,552,749 triangles）と住宅mobile50（展開後53,990,696 bytes）。
+- Stage143で既存mobile49からmobile52をビルド時生成。0.45m voxel + 頂点色グルーピングで1,552,749 → 1,085,216 triangles（約30.1%減）、GLB 30,182,140 → 19,287,696 bytes（約36.1%減）、gzip 14,127,291 → 8,336,772 bytes（約41.0%減）。
+- スマホ向けローダーのみmobile52へ切替。デスクトップ向けcoastal_woodland142.glbは変更なし。
+- 読み込み対象合計は圧縮41,730,994 → 35,940,475 bytes（約13.9%減）、展開後106,845,908 → 95,951,464 bytes（約10.2%減）。
+- 実ブラウザの移動QA、スクリーンショット2枚、構文検査、WebGL context、Pages公開後のHTML / marker / JS / gzip照合が成功。GitHub Actions run 48444018706。
+- 制約: QAスクリーンショットの視点は住宅ガレージ内であり、森林モデル自体の見た目を専用視点で比較したものではない。フレーム時間はheadless Chrome + SwiftShaderの値であり、実機FPS改善の証拠には使わない。
