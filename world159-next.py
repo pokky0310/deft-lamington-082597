@@ -318,8 +318,9 @@ write_qa("""import {withGame} from './world159-qa-shortcuts.mjs';
 import assert from 'node:assert/strict';
 
 async function profile(mobile){
- await withGame({hook:'world139QA',bootMs:420000,commandMs:180000,width:mobile?390:1000,height:mobile?844:650,mobile},async q=>{
-  const ready=await q.wait(s=>s.ready,'game interactive (background assets continue independently)',180000);
+ await withGame({hook:'world139QA',bootMs:120000,commandMs:120000,width:mobile?390:1000,height:mobile?844:650,mobile},async q=>{
+  const ready=await q.wait(s=>s.ready||s.failed,'game interactive or explicit boot failure',120000);
+  assert.equal(ready.failed,false,'Game boot reported failure before becoming interactive');
   assert.equal(ready.contextLost,false);
   await q.call('start');
   await q.wait(s=>s.runtime?.elapsedMs>=4000,'idle profile window',30000);
