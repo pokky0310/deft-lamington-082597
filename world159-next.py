@@ -1,80 +1,114 @@
 from pathlib import Path
-import gzip
+import gzip,re
 BASE_RUN=48969894692
-LABEL="WORLD159 Stage161b — retain exact terrain clip output with cached vertex indexing"
+LABEL="WORLD159 Stage162 — parallel startup transfer and native binary decode"
 QA="movement"
 site=Path("_site")
 js=site/"world159-game.js"
 page=site/"world159-preview.html"
-src=js.read_text()
-html=page.read_text()
-def replace(old,new):
-    global src
-    assert src.count(old)==1,("anchor",old[:90],src.count(old))
-    src=src.replace(old,new,1)
-# Keep the original clipping and rounded-value deduplication. Reuse the
-# exact deduplication result only for an unchanged original vertex index.
-replace('function Qc(P,D){const v=P.geometry','function Qc(P,D){const started=performance.now();const v=P.geometry')
-replace('if(!I)return 0;for(let A=0;A<T;A+=3){const P=[j(A),j(A+1),j(A+2)].map(C);if(Math.max(...P.map(A=>A[0]))<=D[0]||Math.min(...P.map(A=>A[0]))>=D[1]||Math.max(...P.map(A=>A[2]))<=D[2]||Math.min(...P.map(A=>A[2]))>=D[3]){s.push(...P.map(B));continue}let v=P;',
-'if(!I)return 0;const cache=new Int32Array(w.count).fill(-1);let cached=0;function original(index){if(cache[index]>=0){cached++;return cache[index]}return cache[index]=B(C(index))}for(let A=0;A<T;A+=3){const ia=j(A),ib=j(A+1),ic=j(A+2);if(Math.max(w.getX(ia),w.getX(ib),w.getX(ic))<=D[0]||Math.min(w.getX(ia),w.getX(ib),w.getX(ic))>=D[1]||Math.max(w.getZ(ia),w.getZ(ib),w.getZ(ic))<=D[2]||Math.min(w.getZ(ia),w.getZ(ib),w.getZ(ic))>=D[3]){s.push(original(ia),original(ib),original(ic));continue}const P=[ia,ib,ic].map(C);let v=P;')
-replace('if(!s.length)return P.visible=!1,v.setIndex([]),r;const t=new A.BufferGeometry','window.world161Terrain.cached+=cached;window.world161Terrain.clipMs+=performance.now()-started;if(!s.length)return P.visible=!1,v.setIndex([]),r;const t=new A.BufferGeometry')
-# Caldera: reject non-intersecting triangles using original coordinate values.
-# Equivalent to the original per-plane every() test, without allocating three
-# six-element arrays for each triangle outside the excavation.
-replace('const P=[v[A],v[A+1],v[A+2]],D=P.map(o);if(g.some(A=>D.every(P=>e(P,A)<0))){w.push(...P);continue}let z=D,s=[];',
-'const P=[v[A],v[A+1],v[A+2]];let outside=false;for(const plane of g){const axis=plane[0],limit=plane[1],sign=plane[2];if((A_RUNTIME_COORDS[P[0]*3+axis]-limit)*sign<0&&(A_RUNTIME_COORDS[P[1]*3+axis]-limit)*sign<0&&(A_RUNTIME_COORDS[P[2]*3+axis]-limit)*sign<0){outside=true;break}}if(outside){w.push(...P);window.world161Terrain.rejected++;continue}const D=P.map(o);let z=D,s=[];'.replace('A_RUNTIME_COORDS','A_COORDS'))
-# The minified caldera function's outer positions array P is shadowed by
-# the local triangle index array P; capture it once under a unique name.
-replace('const o=A=>[P[3*A],P[3*A+1],P[3*A+2]','const A_COORDS=P;const o=A=>[P[3*A],P[3*A+1],P[3*A+2]')
-src='window.world161Terrain={cached:0,clipMs:0,rejected:0};\n'+src
+baseline=src=js.read_text()
+baseline_html=html=page.read_text()
+def once(s,old,new):
+    assert s.count(old)==1,("anchor",old[:80],s.count(old))
+    return s.replace(old,new,1)
+# Preserve byte identity of the original embedded car model. Native decode
+# removes the intermediate 11 MB string and per-byte JavaScript loop.
+pattern=r'const P=atob\("([A-Za-z0-9+/=]{1000000,})"\),D=new Uint8Array\(P.length\);for\(let A=0;A<P.length;A\+\+\)D\[A\]=P.charCodeAt\(A\);Xz.parse\(D.buffer'
+m=list(re.finditer(pattern,src))
+assert len(m)==1
+value=m[0].group(1)
+src=src[:m[0].start()]+'const D=typeof Uint8Array.fromBase64==="function"?Uint8Array.fromBase64("'+value+'"):world162Decode("'+value+'");Xz.parse(D.buffer'+src[m[0].end():]
+# Keep a single large literal even on old browsers (avoid copying it in source).
+src=src.replace('const D=typeof Uint8Array.fromBase64==="function"?Uint8Array.fromBase64("'+value+'"):world162Decode("'+value+'");','const D=world162Decode("'+value+'");',1)
+src='function world162Decode(value){if(typeof Uint8Array.fromBase64==="function"){window.world162NativeDecode=true;return Uint8Array.fromBase64(value)}const raw=atob(value),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}\n'+src
+# The document contains 2.5 MB of HTML and scripts before the module tag.
+# Start the compressed transfer immediately, then stream-decompress without
+# creating redundant ArrayBuffer/Blob copies. The raw-JS fallback remains.
+early="""<script>
+(()=>{if(typeof DecompressionStream!=="function")return;
+ const started=performance.now();
+ window.world162GameSource=fetch(new URL("world159-game.js.gz",document.baseURI),{cache:"force-cache"}).then(async r=>{
+ if(!r.ok||!r.body)throw Error("Compressed module HTTP "+r.status);
+ const source=await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
+ window.world162TransferMs=performance.now()-started;return source;
+ });
+ window.world162GameSource.catch(()=>{});
+})();
+</script>"""
+html=once(html,"<head>","<head>"+early)
+start=html.index('    const response = await fetch(new URL(compressedAsset')
+end=html.index('  } catch (error) {',start)
+old=html[start:end]
+assert 'window.__WORLD159_GZIP_SOURCE_BYTES__' in old
+html=html[:start]+'''    gameSource = await window.world162GameSource;
+    delete window.world162GameSource;
+    if(typeof gameSource!=="string"||!gameSource.length)throw Error("Empty compressed module");
+    window.__WORLD159_GZIP_SOURCE_BYTES__=new Blob([gameSource]).size;
+'''+html[end:]
+# Keep the original page fallback and all simulation / scene data unchanged.
 js.write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
-assert html.count("</head>")==1
-html=html.replace("</head>","<!-- Stage161b exact terrain clip optimization -->\n</head>",1)
 page.write_text(html)
-# Separate QA modules use the same actual production code plus read-only counters.
+# Same instrumentation for both variants, on the same GitHub runner.
 hook="""
-window.world159StartupQA=()=>({
+window.world162QA=()=>({
  ready:!!window.boot47?.state?.done,failed:!!window.boot47?.state?.failed,
- frame:RENDERER.info.render.frame,calls:RENDERER.info.render.calls,triangles:RENDERER.info.render.triangles,contextLost:RENDERER.getContext().isContextLost(),
- camera:CAMERA.position.toArray(),
- house:window.world120Residence?.audit()?.loaded??false,
- player:window.world120Residence?.parkingStatus159?.()?.player??null,
+ frame:n.info.render.frame,calls:n.info.render.calls,triangles:n.info.render.triangles,contextLost:n.getContext().isContextLost(),
+ camera:a.position.toArray(),house:window.world120Residence?.audit()?.loaded??false,
  bootMs:performance.getEntriesByName('world118:interactive')[0]?.startTime??null,
  marks:Object.fromEntries(performance.getEntriesByType('mark').filter(x=>/^world(118|145):/.test(x.name)).map(x=>[x.name,Math.round(x.startTime)])),
- compile:window.world159StartupCompile159??null,terrain:window.world161Terrain
+ native:window.world162NativeDecode??false,transfer:window.world162TransferMs??null
 });
-""".replace("RENDERER","n").replace("CAMERA","a")
-qa=src+"\n"+hook
-(site/"world159-game-qa.js").write_text(qa)
-(site/"world159-game-qa.js.gz").write_bytes(gzip.compress(qa.encode(),compresslevel=6,mtime=0))
-# Substitute only module file references. No public diagnostic hook.
-qa_html=html.replace("world159-game.js.gz","world159-game-qa.js.gz").replace("world159-game.js","world159-game-qa.js")
-assert qa_html!=html
-(site/"world159-qa.html").write_text(qa_html)
+"""
+def qa_build(code,doc,stem):
+    out=code+"\n"+hook
+    (site/(stem+".js")).write_text(out)
+    (site/(stem+".js.gz")).write_bytes(gzip.compress(out.encode(),compresslevel=6,mtime=0))
+    (site/(stem+".html")).write_text(doc.replace("world159-game.js.gz",stem+".js.gz").replace("world159-game.js",stem+".js"))
+qa_build(baseline,baseline_html,"world159-baseline")
+qa_build(src,html,"world159-qa")
+# Workflow expects world159-game-qa but removes world159-qa.html; clean up
+# the extra files here before the unchanged-assets gate.
 Path("qa.mjs").write_text(r"""
 import {withGame} from './world159-qa-shortcuts.mjs';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
-for(const mobile of [false,true]){
- const device=mobile?'mobile':'desktop';
- await withGame({hook:'world159StartupQA',width:mobile?390:1000,height:mobile?844:650,mobile,output:'qa-results/'+device,bootMs:120000},async q=>{
-   const ready=await q.wait(s=>s.ready||s.failed,'real interactive startup',120000);
-   assert.equal(ready.failed,false);assert.equal(ready.contextLost,false);assert.ok(ready.house);
-   assert.ok(ready.terrain?.cached>0);assert.ok(ready.compile?.prepared>0&&ready.compile.rejected>0,'shader work was not reduced');
-   assert.ok(ready.marks['world118:woodland-ready']&&ready.marks['world145:residence-warmup-ready'],'Missing original startup gates');
-   console.log('WORLD159 Stage161b startup',JSON.stringify({device,...ready}));
-   const play=await q.evaluate("(()=>{const b=document.getElementById('historyPlay118');if(!b||b.disabled||!b.getClientRects().length)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
-   if(play){if(mobile)await q.tap(...play);else await q.click(...play);}
-   const before=await q.call();
-   await q.frames(before.frame,2,90000);
+const result={desktop:{baseline:[],candidate:[]},mobile:{baseline:[],candidate:[]}};
+async function measure(mobile,variant,round){
+ const device=mobile?'mobile':'desktop',candidate=variant==='candidate';
+ await withGame({hook:'world162QA',page:candidate?'world159-qa.html':'world159-baseline.html',width:mobile?390:1000,height:mobile?844:650,mobile,output:'qa-results/'+device+'-'+variant+'-'+round,bootMs:120000},async q=>{
+  const ready=await q.wait(s=>s.ready||s.failed,'actual playable boot',120000);
+  assert.equal(ready.failed,false);assert.equal(ready.contextLost,false);assert.ok(ready.house);
+  assert.ok(ready.bootMs>0);result[device][variant].push(ready.bootMs);
+  console.log('WORLD159 Stage162 timing',JSON.stringify({device,variant,round,...ready}));
+  const play=await q.evaluate("(()=>{const b=document.getElementById('historyPlay118');if(!b||b.disabled||!b.getClientRects().length)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
+  if(play){if(mobile)await q.tap(...play);else await q.click(...play);}
+  const before=await q.call();await q.frames(before.frame,2,90000);
+  if(candidate){
    const initial=await q.shot('01_playable');
-   const moved=await q.withKey('KeyS',()=>q.wait(s=>s.camera&&Math.hypot(...s.camera.map((x,i)=>x-initial.camera[i]))>.15,'actual walking camera displacement',60000));
-   await q.shot('02_walked');
-   assert.equal(moved.contextLost,false);
-   assert.ok(moved.calls>0&&moved.triangles>0);
-   const old=mobile?24262.9:28603.4;
-   assert.ok(ready.bootMs<old,'No improvement relative to published Stage159: '+ready.bootMs);
+   const moved=await q.withKey('KeyS',()=>q.wait(s=>s.camera&&Math.hypot(...s.camera.map((x,i)=>x-initial.camera[i]))>.15,'walking displacement',60000));
+   assert.equal(moved.contextLost,false);assert.ok(moved.calls>0&&moved.triangles>0);await q.shot('02_walked');
+  }
  });
 }
+try{
+ for(const mobile of [false,true]){
+  await measure(mobile,'baseline',1);
+  await measure(mobile,'candidate',1);
+  await measure(mobile,'candidate',2);
+  await measure(mobile,'baseline',2);
+ }
+ const median=a=>[...a].sort((x,y)=>x-y).reduce((s,x)=>s+x,0)/a.length;
+ const summary={};
+ for(const [device,o] of Object.entries(result)){
+   const baseline=median(o.baseline),candidate=median(o.candidate);
+   summary[device]={baseline,candidate,improvement:100*(1-candidate/baseline),samples:o};
+ }
+ console.log('WORLD159 Stage162 paired result',JSON.stringify(summary));
+ fs.writeFileSync('qa-results/paired-timings.json',JSON.stringify(summary,null,2));
+ for(const [device,o] of Object.entries(summary))assert.ok(o.candidate<o.baseline*.99,device+' no measured improvement');
+}finally{
+ for(const f of ['world159-baseline.html','world159-baseline.js','world159-baseline.js.gz','world159-qa.js','world159-qa.js.gz'])fs.rmSync('_site/'+f,{force:true});
+}
 """)
-print("Stage161b terrain geometry fast path installed")
+print("Stage162 paired performance experiment prepared")
