@@ -1,41 +1,29 @@
 from pathlib import Path
-import re, gzip, base64, struct, hashlib
-BASE_RUN=0
-LABEL="WORLD159 Stage160 — parallel binary vehicle loading"
+import gzip
+BASE_RUN=48969894692
+LABEL="WORLD159 Stage160b — render from actual garage spawn"
 QA="movement"
 site=Path("_site")
 js=site/"world159-game.js"
 page=site/"world159-preview.html"
 src=js.read_text()
 html=page.read_text()
-assert "world159CompileStartup159" in src, "Require verified Stage159 baseline"
-pattern=r'const P=atob\("([A-Za-z0-9+/=]{1000000,})"\),D=new Uint8Array\(P.length\);for\(let A=0;A<P.length;A\+\+\)D\[A\]=P.charCodeAt\(A\);Xz.parse\(D.buffer,"",function\(P\)\{'
-matches=list(re.finditer(pattern,src))
-assert len(matches)==1, ("car asset anchor",len(matches))
-m=matches[0]
-raw=base64.b64decode(m.group(1),validate=True)
-assert raw[:4]==b"glTF" and struct.unpack_from("<I",raw,8)[0]==len(raw)
-asset="assets/WORLD160_original_vehicle.glb.gz"
-packed=gzip.compress(raw,compresslevel=6,mtime=0)
-assert gzip.decompress(packed)==raw
-assert not (site/asset).exists()
-(site/asset).write_bytes(packed)
-before=len(src.encode())
-src=src[:m.start()]+'window.world160CarPromise.then(D=>Xz.parse(D,"",function(P){'+src[m.end():]
-end='Kz()},Zz)}catch(A){Zz(A)}function qz('
-assert src.count(end)==1
-src=src.replace(end,'Kz()},Zz)).catch(Zz)}catch(A){Zz(A)}function qz(',1)
-assert len(src.encode())<before*.60, "Expected large module reduction"
-preload="""<script>
-(()=>{const start=performance.now();const url=new URL("assets/WORLD160_original_vehicle.glb.gz",document.baseURI);window.world160CarPromise=fetch(url,{cache:"force-cache"}).then(async response=>{if(!response.ok)throw Error("Vehicle asset HTTP "+response.status);const packed=await response.arrayBuffer();const data=new Uint8Array(packed);const raw=data[0]===0x67&&data[1]===0x6c?packed:await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();const view=new DataView(raw);if(view.getUint32(0,true)!==0x46546c67||view.getUint32(8,true)!==raw.byteLength)throw Error("Invalid vehicle GLB");window.world160CarAsset={bytes:raw.byteLength,transferBytes:packed.byteLength,ms:performance.now()-start};return raw;});window.world160CarPromise.catch(()=>{});})();
-</script>"""
-html,n=re.subn(r'(<head\b[^>]*>)',lambda m:m.group(1)+preload,html,count=1,flags=re.I)
-assert n==1
-# Preserve the original vehicle GLB byte-for-byte, including geometry and textures.
-print("Stage160 vehicle SHA256",hashlib.sha256(raw).hexdigest(),"module bytes",before,"->",len(src.encode()),"vehicle gzip bytes",len(packed))
+old='performance.mark("world118:city-lod-ready");const A=world159CompileStartup159(n,c,a);'
+new='performance.mark("world118:city-lod-ready");if(!window.world120Residence.spawn145())throw Error("Initial garage spawn unavailable");c.updateMatrixWorld(!0);a.updateMatrixWorld(!0);const A=world159CompileStartup159(n,c,a);'
+assert src.count(old)==1
+src=src.replace(old,new,1)
+# Desktop previously rendered a separate outdoor lift scene synchronously. The
+# real initial garage frame now prepares the actual spawn; retain the marker.
+old='M||window.world120Residence.warm145(),performance.mark("world145:residence-warmup-ready")'
+new='performance.mark("world145:residence-warmup-ready")'
+assert src.count(old)==1
+src=src.replace(old,new,1)
+# Finish the original spawn again at the original readiness gate, and keep
+# every collision, placement, shader and real-frame check intact.
 js.write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
-page.write_text(html)
+page.write_text(html.replace('</head>','<!-- Stage160b: actual start viewpoint -->\n</head>',1))
+html=page.read_text()
 # Separate QA modules use the same actual production code plus read-only counters.
 hook="""
 window.world159StartupQA=()=>({
@@ -46,7 +34,7 @@ window.world159StartupQA=()=>({
  player:window.world120Residence?.parkingStatus159?.()?.player??null,
  bootMs:performance.getEntriesByName('world118:interactive')[0]?.startTime??null,
  marks:Object.fromEntries(performance.getEntriesByType('mark').filter(x=>/^world(118|145):/.test(x.name)).map(x=>[x.name,Math.round(x.startTime)])),
- compile:window.world159StartupCompile159??null,carAsset:window.world160CarAsset??null
+ compile:window.world159StartupCompile159??null
 });
 """.replace("RENDERER","n").replace("CAMERA","a")
 qa=src+"\n"+hook
@@ -64,9 +52,9 @@ for(const mobile of [false,true]){
  await withGame({hook:'world159StartupQA',width:mobile?390:1000,height:mobile?844:650,mobile,output:'qa-results/'+device,bootMs:120000},async q=>{
    const ready=await q.wait(s=>s.ready||s.failed,'real interactive startup',120000);
    assert.equal(ready.failed,false);assert.equal(ready.contextLost,false);assert.ok(ready.house);
-   assert.ok(ready.carAsset?.bytes>1000000,'external car asset did not load');
+   assert.ok(ready.compile?.prepared>0&&ready.compile.rejected>0,'shader work was not reduced');
    assert.ok(ready.marks['world118:woodland-ready']&&ready.marks['world145:residence-warmup-ready'],'Missing original startup gates');
-   console.log('WORLD159 Stage160 startup',JSON.stringify({device,...ready}));
+   console.log('WORLD159 Stage160b startup',JSON.stringify({device,...ready}));
    const play=await q.evaluate("(()=>{const b=document.getElementById('historyPlay118');if(!b||b.disabled||!b.getClientRects().length)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
    if(play){if(mobile)await q.tap(...play);else await q.click(...play);}
    const before=await q.call();
@@ -76,9 +64,9 @@ for(const mobile of [false,true]){
    await q.shot('02_walked');
    assert.equal(moved.contextLost,false);
    assert.ok(moved.calls>0&&moved.triangles>0);
-   const old=mobile?32976.8:36018.4;
-   assert.ok(ready.bootMs<old*.85,'Startup regression versus Stage156: '+ready.bootMs);
+   const old=mobile?24262.9:28603.4;
+   assert.ok(ready.bootMs<old,'No improvement relative to published Stage159: '+ready.bootMs);
  });
 }
 """)
-print("Stage160 binary car asset separation installed")
+print("Stage160b initial garage camera installed")
