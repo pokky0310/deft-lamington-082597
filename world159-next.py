@@ -84,8 +84,8 @@ async function measure(mobile,variant,round){
   const play=await q.evaluate("(()=>{const b=document.getElementById('historyPlay118');if(!b||b.disabled||!b.getClientRects().length)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
   if(play){if(mobile)await q.tap(...play);else await q.click(...play);}
   const before=await q.call();await q.frames(before.frame,2,90000);
+  const initial=await q.shot('01_playable');
   if(candidate){
-   const initial=await q.shot('01_playable');
    const moved=await q.withKey('KeyS',()=>q.wait(s=>s.camera&&Math.hypot(...s.camera.map((x,i)=>x-initial.camera[i]))>.15,'walking displacement',60000));
    assert.equal(moved.contextLost,false);assert.ok(moved.calls>0&&moved.triangles>0);await q.shot('02_walked');
   }
