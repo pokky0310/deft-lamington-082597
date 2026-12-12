@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
 BASE_RUN=48969894692
-LABEL="WORLD159 Stage160c — fast cooperative startup scheduling"
+LABEL="WORLD159 Stage160d — cooperative scheduling and remove redundant warmup"
 QA="movement"
 site=Path("_site")
 js=site/"world159-game.js"
@@ -32,11 +32,14 @@ old='function Fs(A){setTimeout(()=>{try{A()}catch(A){ds(A)}},0)}'
 new='function Fs(A){world160Schedule(()=>{try{A()}catch(A){ds(A)}})}'
 assert src.count(old)==1
 src=src.replace(old,new,1)
+old='M||window.world120Residence.warm145(),performance.mark("world145:residence-warmup-ready")'
+assert src.count(old)==1
+src=src.replace(old,'performance.mark("world145:residence-warmup-ready")',1)
 src=helper+src
 js.write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
 assert html.count('</head>')==1
-html=html.replace('</head>','<!-- Stage160c: cooperative task scheduling -->\n</head>',1)
+html=html.replace('</head>','<!-- Stage160d: cooperative task scheduling -->\n</head>',1)
 page.write_text(html)
 # Separate QA modules use the same actual production code plus read-only counters.
 hook="""
@@ -68,7 +71,7 @@ for(const mobile of [false,true]){
    assert.equal(ready.failed,false);assert.equal(ready.contextLost,false);assert.ok(ready.house);
    assert.ok(ready.scheduler?.fast>0);assert.ok(ready.compile?.prepared>0&&ready.compile.rejected>0,'shader work was not reduced');
    assert.ok(ready.marks['world118:woodland-ready']&&ready.marks['world145:residence-warmup-ready'],'Missing original startup gates');
-   console.log('WORLD159 Stage160c startup',JSON.stringify({device,...ready}));
+   console.log('WORLD159 Stage160d startup',JSON.stringify({device,...ready}));
    const play=await q.evaluate("(()=>{const b=document.getElementById('historyPlay118');if(!b||b.disabled||!b.getClientRects().length)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
    if(play){if(mobile)await q.tap(...play);else await q.click(...play);}
    const before=await q.call();
@@ -83,4 +86,4 @@ for(const mobile of [false,true]){
  });
 }
 """)
-print("Stage160c startup task scheduler installed")
+print("Stage160d startup task scheduler installed")
