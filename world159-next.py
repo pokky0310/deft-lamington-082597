@@ -14,7 +14,7 @@ def once(s,old,new):
 assert 'world163Shore' in src
 # Capture the exact generated meshes, including all attributes and indices.
 anchor='Fs(function T(){if(n>=i.length)return void function(){const z=function(P){'
-capture='Fs(function T(){if(n>=i.length)return void function(){window.world165Baked={rows:a.map((entry,index)=>({name:entry.mesh.name,sourceIndex:i[index].geometry.index.count,sourceVertices:i[index].geometry.attributes.position.count,geometry:entry.geometry})),changed:M,cuts:Y};const z=function(P){'
+capture='Fs(function T(){if(n>=i.length)window.world165Baked={rows:a.map((entry,index)=>({name:entry.mesh.name,sourceIndex:i[index].geometry.index.count,sourceVertices:i[index].geometry.attributes.position.count,geometry:entry.geometry})),changed:M,cuts:Y};if(n>=i.length)return void function(){const z=function(P){'
 baseqa=once(baseline,anchor,capture)
 # Real GLB asset, fetched and decompressed independent of module parsing.
 early="""<script>
