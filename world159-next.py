@@ -1,29 +1,43 @@
 from pathlib import Path
 import gzip
 BASE_RUN=48969894692
-LABEL="WORLD159 Stage160b — render from actual garage spawn"
+LABEL="WORLD159 Stage160c — fast cooperative startup scheduling"
 QA="movement"
 site=Path("_site")
 js=site/"world159-game.js"
 page=site/"world159-preview.html"
 src=js.read_text()
 html=page.read_text()
-old='performance.mark("world118:city-lod-ready");const A=world159CompileStartup159(n,c,a);'
-new='performance.mark("world118:city-lod-ready");if(!window.world120Residence.spawn145())throw Error("Initial garage spawn unavailable");c.updateMatrixWorld(!0);a.updateMatrixWorld(!0);const A=world159CompileStartup159(n,c,a);'
+# Keep every preexisting work batch and error handler. Avoid nested timer
+# clamping during startup only. Periodically use a normal timer to let the
+# browser handle progress painting and other task sources.
+helper="""
+const world160Queue=[],world160Channel=new MessageChannel();
+window.world160SchedulerStats={fast:0,timer:0};
+world160Channel.port1.onmessage=()=>{const callback=world160Queue.shift();if(callback)callback();};
+function world160Schedule(callback){
+ const stats=window.world160SchedulerStats;
+ if(window.boot47?.state?.done||window.boot47?.state?.failed||stats.fast%24===23&&stats.timer<Math.floor((stats.fast+1)/24)){
+  stats.timer++;setTimeout(callback,0);return;
+ }
+ stats.fast++;world160Queue.push(callback);world160Channel.port2.postMessage(0);
+}
+"""
+# The boot object is initialized by the existing HTML before module execution.
+old='const i=()=>new Promise(A=>setTimeout(A,0)),c=new A.Scene'
+new='const i=()=>new Promise(A=>world160Schedule(A)),c=new A.Scene'
 assert src.count(old)==1
 src=src.replace(old,new,1)
-# Desktop previously rendered a separate outdoor lift scene synchronously. The
-# real initial garage frame now prepares the actual spawn; retain the marker.
-old='M||window.world120Residence.warm145(),performance.mark("world145:residence-warmup-ready")'
-new='performance.mark("world145:residence-warmup-ready")'
+old='function Fs(A){setTimeout(()=>{try{A()}catch(A){ds(A)}},0)}'
+new='function Fs(A){world160Schedule(()=>{try{A()}catch(A){ds(A)}})}'
 assert src.count(old)==1
 src=src.replace(old,new,1)
-# Finish the original spawn again at the original readiness gate, and keep
-# every collision, placement, shader and real-frame check intact.
+src=helper+src
 js.write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
-page.write_text(html.replace('</head>','<!-- Stage160b: actual start viewpoint -->\n</head>',1))
-html=page.read_text()
+assert html.count('</head>')==1
+html=html.replace('</head>','<!-- Stage160c: cooperative task scheduling -->\n</head>',1)
+page.write_text(html)
 # Separate QA modules use the same actual production code plus read-only counters.
 hook="""
 window.world159StartupQA=()=>({
@@ -34,7 +48,7 @@ window.world159StartupQA=()=>({
  player:window.world120Residence?.parkingStatus159?.()?.player??null,
  bootMs:performance.getEntriesByName('world118:interactive')[0]?.startTime??null,
  marks:Object.fromEntries(performance.getEntriesByType('mark').filter(x=>/^world(118|145):/.test(x.name)).map(x=>[x.name,Math.round(x.startTime)])),
- compile:window.world159StartupCompile159??null
+ compile:window.world159StartupCompile159??null,scheduler:window.world160SchedulerStats
 });
 """.replace("RENDERER","n").replace("CAMERA","a")
 qa=src+"\n"+hook
@@ -52,9 +66,9 @@ for(const mobile of [false,true]){
  await withGame({hook:'world159StartupQA',width:mobile?390:1000,height:mobile?844:650,mobile,output:'qa-results/'+device,bootMs:120000},async q=>{
    const ready=await q.wait(s=>s.ready||s.failed,'real interactive startup',120000);
    assert.equal(ready.failed,false);assert.equal(ready.contextLost,false);assert.ok(ready.house);
-   assert.ok(ready.compile?.prepared>0&&ready.compile.rejected>0,'shader work was not reduced');
+   assert.ok(ready.scheduler?.fast>0);assert.ok(ready.compile?.prepared>0&&ready.compile.rejected>0,'shader work was not reduced');
    assert.ok(ready.marks['world118:woodland-ready']&&ready.marks['world145:residence-warmup-ready'],'Missing original startup gates');
-   console.log('WORLD159 Stage160b startup',JSON.stringify({device,...ready}));
+   console.log('WORLD159 Stage160c startup',JSON.stringify({device,...ready}));
    const play=await q.evaluate("(()=>{const b=document.getElementById('historyPlay118');if(!b||b.disabled||!b.getClientRects().length)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
    if(play){if(mobile)await q.tap(...play);else await q.click(...play);}
    const before=await q.call();
@@ -69,4 +83,4 @@ for(const mobile of [false,true]){
  });
 }
 """)
-print("Stage160b initial garage camera installed")
+print("Stage160c startup task scheduler installed")
