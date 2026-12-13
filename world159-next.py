@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
-BASE_RUN=49095634928
-LABEL="WORLD159 Stage176B — mobile-only overlap of detached coastal model preparation"
+BASE_RUN=49096862832
+LABEL="WORLD159 Stage177 — lossless packed terrain and JSON fixture"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -12,71 +12,98 @@ def once(s,old,new):
     assert s.count(old)==1, (old[:120],s.count(old))
     return s.replace(old,new,1)
 
-# Preserve Stage175's exact audited baked world.
-# Start coastal GLB I/O while the existing city generators are running.
-# Keep each transformed root detached until the original commit point so
-# city survey/collision grids never see additional objects prematurely.
-start=src.index('startCoastalStreaming159:function(){if(j)return j;')
-end=src.index('},customize:pv',start)+1
-old=src[start:end]
-assert old.count('v=[')==1 and old.count('].map(o)')==1
-spec=old.split('v=[',1)[1].split('].map(o)',1)[0]
-assert spec.count('url:')==8
-old_o='let j=null;function o(P){return Yi(P.url,P.priority||0).then(async D=>{const v=D.scene;return v.userData.coast143=!0,v.name=P.name,P.transparent?v.traverse(P=>{P.isMesh&&(P.material.transparent=!0,P.material.depthWrite=!1,P.material.side=A.DoubleSide)}):P.doubleSide&&v.traverse(P=>{P.isMesh&&(P.material.side=A.DoubleSide)}),c.add(v),window.world143Done&&await Tc(v),P.range&&await Oi(v,P.range),Wi(a.position),yi(),v}).catch(A=>(di(A),null))}'
-new_o='''let j=null;
-const world176Prepared=new Map;
-const world176Stats={requested:0,prepared:0,attached:0,failed:0};
-function world176Specs(){const A=M||["low","mobile"].includes(E("quality").value),P=M?60:80,D=M?100:125;return ['''+spec+''']}
-function world176Material(v,P){v.userData.coast143=!0;v.name=P.name;
-if(P.transparent)v.traverse(P=>{P.isMesh&&(P.material.transparent=!0,P.material.depthWrite=!1,P.material.side=A.DoubleSide)});
-else if(P.doubleSide)v.traverse(P=>{P.isMesh&&(P.material.side=A.DoubleSide)});
-}
-function world176Preload(){
- if(world176Prepared.size||j)return;
- performance.mark("world176:preload-start");
- for(const P of world176Specs()){
-  world176Stats.requested++;
-  const promise=Yi(P.url,P.priority||0).then(async D=>{
-   const v=D.scene;world176Material(v,P);
-   // Same affine transform and tile routine as the original attached path.
-   await Tc(v);if(P.range)await Oi(v,P.range);
-   world176Stats.prepared++;
-   if(world176Stats.prepared===world176Stats.requested)performance.mark("world176:preload-ready");
-   return {v};
-  }).catch(error=>({error}));
-  world176Prepared.set(P.url,promise);
+# Encode large exact numeric arrays, preserving JS Number values and ordinary
+# mutable Array semantics. No geometry approximation, quantization, or loss.
+import re, math, base64
+pattern=re.compile(r'\[(?:(?:-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?),){2047,}-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\]')
+matches=list(pattern.finditer(src))
+assert len(matches)==12, len(matches)
+pieces=[]; pos=0; packed_count=0; json_count=0; original_chars=0
+for m in matches:
+    raw=m.group()
+    assert src[m.start()-2:m.start()] in ('v:','f:','c:','c='),src[m.start()-20:m.start()]
+    tokens=raw[1:-1].split(',')
+    vals=[float(t) for t in tokens]
+    precision=max(len(t.split('.')[1]) if '.' in t and 'e' not in t.lower() else 0 for t in tokens)
+    scale=10**precision
+    integers=[round(x*scale) for x in vals]
+    exact=all(-2147483648<=i<=2147483647 and v==i/scale and not(v==0 and math.copysign(1,v)<0) for i,v in zip(integers,vals))
+    # JSON requires a leading zero; normalize lexical notation, not values.
+    normalized='['+','.join(('0'+t if t.startswith('.') else '-0'+t[1:] if t.startswith('-.') else t+'0' if t.endswith('.') else t) for t in tokens)+']'
+    candidate='JSON.parse("'+normalized+'")'
+    if exact:
+        enc=[]
+        for stride in (0,1,3):
+            data=bytearray()
+            prev=[0]*max(1,stride)
+            valid=True
+            for i,v in enumerate(integers):
+                if stride:
+                    k=i%stride
+                    d=v-prev[k]
+                    prev[k]=v
+                else:d=v
+                if not -2147483648<=d<=2147483647:
+                    valid=False;break
+                z=(d<<1)^(d>>31)
+                while z>127:
+                    data.append((z&127)|128);z>>=7
+                data.append(z)
+            if valid:
+                b64=base64.b64encode(data).decode()
+                encoded=f'world177Decode("{b64}",{scale},{stride},{len(integers)})'
+                enc.append((len(gzip.compress(encoded.encode(),compresslevel=6,mtime=0)),encoded))
+        if enc:
+            _,best=min(enc,key=lambda x:x[0])
+            if len(gzip.compress(best.encode(),compresslevel=6,mtime=0)) < len(gzip.compress(candidate.encode(),compresslevel=6,mtime=0)):
+                candidate=best
+                packed_count+=1
+            else:json_count+=1
+        else:json_count+=1
+    else:json_count+=1
+    pieces.extend((src[pos:m.start()],candidate))
+    pos=m.end();original_chars+=len(raw)
+pieces.append(src[pos:])
+src=''.join(pieces)
+assert packed_count>=8,(packed_count,json_count)
+decoder=r'''
+// Lossless decimal integer + zigzag varint decoder; returns mutable JS arrays.
+function world177Decode(encoded,scale,stride,count){
+ const bytes=atob(encoded),out=[],prior=new Int32Array(Math.max(1,stride));let p=0,k=0;
+ for(let i=0;i<count;i++){
+  let v=0,shift=0,b;
+  do{b=bytes.charCodeAt(p++);v|=(b&127)<<shift;shift+=7}while(b&128);
+  const delta=(v>>>1)^-(v&1);
+  const value=stride?prior[k]+delta:delta;
+  if(stride){prior[k]=value;if(++k===stride)k=0}
+  out.push(value/scale);
  }
+ if(p!==bytes.length)throw Error("WORLD177 terrain data length mismatch");
+ return out;
 }
-function o(P){
- const prepared=world176Prepared.get(P.url);world176Prepared.delete(P.url);
- if(prepared)return prepared.then(result=>{
-   if(result.error)throw result.error;
-   const v=result.v;c.add(v);v.updateMatrixWorld(!0);
-   // Visibility is evaluated with all committed geometry at the original
-   // time, rather than retaining detached-tile hysteresis.
-   v.traverse(x=>{if(x.isMesh&&x.name.includes(" / LOD "))x.visible=false});
-   Fi.count=-1;Wi(a.position);yi();world176Stats.attached++;return v
- }).catch(error=>{world176Stats.failed++;di(error);return null});
- return Yi(P.url,P.priority||0).then(async D=>{const v=D.scene;world176Material(v,P);c.add(v);
- if(window.world143Done)await Tc(v);if(P.range)await Oi(v,P.range);
- Wi(a.position);yi();return v}).catch(A=>(di(A),null))
-}'''
-src=once(src,old_o,new_o)
-new=old.replace('const A=M||["low","mobile"].includes(E("quality").value),P=M?60:80,D=M?100:125,v=['+spec+'].map(o)','const A=M||["low","mobile"].includes(E("quality").value),v=world176Specs().map(o)')
-assert new!=old
-new=new.replace('j=Promise.allSettled(v),j','j=Promise.allSettled(v).then(rows=>{if(rows.some(x=>x.status==="rejected"||x.value===null)&&!window.boot47.state.failed)throw Error("Coastal asset preparation failed");return rows}),j')
-# expose a diagnostic for the test hook; start after the module has evaluated
-# all static transform tables (Tc references immutable Dc/wc arrays).
-src=once(src,old,'preloadCoastal159:world176Preload,coastalStats176:()=>({...world176Stats}),'+new)
-anchor='let Bc=!1;PB.preload().then(()=>{Bc=!0}).catch(di),function(){'
-src=once(src,anchor,'let Bc=!1;if(M)window.world120Residence.preloadCoastal159();PB.preload().then(()=>{Bc=!0}).catch(di),function(){')
-# Preserve exact same full-load finalization and first-frame barrier.
+'''
+src=decoder+src
+# Parse precomputed world fixture as JSON data, not millions of JS AST nodes.
+fst='/*WORLD174_FIXTURE*/';fnd='/*END_WORLD174_FIXTURE*/'
+a=src.index(fst)+len(fst);b=src.index(fnd,a)
+fixture=src[a:b]
+assert fixture.startswith('[') and fixture.endswith(']') and '`' not in fixture and '${' not in fixture
+src=src[:a]+'JSON.parse(String.raw`'+fixture+'`)'+src[b:]
+print(f'Stage177 static arrays {packed_count} packed, {json_count} JSON, literal chars {original_chars}, code bytes {len(base.encode())}->{len(src.encode())}')
+assert len(gzip.compress(src.encode(),compresslevel=6,mtime=0)) < len(gzip.compress(base.encode(),compresslevel=6,mtime=0))
 
-# Publish exact verified Stage176 only after a repeat movement verification.
+# Publish exact verified Stage177 only after a repeat movement verification.
 (site/"world159-game.js").write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
 hook='''
+window.world177TerrainQA=()=>{
+ const roots=[];kD.traverse(m=>{if(!m.isMesh||!m.geometry)return;let h=2166136261;
+ for(const key of ["position","normal","color","uv"]){const a=m.geometry.attributes[key]?.array;if(a){const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);for(let i=0;i<bytes.length;i++)h=Math.imul(h^bytes[i],16777619)}}
+ const ix=m.geometry.index?.array;if(ix){const bytes=new Uint8Array(ix.buffer,ix.byteOffset,ix.byteLength);for(let i=0;i<bytes.length;i++)h=Math.imul(h^bytes[i],16777619)}
+ roots.push([m.name,m.geometry.attributes.position?.count??0,m.geometry.index?.count??0,(h>>>0).toString(16)])});
+ const json=JSON.stringify(roots.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));let h=2166136261;for(let i=0;i<json.length;i++)h=Math.imul(h^json.charCodeAt(i),16777619);return {count:roots.length,hash:(h>>>0).toString(16)};
+};
 window.world176GeometryQA=()=>{
  const roots=[];c.traverse(o=>{if(!o.userData.coast143)return;const records=[];
  o.traverse(m=>{if(!m.isMesh||!m.geometry)return;let h=2166136261;
@@ -137,19 +164,20 @@ async function run(mobile,candidate){
  const after=await q.call('perf-stop');assert.ok(Math.hypot(...after.actor.map((x,i)=>x-before.actor[i]))>.12);
  await q.shot('02_movement');
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
- const coastal=await q.evaluate("window.world176GeometryQA()");
- const stats={device,variant,coastal,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
- rows.push(stats);fs.writeFileSync('qa-results/performance176.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage176 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ const coastal=await q.evaluate("window.world176GeometryQA()"),terrain=await q.evaluate("window.world177TerrainQA()");
+ const stats={device,variant,coastal,terrain,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
+ rows.push(stats);fs.writeFileSync('qa-results/performance177.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage177 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(true,true);await run(false,false);await run(false,true);
 for(const row of rows){assert.equal(row.signature.hash,'dc1aeeb6');assert.deepEqual(row.signature.overlaps,[0,0,0,0]);assert.equal(row.closed,true);assert.ok(row.skippedRoots>=100);assert.ok(row.triangles<1600000,'walk render unexpectedly expanded');assert.ok(row.calls<900,'walk draw calls unexpectedly expanded');assert.equal(row.ratio,.52);}
 for(const [ref,trial] of [[rows[0],rows[1]],[rows[2],rows[3]]]){
  assert.deepEqual(trial.coastal,ref.coastal,"coastal geometry must exactly match");
- if(trial.device==="mobile-landscape")assert.ok(trial.fullMs<ref.fullMs*.97,"mobile full load must improve by at least 3%");else assert.ok(trial.fullMs<=ref.fullMs*1.10,"unchanged desktop path unusually slow");
+ assert.deepEqual(trial.terrain,ref.terrain,"terrain geometry must exactly match");
+ assert.ok(trial.fullMs<ref.fullMs*.97,"full load must improve by at least 3%");
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE176_RELEASE_QA_PASSED');
+console.log('STAGE177_RELEASE_QA_PASSED');
 """)
-print('Stage176 release candidate applied; deploy only after actual movement verification')
+print('Stage177 release candidate applied; deploy only after actual movement verification')
