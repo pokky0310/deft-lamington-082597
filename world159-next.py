@@ -306,3 +306,5 @@ for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.htm
 console.log('STAGE184_RELEASE_QA_PASSED');
 """)
 print('Stage184 release candidate applied; deploy only after actual movement verification')
+
+# Publication recheck: verify the two generated partition assets independently.
