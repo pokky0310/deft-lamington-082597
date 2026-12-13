@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
 BASE_RUN=49105111870
-LABEL="WORLD159 Stage181B — exact baked districts and tower plans with live collision audits"
+LABEL="WORLD159 Stage182 — scoped terrain surveys and exact cached lake geometry"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -67,6 +67,43 @@ src=once(src,'gQ.status="auditing whole-body replacements";for(const A of w)',""
 if(!world181Fixture)world181Captures.towers=()=>({hash:world181TowerHash(),unchanged:gQ.unchanged,w:w.map(({members,records,...item})=>({...item,records:records.map(r=>({part:r.part,matrix:r.matrix.toArray(),poly:r.poly,box:[r.box.min.toArray(),r.box.max.toArray()]}))}))});
 for(const A of w)""")
 base=src
+# Scope expensive geometry surveys to the only region that their caller
+# can query. The default whole-world survey is unchanged. AABB rejection
+# is conservative; original footprint, SAT and triangle predicates remain.
+src=once(src,'function BQ(){const P=Ke,D=new P.Grid','function BQ(world182Region=null){const P=Ke,D=new P.Grid')
+src=once(src,'if(w.max.x-w.min.x>500||w.max.z-w.min.z>500||w.max.y<.12)return;const z=T(A.geometry,P);','if(w.max.x-w.min.x>500||w.max.z-w.min.z>500||w.max.y<.12)return;if(world182Region&&(w.max.x<world182Region.minX||w.min.x>world182Region.maxX||w.max.z<world182Region.minZ||w.min.z>world182Region.maxZ))return;const z=T(A.geometry,P);')
+src=once(src,'const w=g.map(A=>[A[0],A[2]]),z=P.bounds(w),T={poly:w,box:', 'const w=g.map(A=>[A[0],A[2]]),z=P.bounds(w);if(world182Region&&(z.maxX<world182Region.minX||z.minX>world182Region.maxX||z.maxZ<world182Region.minZ||z.minZ>world182Region.maxZ))continue;const T={poly:w,box:')
+# Lake candidate +/-133m relocation radius plus largest tree crown and
+# spatial grid margin. All lake, bank and relocation queries fit this bound.
+src=once(src,'const lakeSurvey168=BQ(),D=Ke,v=function(){', 'const world182Crown=Yv.reduce((m,t)=>Math.max(m,t.cw),0),world182Pad=180+world182Crown;const lakeSurvey168=BQ({minX:735-world182Pad,maxX:750+world182Pad,minZ:-292-world182Pad,maxZ:-287+world182Pad}),D=Ke,v=function(){')
+# Industrial yard searches extend at most 15m past their candidate centers.
+src=once(src,'const P=Ke,D=BQ(),v=new P.Grid,g=[],w=fg.map', 'const P=Ke,v=new P.Grid,g=[],w=fg.map')
+src=once(src,'C=Math.max(...w.map(A=>A.z+A.d/2))+16,B=[];for(let A=r+10;', 'C=Math.max(...w.map(A=>A.z+A.d/2))+16,B=[],D=BQ({minX:z-24,maxX:T+24,minZ:r-24,maxZ:C+24});for(let A=r+10;')
+# Transport uses only six fixed yards; retain every envelope in their range.
+src=once(src,'const P=Ke,D=BQ(),v=new A.Group,g=new Map;v.name="WORLD51_TransportFinish"', 'const P=Ke,D=BQ({minX:-380,maxX:-70,minZ:410,maxZ:500}),v=new A.Group,g=new Map;v.name="WORLD51_TransportFinish"')
+# Original nQ retriangulated the same opposing polygon for every triangle.
+# Cache exact triangulation arrays for immutable polygons only in this helper.
+src=once(src,'function nQ(P,D){const v=P=>A.ShapeUtils.triangulateShape(P.map(P=>new A.Vector2(...P)),[]).map(A=>A.map(A=>P[A]));return v(P).some(A=>v(D).some(P=>Ke.hit(A,P)))}', '''const world182Triangles=new WeakMap;
+function world182Triangulate(P){let tris=world182Triangles.get(P);if(!tris){tris=A.ShapeUtils.triangulateShape(P.map(P=>new A.Vector2(...P)),[]).map(A=>A.map(A=>P[A]));world182Triangles.set(P,tris)}return tris}
+function nQ(P,D){const v=world182Triangulate(P),g=world182Triangulate(D);return v.some(A=>g.some(P=>Ke.hit(A,P)))}
+function world182MemoPoint(fn){const cache=new Map;return point=>{let row=cache.get(point[0]);if(!row){row=new Map;cache.set(point[0],row)}if(row.has(point[1]))return row.get(point[1]);const result=fn(point);row.set(point[1],result);return result}}
+''')
+# Preserve the original distance formula bit-for-bit; reuse only identical
+# double-precision input coordinates during terrain clipping.
+src=once(src,'const T=A=>g.some(P=>D.inside(A,P)),j=A=>{if(T(A))return 0;', 'const T=A=>g.some(P=>D.inside(A,P)),j=world182MemoPoint(A=>{if(T(A))return 0;')
+src=once(src,'return P},o={minX:w.minX-z,maxX:w.maxX+z,minZ:w.minZ-z,maxZ:w.maxZ+z},e=lakeSurvey168', 'return P}),o={minX:w.minX-z,maxX:w.maxX+z,minZ:w.minZ-z,maxZ:w.maxZ+z},world182InsideBank=(x,y)=>x>=o.minX-1e-6&&x<=o.maxX+1e-6&&y>=o.minZ-1e-6&&y<=o.maxZ+1e-6,e=lakeSurvey168')
+src=once(src,'const r=A=>(A=Math.max(0,Math.min(1,A)))*A*(3-2*A),C=(A,P,D=ND(A,P)-.14)=>{const g=[A,P],w=j(g),T=(A=>{let P=z;for(const D of s)P=Math.min(P,Math.max(0,MQ(A,D.poly)-2));return P})(g);', '''const r=A=>(A=Math.max(0,Math.min(1,A)))*A*(3-2*A),
+world182Obstacle=world182MemoPoint(A=>{let P=z;for(const D of s){if(P===0)return 0;const b=D.bounds,limit=P+2+1e-6;
+if(b&&(A[0]<b.minX-limit||A[0]>b.maxX+limit||A[1]<b.minZ-limit||A[1]>b.maxZ+limit))continue;
+P=Math.min(P,Math.max(0,MQ(A,D.poly)-2))}return P}),
+C=(A,P,D=ND(A,P)-.14)=>{const g=[A,P],w=j(g),T=world182Obstacle(g);''')
+src=once(src,'if(j([g.x,g.z])>=z)continue;let w=g.x,o=g.z;', 'if(!world182InsideBank(g.x,g.z)||j([g.x,g.z])>=z)continue;let w=g.x,o=g.z;')
+src=once(src,'const D=P.slice(),v=j([D[0],D[2]]);if(v<z){','const D=P.slice(),v=world182InsideBank(D[0],D[2])?j([D[0],D[2]]):z;if(v<z){')
+# Detailed marks capture work rather than reducing readiness criteria.
+src=once(src,'gQ.status="checking airport-side lake";','gQ.status="checking airport-side lake";performance.mark("world182:lake-start");')
+src=once(src,'hs.progress.done=8,P()}();','hs.progress.done=8,performance.mark("world182:lake-ready"),P()}();')
+src=once(src,'iQ.status="planning industrial gaps";','iQ.status="planning industrial gaps";performance.mark("world182:industry-start");')
+src=once(src,'vs(T),function(){xQ=uQ','vs(T),performance.mark("world182:industry-ready"),function(){xQ=uQ')
 (site/"world159-game.js").write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
@@ -143,7 +180,7 @@ async function run(mobile,candidate){
  const visual=await q.evaluate("window.world181Visual()");
  const stats={device,variant,coastal,terrain,visual,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
  if(!candidate){const data=JSON.parse(await q.evaluate('JSON.stringify(window.world181Export())'));assert.ok(data.ws?.hash&&data.towers?.hash);fixtures.push(data)}
- rows.push(stats);fs.writeFileSync('qa-results/performance181.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage181B PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ rows.push(stats);fs.writeFileSync('qa-results/performance182.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage182 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(false,false);
@@ -165,6 +202,6 @@ for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE181B_RELEASE_QA_PASSED');
+console.log('STAGE182_RELEASE_QA_PASSED');
 """)
-print('Stage181B release candidate applied; deploy only after actual movement verification')
+print('Stage182 release candidate applied; deploy only after actual movement verification')
