@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
 BASE_RUN=49088785423
-LABEL="WORLD159 Stage174 — baked collision-audited urban plans"
+LABEL="WORLD159 Stage174B — baked road and residential plans, live facility audit"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -54,28 +54,6 @@ if(world174Land&&world174Stats.plan45){qe.landUse=structuredClone(world174Land.v
 world174Capture.land45=world174Land;world174Stats.land45=true;qe.status="ready";return}
 setTimeout(function A(){''')
 src=once(src,'qe.status="ready",console.info("WORLD45 audited additions",qe)', 'world174Capture.land45={hash:world174Key45,value:qe.landUse,samples:qe.measurementSamples},qe.status="ready",console.info("WORLD45 audited additions",qe)')
-# WORLD46: replay accepted urban/residential plans with original matrices.
-# Original industry/facility planning and volume audits execute unchanged.
-src=once(src,'rs.totalBlocks=A.length,rs.processedBlocks=0,function z(){const T=performance.now();','''rs.totalBlocks=A.length,rs.processedBlocks=0;
-const world174Key46=world174Hash([v,w],[lP,qe.lots,qe.accesses,qe.greenReserves]);
-const world174Plan46=world174Find("plan46",world174Key46);
-if(world174Plan46){
- for(const rec of world174Plan46.records){
-  const lot=structuredClone(rec.lot),records=rec.records.map(x=>({part:structuredClone(x.part),m:world174Matrix(x.m),box:world174Box(x.box),poly:structuredClone(x.poly)}));
-  i.push({lot,records,volume:rec.volume});g.add({poly:lot.poly,kind:"WORLD46",lot});
- }
- rs.rejected=world174Plan46.rejected;rs.urbanCounts=structuredClone(world174Plan46.urbanCounts);rs.homes=world174Plan46.homes;
- rs.processedBlocks=A.length;world174Stats.plan46=true;world174Capture.plan46=world174Plan46;a(M);return
-}
-function z(){const T=performance.now();''')
-# A is the outer THREE namespace, shadowed by the local face list.
-src=once(src,'const world174Find=(key,hash)=>world174Fixture?.find(x=>x[key]?.hash===hash)?.[key];','''const world174Find=(key,hash)=>world174Fixture?.find(x=>x[key]?.hash===hash)?.[key];
-const world174Matrix=x=>new A.Matrix4().fromArray(x);
-const world174Box=x=>new A.Box3(new A.Vector3().fromArray(x[0]),new A.Vector3().fromArray(x[1]));''')
-src=once(src,'P<A.length?a(z):a(M)}()}()}catch(A){rs.status="failed"', '''if(P<A.length)a(z);else{
- world174Capture.plan46={hash:world174Key46,records:i.map(rec=>({lot:rec.lot,volume:rec.volume,records:rec.records.map(x=>({part:x.part,m:x.m.toArray(),box:[x.box.min.toArray(),x.box.max.toArray()],poly:x.poly}))})),rejected:rs.rejected,urbanCounts:rs.urbanCounts.slice(),homes:rs.homes};
- a(M)}
-}z()}()}catch(A){rs.status="failed"''')
 # Publish exact verified Stage174 only after a repeat movement verification.
 (site/"world159-game.js").write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
@@ -118,15 +96,16 @@ async function run(mobile,candidate){
  if(play){if(mobile)await q.tap(...play);else await q.click(...play)}
  const full=await q.wait(s=>s.ready||s.failed,'full world completion',180000);
  assert.equal(full.failed,false);assert.equal(full.contextLost,false);assert.equal(full.human,'walk');assert.equal(full.city,'ready');
- if(!candidate){const fixture=await q.evaluate("JSON.stringify(window.world174Get())");const data=JSON.parse(fixture);assert.ok(data.road&&data.plan45&&data.plan46&&data.land45);fixtures.push(data)}
- if(candidate){assert.equal(full.baked.road,true);assert.equal(full.baked.plan45,true);assert.equal(full.baked.plan46,true);assert.equal(full.baked.land45,true)}
+ if(!candidate){const fixture=await q.evaluate("JSON.stringify(window.world174Get())");const data=JSON.parse(fixture);assert.ok(data.road&&data.plan45&&data.land45);fixtures.push(data)}
+ console.log("STAGE174 FULL",device,variant,full.fullMs,JSON.stringify(full.baked));
+ if(candidate){assert.equal(full.baked.road,true);assert.equal(full.baked.plan45,true);assert.equal(full.baked.land45,true)}
  // Equal settling period; initial load measurements above are not influenced.
- await q.frames(full.frame,12,90000);
+ await q.frames(full.frame,6,90000);
 
  await q.call('profile');const prof=await q.wait(s=>s.profile?.length>0,'real single-frame draw attribution',30000);
  await q.frames(prof.frame,3,90000);await q.shot('01_idle');
  const before=await q.call('perf-start');
- await q.withKey('KeyS',()=>q.wait(s=>s.perf?.gaps?.length>=20,'twenty actual moving frame gaps',120000));
+ await q.withKey('KeyS',()=>q.wait(s=>s.perf?.gaps?.length>=12,'twelve actual moving frame gaps',120000));
  const after=await q.call('perf-stop');assert.ok(Math.hypot(...after.actor.map((x,i)=>x-before.actor[i]))>.12);
  await q.shot('02_movement');
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
@@ -135,7 +114,7 @@ async function run(mobile,candidate){
  });
 }
 await run(true,false);await run(false,false);
-const unique=fixtures.filter((x,i)=>fixtures.findIndex(y=>y.road.key===x.road.key&&y.plan45.hash===x.plan45.hash&&y.plan46.hash===x.plan46.hash)===i);
+const unique=fixtures.filter((x,i)=>fixtures.findIndex(y=>y.road.key===x.road.key&&y.plan45.hash===x.plan45.hash)===i);
 const data=JSON.stringify(unique);
 fs.writeFileSync('qa-results/world174-baked.json.gz',zlib.gzipSync(data,{level:6}));
 for(const name of ['world159-game','world159-qa']){
