@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
 BASE_RUN=49105111870
-LABEL="WORLD159 Stage183 — exact survey broad phase and coastal preparation overlap"
+LABEL="WORLD159 Stage183B — exact survey broad phase and coastal preparation overlap"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -143,7 +143,7 @@ src=once(src,old,new)
 src=once(src,'const z=v.x,T=v.z,[j,o]=vc(z,T);v.set(j,v.y+gc(z,T)+zc(j,o),o).applyMatrix4(g)', 'const z=v.x,T=v.z,world183D=Math.min(1,Math.max(0,(z+947)/270)),world183V=Math.max(0,z+677),j=-925+T+128.5*world183D-.85*world183D*(T-119.5)+.08*world183V,o=310-(z+1022)+154.5*world183D+.8*world183V;v.set(j,v.y+gc(z,T)+zc(j,o),o).applyMatrix4(g)')
 # Desktop assets start after city46, not at startup, so vehicle/home loaders
 # are not starved. Original detached preparation and final attachment remain.
-src=once(src,'performance.mark("world178:city46-ready"),console.info("WORLD46 audited additions",rs)', 'performance.mark("world178:city46-ready"),!M&&window.world120Residence?.preloadCoastal159(),console.info("WORLD46 audited additions",rs)')
+src=once(src,'performance.mark("world178:city46-ready"),console.info("WORLD46 audited additions",rs)', 'performance.mark("world178:city46-ready"),window.world120Residence?.preloadCoastal159(),console.info("WORLD46 audited additions",rs)')
 (site/"world159-game.js").write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
@@ -220,7 +220,7 @@ async function run(mobile,candidate){
  const visual=await q.evaluate("window.world181Visual()");
  const stats={device,variant,coastal,terrain,visual,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
  if(!candidate){const data=JSON.parse(await q.evaluate('JSON.stringify(window.world181Export())'));assert.ok(data.ws?.hash&&data.towers?.hash);fixtures.push(data)}
- rows.push(stats);fs.writeFileSync('qa-results/performance183.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage183 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ rows.push(stats);fs.writeFileSync('qa-results/performance183b.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage183B PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(false,false);
@@ -242,6 +242,6 @@ for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE183_RELEASE_QA_PASSED');
+console.log('STAGE183B_RELEASE_QA_PASSED');
 """)
-print('Stage183 release candidate applied; deploy only after actual movement verification')
+print('Stage183B release candidate applied; deploy only after actual movement verification')
