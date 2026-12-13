@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
 BASE_RUN=49083008067
-LABEL="WORLD159 Stage170 — screen-space parked-display geometry LOD with background worker"
+LABEL="WORLD159 Stage170 — desktop-only distant display LOD"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -120,8 +120,11 @@ function world170Render(scene,camera,root){
 }
 """
 src=once(src,'let world166Full=false;window.world166Early=false;','let world166Full=false;window.world166Early=false;'+helper170)
-src=once(src,'if(!window.world166Early||world166Full||!camera.userData.closedGarage130){n.render(scene,camera);return;}','if(world166Full&&camera.userData.closedGarage130){world170Render(scene,camera,garageRoot);return;}if(!window.world166Early||world166Full||!camera.userData.closedGarage130){n.render(scene,camera);return;}')
-# Leave public assets unchanged until measured gains are demonstrated.
+src=once(src,'if(!window.world166Early||world166Full||!camera.userData.closedGarage130){n.render(scene,camera);return;}','if(world166Full&&!M&&camera.userData.closedGarage130){world170Render(scene,camera,garageRoot);return;}if(!window.world166Early||world166Full||!camera.userData.closedGarage130){n.render(scene,camera);return;}')
+# Desktop-only release candidate. Mobile bypasses LOD entirely.
+(site/"world159-game.js").write_text(src)
+(site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
+(site/"world159-preview.html").write_text(html)
 hook='''
 function world168Signature(){const data=[qe.counts,qe.lots,rs.industrialCounts,rs.urbanCounts,rs.homes,rs.placements,hs.towerCounts,hs.placements,gQ.bodyCounts,gQ.replaced,iQ.industry.placed,gQ.lake?.terrainChunks,gQ.lake?.changedVertexOccurrences,gQ.lake?.cutTriangleCandidates,hs.trees?.counts,window.world163Shore?.cells];const text=JSON.stringify(data);let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return{hash:(hash>>>0).toString(16),bytes:text.length,overlaps:[qe.overlaps.length,rs.overlaps.length,hs.overlaps.length,gQ.overlaps.length]}}
 const perf170={active:false,frames:[],cpu:[],prior:0};const render170=n.render.bind(n);
@@ -149,7 +152,7 @@ async function run(mobile,candidate){
  const full=await q.wait(s=>s.ready||s.failed,'full world completion',180000);
  assert.equal(full.failed,false);assert.equal(full.contextLost,false);assert.equal(full.human,'walk');assert.equal(full.city,'ready');
  await q.frames(full.frame,20,90000);
- if(candidate){
+ if(candidate&&!mobile){
   // Wait only for real background LOD results; no synthetic camera or movement.
   await q.wait(s=>s.lod?.accepted>0&&s.lod?.lastSaved>0,'distant display LOD used in real frame',30000).catch(e=>console.log('LOD not active',String(e).slice(0,200)));
   await q.frames((await q.call()).frame,4,90000);
@@ -165,8 +168,14 @@ async function run(mobile,candidate){
  assert.equal(after.contextLost,false);
  });
 }
-await run(false,false);await run(false,true);await run(true,false);await run(true,true);
-for(const device of ['desktop','mobile']){const a=rows.find(r=>r.device===device&&r.variant==='baseline'),b=rows.find(r=>r.device===device&&r.variant==='candidate');assert.deepEqual(a.signature,b.signature);}
-throw Error('STAGE170_PROTOTYPE_ONLY_NO_PUBLICATION');
+await run(false,false);await run(false,true);await run(true,true);
+const a=rows.find(r=>r.device==='desktop'&&r.variant==='baseline'),b=rows.find(r=>r.device==='desktop'&&r.variant==='candidate'),m=rows.find(r=>r.device==='mobile'&&r.variant==='candidate');
+assert.deepEqual(a.signature,b.signature);assert.deepEqual(a.signature,m.signature);
+assert.ok(b.lod?.accepted>0&&b.triangles<a.triangles*.90,'repeat desktop geometry reduction below 10%');
+assert.ok(b.fps>=a.fps*.98&&b.p95<=a.p95*1.02,'repeat desktop frame pacing regression');
+assert.ok(b.startMs<=a.startMs*1.15,'repeat desktop startup regression');
+assert.equal(m.lod.queued,0,'mobile must bypass LOD');assert.equal(m.lod.frames,0,'mobile must bypass LOD');
+for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
+console.log('STAGE170_DESKTOP_ONLY_RELEASE_QA_PASSED');
 """)
-print('Stage170 prototype applied; public Stage168 retained pending performance QA')
+print('Stage170 desktop-only release candidate; mobile unchanged')
