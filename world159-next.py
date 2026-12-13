@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip,base64,re,hashlib
 BASE_RUN=49105111870
-LABEL="WORLD159 Stage179B — parallel binary model and single-pass coastal tile remapping"
+LABEL="WORLD159 Stage180 — exact cached collision axes and conservative garage mesh culling"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -75,6 +75,52 @@ src=once(src,old,new)
 # work without queuing the large desktop woodland assets during city creation.
 src=once(src,'for(const P of world176Specs()){','for(const P of (M?world176Specs():world176Specs().slice(0,2))){')
 src=once(src,'let Bc=!1;if(M)window.world120Residence.preloadCoastal159();','let Bc=!1;window.world120Residence.preloadCoastal159();')
+# Reuse each convex polygon's own exact SAT-axis projection during a grid
+# query. Stored polygons are immutable (grid insertion sets only bounds).
+# Generic Ke.hit remains uncached, so callers that edit polygons retain semantics.
+old='function w(P,D,boxP=v(P),boxD=v(D)){if(!g(boxP,boxD))return!1;for(const v of[P,D])for(let g=0;g<v.length;g++){const w=v[g],z=v[(g+1)%v.length],T=z[1]-w[1],j=w[0]-z[0],unused=0;let loP=Infinity,hiP=-Infinity,loD=Infinity,hiD=-Infinity;for(const p of P){const q=p[0]*T+p[1]*j;loP=Math.min(loP,q);hiP=Math.max(hiP,q)}for(const p of D){const q=p[0]*T+p[1]*j;loD=Math.min(loD,q);hiD=Math.max(hiD,q)}if(hiP<=loD+A||hiD<=loP+A)return!1}return!0}'
+new='''const world180AxesCache=new WeakMap;
+function world180Axes(poly){const out=new Float64Array(poly.length*4);
+ for(let k=0;k<poly.length;k++){const a=poly[k],b=poly[(k+1)%poly.length],x=b[1]-a[1],z=a[0]-b[0];let lo=Infinity,hi=-Infinity;
+ for(const p of poly){const q=p[0]*x+p[1]*z;lo=Math.min(lo,q);hi=Math.max(hi,q)}
+ const j=k*4;out[j]=x;out[j+1]=z;out[j+2]=lo;out[j+3]=hi}
+ return out
+}
+function world180Stored(poly){let axes=world180AxesCache.get(poly);if(!axes){axes=world180Axes(poly);world180AxesCache.set(poly,axes)}return axes}
+function world180Separated(axes,poly){for(let k=0;k<axes.length;k+=4){const x=axes[k],z=axes[k+1],ownLo=axes[k+2],ownHi=axes[k+3];let lo=Infinity,hi=-Infinity;
+ for(const p of poly){const q=p[0]*x+p[1]*z;lo=Math.min(lo,q);hi=Math.max(hi,q)}
+ if(ownHi<=lo+A||hi<=ownLo+A)return true}return false
+}
+function w(P,D,boxP=v(P),boxD=v(D),pa=null,da=null){if(!pa||!da)return world180OriginalHit(P,D,boxP,boxD);return g(boxP,boxD)&&!world180Separated(pa,D)&&!world180Separated(da,P)}
+'''
+src=once(src,old,old.replace("function w(","function world180OriginalHit(")+new)
+src=once(src,'''z1=Math.floor(D.maxZ/this.cell),seen=new Set;
+ for(let x=x0;x<=x1;x++)''','''z1=Math.floor(D.maxZ/this.cell),seen=new Set;let axes=null;
+ if(x0===x1&&z0===z1){const cell=this.map.get(this.key(x0,z0));if(!cell)return false;for(const item of cell)if(P(item)&&g(D,item.bounds)&&w(A,item.poly,D,item.bounds,axes||(axes=world180Axes(A)),world180Stored(item.poly)))return true;return false}
+ for(let x=x0;x<=x1;x++)''')
+src=once(src,'w(A,item.poly,D,item.bounds))return!0','w(A,item.poly,D,item.bounds,axes||(axes=world180Axes(A)),world180Stored(item.poly)))return!0')
+# Before expensive cross-product intersections, exclude edges whose projected
+# ranges cannot overlap. Strict original epsilon and predicate stay intact.
+src=once(src,'const z=D[g],T=D[(g+1)%D.length],j=v[w],o=v[(w+1)%v.length];if(P(z,T,j)*P(z,T,o)<-A&&','const z=D[g],T=D[(g+1)%D.length],j=v[w],o=v[(w+1)%v.length];if(Math.max(z[0],T[0])+A<Math.min(j[0],o[0])||Math.max(j[0],o[0])+A<Math.min(z[0],T[0])||Math.max(z[1],T[1])+A<Math.min(j[1],o[1])||Math.max(j[1],o[1])+A<Math.min(z[1],T[1]))continue;if(P(z,T,j)*P(z,T,o)<-A&&')
+# Exact conservative local bounding-box support test against the frustum's
+# six planes. Applies only to fixed B1 display meshes, not active vehicles,
+# deformation, custom shaders, shadow passes or other world assets.
+src=once(src,'function dA(A,P,D,v){if(!1===A.visible||P.userData.skipRoots130?.has(A))return;', '''function world180InsideBox(object,frustum){
+ if(!object.userData.world180StaticBox||object.isInstancedMesh||object.isSkinnedMesh||object.morphTargetInfluences)return true;
+ const box=object.geometry.boundingBox;if(!box||box.isEmpty())return true;
+ const mat=object.material;if(Array.isArray(mat)||!mat||mat.displacementMap||mat.isShaderMaterial||mat.onBeforeCompile!==$P.prototype.onBeforeCompile)return true;
+ const e=object.matrixWorld.elements,b=box.min,c=box.max;
+ const x=(b.x+c.x)/2,y=(b.y+c.y)/2,z=(b.z+c.z)/2;
+ const hx=(c.x-b.x)/2,hy=(c.y-b.y)/2,hz=(c.z-b.z)/2;
+ const wx=e[0]*x+e[4]*y+e[8]*z+e[12],wy=e[1]*x+e[5]*y+e[9]*z+e[13],wz=e[2]*x+e[6]*y+e[10]*z+e[14];
+ for(const plane of frustum.planes){const n=plane.normal,rx=Math.abs(n.x*e[0]+n.y*e[1]+n.z*e[2])*hx,ry=Math.abs(n.x*e[4]+n.y*e[5]+n.z*e[6])*hy,rz=Math.abs(n.x*e[8]+n.y*e[9]+n.z*e[10])*hz;
+ if(n.x*wx+n.y*wy+n.z*wz+plane.constant+rx+ry+rz < -0.001)return false}
+ return true
+}
+function dA(A,P,D,v){if(!1===A.visible||P.userData.skipRoots130?.has(A))return;''')
+# Check class symbol AD is the engine's generic Material base (same as A.Material).
+src=once(src,'if(!g&&(!A.frustumCulled||W.intersectsObject(A))){const P=wA.update(A),g=A.material;', 'if(!g&&(!A.frustumCulled||W.intersectsObject(A)&&world180InsideBox(A,W))){const P=wA.update(A),g=A.material;')
+src=once(src,'T.visible=!0,RA(T),NA(T,Zi(P,v))','T.visible=!0,RA(T),T.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&!m.isSkinnedMesh&&!m.morphTargetInfluences){m.geometry.boundingBox||m.geometry.computeBoundingBox();m.userData.world180StaticBox=true}}),NA(T,Zi(P,v))')
 # Stream decompression rather than materializing an additional compressed Blob.
 html=once(html,'''const compressedBytes = await response.arrayBuffer();
     const startedAt = performance.now();
@@ -159,7 +205,7 @@ async function run(mobile,candidate){
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
  const coastal=await q.evaluate("window.world176GeometryQA()"),terrain=await q.evaluate("window.world177TerrainQA()");
  const stats={device,variant,coastal,terrain,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
- rows.push(stats);fs.writeFileSync('qa-results/performance179.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage179B PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ rows.push(stats);fs.writeFileSync('qa-results/performance180.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage180 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(true,true);await run(false,false);await run(false,true);
@@ -171,6 +217,6 @@ for(const [ref,trial] of [[rows[0],rows[1]],[rows[2],rows[3]]]){
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE179B_RELEASE_QA_PASSED');
+console.log('STAGE180_RELEASE_QA_PASSED');
 """)
-print('Stage179B release candidate applied; deploy only after actual movement verification')
+print('Stage180 release candidate applied; deploy only after actual movement verification')
