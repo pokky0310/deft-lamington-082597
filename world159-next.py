@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
 BASE_RUN=49105111870
-LABEL="WORLD159 Stage181 — exact baked districts and tower plans with live collision audits"
+LABEL="WORLD159 Stage181B — exact baked districts and tower plans with live collision audits"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -24,7 +24,7 @@ function world181Find(key,hash){return world181Fixture?.find(f=>f[key]?.hash===h
 # current-world parcel/part audits and instanced mesh construction.
 src=once(src,'const x=world168Blocks(P,lP);function G(){hs.status="placing west industrial parcels";',"""const x=world168Blocks(P,lP);
 const world181WsHash=()=>world174Hash([g],[lP,fg,jg.buildings,Aw,hs.culture,rs.placements]);
-function G(){hs.status="placing west industrial parcels";
+function world181ReplayWs(){
  const baked=world181Fixture&&world181Find("ws",world181WsHash());
  if(baked){
   // A changed dynamic obstacle can invalidate an otherwise matching static plan.
@@ -34,9 +34,11 @@ function G(){hs.status="placing west industrial parcels";
   for(const item of baked.U){const rec={lot:item.lot,records:item.records.map(r=>({part:r.part,matrix:new A.Matrix4().fromArray(r.matrix),poly:r.poly}))};U.push(rec);v.add({poly:rec.lot.poly})}
   hs.industry=structuredClone(baked.industry);hs.industryRegion=structuredClone(baked.industryRegion);
   hs.towerCounts=structuredClone(baked.towerCounts);hs.towerBlocks=structuredClone(baked.towerBlocks);hs.attachedExistingCrowns=baked.attachedExistingCrowns;
-  hs.progress.done=4;world181Stats.ws=true;performance.mark("world181:district-plan-reused");Fs(d);return
+  hs.progress.done=4;world181Stats.ws=true;performance.mark("world181:district-plan-reused");Fs(d);return true
   }
- }
+ }return false
+}
+function G(){hs.status="placing west industrial parcels";if(world181ReplayWs())return;
 """)
 src=once(src,'function d(){hs.status="auditing additions";const v=new P.Grid;',"""function d(){hs.status="auditing additions";
 if(!world181Fixture)world181Captures.ws=()=>({hash:world181WsHash(),
@@ -69,6 +71,7 @@ base=src
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
 hook='''
+window.world181Visual=()=>[Us,rQ].map(root=>{let hash=2166136261,count=0,instances=0;root.traverse(m=>{if(!m.isInstancedMesh)return;count++;instances+=m.count;const a=m.instanceMatrix.array;const bytes=new Uint8Array(a.buffer,a.byteOffset,m.count*16*4);for(let i=0;i<bytes.length;i++)hash=Math.imul(hash^bytes[i],16777619)});return {count,instances,hash:(hash>>>0).toString(16)}});
 window.world177TerrainQA=()=>{
  const roots=[];kD.traverse(m=>{if(!m.isMesh||!m.geometry)return;let h=2166136261;
  for(const key of ["position","normal","color","uv"]){const a=m.geometry.attributes[key]?.array;if(a){const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);for(let i=0;i<bytes.length;i++)h=Math.imul(h^bytes[i],16777619)}}
@@ -120,7 +123,7 @@ const percentile=(xs,p)=>{const a=[...xs].sort((x,y)=>x-y);return a[Math.max(0,M
 async function run(mobile,candidate){
  const device=mobile?'mobile-landscape':'desktop',variant=candidate?'candidate':'baseline';
  await withGame({hook:'world166QA',page:candidate?'world159-qa.html':'world159-baseline.html',mobile,width:mobile?844:1000,height:mobile?390:650,output:'qa-results/'+device+'-'+variant,bootMs:180000},async q=>{
- const start=await q.wait(s=>s.garage||s.ready||s.failed,'playable garage',180000);assert.equal(start.failed,false);assert.equal(start.contextLost,false);
+ const start=await q.wait(s=>s.garage||s.ready||s.failed,'playable garage',180000);assert.equal(start.failed,false,JSON.stringify(await q.evaluate("({error:window.boot47?.state?.error,stats:window.world181Stats})")));assert.equal(start.contextLost,false);
  const play=await q.evaluate("(()=>{const b=document.getElementById('historyPlay118');if(!b||b.disabled||!b.getClientRects().length)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
  if(play){if(mobile)await q.tap(...play);else await q.click(...play)}
  const full=await q.wait(s=>s.ready||s.failed,'full world completion',180000);
@@ -137,9 +140,10 @@ async function run(mobile,candidate){
  await q.shot('02_movement');
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
  const coastal=await q.evaluate("window.world176GeometryQA()"),terrain=await q.evaluate("window.world177TerrainQA()");
- const stats={device,variant,coastal,terrain,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
+ const visual=await q.evaluate("window.world181Visual()");
+ const stats={device,variant,coastal,terrain,visual,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
  if(!candidate){const data=JSON.parse(await q.evaluate('JSON.stringify(window.world181Export())'));assert.ok(data.ws?.hash&&data.towers?.hash);fixtures.push(data)}
- rows.push(stats);fs.writeFileSync('qa-results/performance181.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage181 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ rows.push(stats);fs.writeFileSync('qa-results/performance181.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage181B PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(false,false);
@@ -156,10 +160,11 @@ for(const row of rows){assert.equal(row.signature.hash,'dc1aeeb6');assert.deepEq
 for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
  assert.deepEqual(trial.coastal,ref.coastal,"coastal geometry must exactly match");
  assert.deepEqual(trial.terrain,ref.terrain,"terrain geometry must exactly match");
+ assert.deepEqual(trial.visual,ref.visual,"district and tower instance matrices must exactly match");
  assert.ok(trial.fullMs<ref.fullMs*.97,"full load must improve by at least 3%");
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE181_RELEASE_QA_PASSED');
+console.log('STAGE181B_RELEASE_QA_PASSED');
 """)
-print('Stage181 release candidate applied; deploy only after actual movement verification')
+print('Stage181B release candidate applied; deploy only after actual movement verification')
