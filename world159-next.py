@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
-BASE_RUN=49096862832
-LABEL="WORLD159 Stage177B — lossless packed terrain and low-latency startup scheduler"
+BASE_RUN=49100482325
+LABEL="WORLD159 Stage178 — exact spatial collision and protected-area acceleration"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -12,118 +12,58 @@ def once(s,old,new):
     assert s.count(old)==1, (old[:120],s.count(old))
     return s.replace(old,new,1)
 
-# Encode large exact numeric arrays, preserving JS Number values and ordinary
-# mutable Array semantics. No geometry approximation, quantization, or loss.
-import re, math, base64
-pattern=re.compile(r'\[(?:(?:-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?),){2047,}-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\]')
-matches=list(pattern.finditer(src))
-assert len(matches)==12, len(matches)
-pieces=[]; pos=0; packed_count=0; json_count=0; original_chars=0
-for m in matches:
-    raw=m.group()
-    assert src[m.start()-2:m.start()] in ('v:','f:','c:','c='),src[m.start()-20:m.start()]
-    tokens=raw[1:-1].split(',')
-    vals=[float(t) for t in tokens]
-    precision=max(len(t.split('.')[1]) if '.' in t and 'e' not in t.lower() else 0 for t in tokens)
-    scale=10**precision
-    integers=[round(x*scale) for x in vals]
-    exact=all(-2147483648<=i<=2147483647 and v==i/scale and not(v==0 and math.copysign(1,v)<0) for i,v in zip(integers,vals))
-    # JSON requires a leading zero; normalize lexical notation, not values.
-    normalized='['+','.join(('0'+t if t.startswith('.') else '-0'+t[1:] if t.startswith('-.') else t+'0' if t.endswith('.') else t) for t in tokens)+']'
-    candidate='JSON.parse("'+normalized+'")'
-    if exact:
-        enc=[]
-        for stride in (0,1,3):
-            data=bytearray()
-            prev=[0]*max(1,stride)
-            valid=True
-            for i,v in enumerate(integers):
-                if stride:
-                    k=i%stride
-                    d=v-prev[k]
-                    prev[k]=v
-                else:d=v
-                if not -2147483648<=d<=2147483647:
-                    valid=False;break
-                z=(d<<1)^(d>>31)
-                while z>127:
-                    data.append((z&127)|128);z>>=7
-                data.append(z)
-            if valid:
-                b64=base64.b64encode(data).decode()
-                encoded=f'world177Decode("{b64}",{scale},{stride},{len(integers)})'
-                enc.append((len(gzip.compress(encoded.encode(),compresslevel=6,mtime=0)),encoded))
-        if enc:
-            _,best=min(enc,key=lambda x:x[0])
-            if len(gzip.compress(best.encode(),compresslevel=6,mtime=0)) < len(gzip.compress(candidate.encode(),compresslevel=6,mtime=0)):
-                candidate=best
-                packed_count+=1
-            else:json_count+=1
-        else:json_count+=1
-    else:json_count+=1
-    pieces.extend((src[pos:m.start()],candidate))
-    pos=m.end();original_chars+=len(raw)
-pieces.append(src[pos:])
-src=''.join(pieces)
-assert packed_count>=8,(packed_count,json_count)
-decoder=r'''
-// Lossless decimal integer + zigzag varint decoder; returns mutable JS arrays.
-function world177Decode(encoded,scale,stride,count){
- const bytes=atob(encoded),out=[],prior=new Int32Array(Math.max(1,stride));let p=0,k=0;
- for(let i=0;i<count;i++){
-  let v=0,shift=0,b;
-  do{b=bytes.charCodeAt(p++);v|=(b&127)<<shift;shift+=7}while(b&128);
-  const delta=(v>>>1)^-(v&1);
-  const value=stride?prior[k]+delta:delta;
-  if(stride){prior[k]=value;if(++k===stride)k=0}
-  out.push(value/scale);
- }
- if(p!==bytes.length)throw Error("WORLD177 terrain data length mismatch");
- return out;
+# Exact early return: all three mountain multipliers are zero in this
+# rectangle. All finite coordinates therefore return positive zero.
+src=once(src,'function JD(P,D){const v=1-A.MathUtils.smoothstep(Math.abs(P),650,790)',
+'function JD(P,D){if(P>=-610&&P<=620&&D>=-540&&Number.isFinite(D))return 0;const v=1-A.MathUtils.smoothstep(Math.abs(P),650,790)')
+# Existing SAT predicate is unchanged; pass already computed envelope bounds
+# instead of recomputing them for each candidate.
+src=once(src,'function w(P,D){if(!g(v(P),v(D)))return!1;',
+'function w(P,D,boxP=v(P),boxD=v(D)){if(!g(boxP,boxD))return!1;')
+# Numeric spatial keys are collision-free for the supported coordinate range;
+# the string fallback also preserves the original semantics outside that range.
+old='Grid:class{constructor(A=24){this.cell=A,this.map=new Map}keys(A){const P=[];for(let D=Math.floor(A.minX/this.cell);D<=Math.floor(A.maxX/this.cell);D++)for(let v=Math.floor(A.minZ/this.cell);v<=Math.floor(A.maxZ/this.cell);v++)P.push(D+","+v);return P}add(A){A.bounds=A.bounds||v(A.poly);for(const P of this.keys(A.bounds))this.map.has(P)||this.map.set(P,[]),this.map.get(P).push(A)}query(A){const P=new Set;for(const D of this.keys(A))for(const A of this.map.get(D)||[])P.add(A);return[...P]}collides(A,P=()=>!0){const D=v(A);return this.query(D).some(v=>P(v)&&g(D,v.bounds)&&w(A,v.poly))}at(A,P=()=>!0){const D=Math.floor(A[0]/this.cell)+","+Math.floor(A[1]/this.cell);return(this.map.get(D)||[]).some(D=>P(D)&&z(A,D.poly))}}'
+new='''Grid:class{
+ constructor(A=24){this.cell=A;this.map=new Map}
+ key(x,z){return Number.isInteger(x)&&Number.isInteger(z)&&Math.abs(x)<4194304&&z>=-524288&&z<524288?x*1048576+z:x+","+z}
+ keys(A){const P=[],x0=Math.floor(A.minX/this.cell),x1=Math.floor(A.maxX/this.cell),z0=Math.floor(A.minZ/this.cell),z1=Math.floor(A.maxZ/this.cell);
+ for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)P.push(this.key(x,z));return P}
+ add(A){A.bounds=A.bounds||v(A.poly);const b=A.bounds,x0=Math.floor(b.minX/this.cell),x1=Math.floor(b.maxX/this.cell),z0=Math.floor(b.minZ/this.cell),z1=Math.floor(b.maxZ/this.cell);
+ for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const key=this.key(x,z);let cell=this.map.get(key);if(!cell){cell=[];this.map.set(key,cell)}cell.push(A)}}
+ query(A){const seen=new Set,out=[],x0=Math.floor(A.minX/this.cell),x1=Math.floor(A.maxX/this.cell),z0=Math.floor(A.minZ/this.cell),z1=Math.floor(A.maxZ/this.cell);
+ for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const cell=this.map.get(this.key(x,z));if(!cell)continue;for(const item of cell){if(seen.has(item))continue;seen.add(item);out.push(item)}}return out}
+ collides(A,P=()=>!0){const D=v(A),x0=Math.floor(D.minX/this.cell),x1=Math.floor(D.maxX/this.cell),z0=Math.floor(D.minZ/this.cell),z1=Math.floor(D.maxZ/this.cell),seen=new Set;
+ for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const cell=this.map.get(this.key(x,z));if(!cell)continue;
+ for(const item of cell){if(seen.has(item))continue;seen.add(item);if(P(item)&&g(D,item.bounds)&&w(A,item.poly,D,item.bounds))return!0}}return!1}
+ at(A,P=()=>!0){const cell=this.map.get(this.key(Math.floor(A[0]/this.cell),Math.floor(A[1]/this.cell)));if(!cell)return!1;for(const item of cell){if(P(item)&&z(A,item.poly))return!0}return!1}
+}'''
+src=once(src,old,new)
+# Immutable protected-area triangles: query only cells intersecting the
+# original bounds. Both callers retain their exact original final predicates.
+src=once(src,'let xe=null;function Ge(A){if(XD.some(P=>',
+'''let xe=null;
+let world178Protected=null;
+function world178ProtectedAny(bounds,margin,predicate){
+ const size=32;if(!world178Protected){const grid=new Map;for(const t of XD){
+ for(let x=Math.floor(t.minX/size);x<=Math.floor(t.maxX/size);x++)for(let z=Math.floor(t.minZ/size);z<=Math.floor(t.maxZ/size);z++){const key=x+","+z;let cell=grid.get(key);if(!cell){cell=[];grid.set(key,cell)}cell.push(t)}
+ }world178Protected=grid}
+ const seen=new Set;
+ for(let x=Math.floor((bounds.minX-margin)/size);x<=Math.floor((bounds.maxX+margin)/size);x++)for(let z=Math.floor((bounds.minZ-margin)/size);z<=Math.floor((bounds.maxZ+margin)/size);z++){const cell=world178Protected.get(x+","+z);if(!cell)continue;for(const t of cell){if(seen.has(t))continue;seen.add(t);if(predicate(t))return!0}}
+ return!1
 }
-'''
-src=decoder+src
-# Parse precomputed world fixture as JSON data, not millions of JS AST nodes.
-fst='/*WORLD174_FIXTURE*/';fnd='/*END_WORLD174_FIXTURE*/'
-a=src.index(fst)+len(fst);b=src.index(fnd,a)
-fixture=src[a:b]
-assert fixture.startswith('[') and fixture.endswith(']') and '`' not in fixture and '${' not in fixture
-src=src[:a]+'JSON.parse(String.raw`'+fixture+'`)'+src[b:]
-print(f'Stage177 static arrays {packed_count} packed, {json_count} JSON, literal chars {original_chars}, code bytes {len(base.encode())}->{len(src.encode())}')
-assert len(gzip.compress(src.encode(),compresslevel=6,mtime=0)) < len(gzip.compress(base.encode(),compresslevel=6,mtime=0))
-
-# Faster startup-only scheduling, with unchanged deterministic ordering.
-# No gameplay frames are rendered during this phase (Stage175 full barrier).
-src=once(src,'const i=()=>new Promise(A=>{if(window.boot47.state.done)setTimeout(A,0);else{world175Jobs.push(A);world175Channel.port2.postMessage(0)}}),c=new A.Scene',
-"""const world177Post=fn=>{world175Jobs.push(fn);world175Channel.port2.postMessage(0)};
-const i=()=>new Promise(A=>{if(window.boot47.state.done)setTimeout(A,0);else world177Post(A)}),c=new A.Scene""")
-start=src.index('function Ds(){');end=src.index('window.world47Debug=',start)
-section=src[start:end]
+function Ge(A){if(world178ProtectedAny(A,1e-4,P=>''')
+src=once(src,'if(XD.some(v=>v.maxX>D.minX&&v.minX<D.maxX&&v.maxZ>D.minZ&&v.minZ<D.maxZ&&P.hit(v.tri.map(A=>[A[0],A[2]]),A)))',
+'if(world178ProtectedAny(D,0,v=>v.maxX>D.minX&&v.minX<D.maxX&&v.maxZ>D.minZ&&v.minZ<D.maxZ&&P.hit(v.tri.map(A=>[A[0],A[2]]),A)))')
+# Add actual phase timestamps (not readiness shortcuts).
 for old,new in [
- ('setTimeout(w,0)','world177Post(w)'),
- ('setTimeout(A,0)','world177Post(A)'),
- ('setTimeout(function w(){','world177Post(function w(){'),
- ('setTimeout(function A(){const P=performance.now();let D=!1;','world177Post(function A(){const P=performance.now();let D=!1;'),
- ('world177Post(A)},0)}()}','world177Post(A)})}()}'),
- ('console.error("WORLD45",A)}},0)}','console.error("WORLD45",A)}})}'),
- ('a=A=>setTimeout(()=>{try{A()}catch(A){rs.status="failed",rs.error=String(A),console.error("WORLD46",A)}},0)','a=A=>world177Post(()=>{try{A()}catch(A){rs.status="failed",rs.error=String(A),console.error("WORLD46",A)}})'),
- ('function Fs(A){setTimeout(()=>{try{A()}catch(A){ds(A)}},0)}','function Fs(A){world177Post(()=>{try{A()}catch(A){ds(A)}})}'),
- ('performance.now()-z<14','performance.now()-z<24'),
- ('performance.now()-P<12','performance.now()-P<24'),
- ('performance.now()-T<12','performance.now()-T<24'),
- ('performance.now()-v<12','performance.now()-v<24'),
- ('performance.now()-C<12','performance.now()-C<24'),
- ('performance.now()-z<10','performance.now()-z<24')]:
-    assert section.count(old)==1,(old,section.count(old))
-    section=section.replace(old,new,1)
-src=src[:start]+section+src[end:]
-# Shorten idle checks only, never the actual work or its validation.
-src=once(src,'if("ready"!==qe.status)return void setTimeout(P,500);','if("ready"!==qe.status)return void setTimeout(P,25);')
-src=once(src,'void setTimeout(P,500);delete te.pending;','void setTimeout(P,25);delete te.pending;')
-src=once(src,'window.boot47.fail(A)}))},250);let Bc=!1;','window.boot47.fail(A)}))},50);let Bc=!1;')
-src=once(src,'return void ds(A)}setTimeout(D,100)}};D(),n.domElement','return void ds(A)}setTimeout(D,30)}};D(),n.domElement')
+ ('qe.status="ready",console.info','qe.status="ready",performance.mark("world178:city45-ready"),console.info'),
+ ('qe.status="ready";return}','qe.status="ready";performance.mark("world178:city45-ready");return}'),
+ ('rs.status="ready",console.info','rs.status="ready",performance.mark("world178:city46-ready"),console.info'),
+ ('hs.status="ready",hs.progress.done=9','hs.status="ready",performance.mark("world178:city50-ready"),hs.progress.done=9'),
+ ('window.world143Done=!0,console.log','window.world143Done=!0,performance.mark("world178:estate-ready"),console.log')]:
+    src=once(src,old,new)
 
-# Publish exact verified Stage177 only after a repeat movement verification.
+# Publish exact verified Stage178 only after a repeat movement verification.
 (site/"world159-game.js").write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
@@ -197,7 +137,7 @@ async function run(mobile,candidate){
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
  const coastal=await q.evaluate("window.world176GeometryQA()"),terrain=await q.evaluate("window.world177TerrainQA()");
  const stats={device,variant,coastal,terrain,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
- rows.push(stats);fs.writeFileSync('qa-results/performance177.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage177 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ rows.push(stats);fs.writeFileSync('qa-results/performance178.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage178 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(true,true);await run(false,false);await run(false,true);
@@ -209,6 +149,6 @@ for(const [ref,trial] of [[rows[0],rows[1]],[rows[2],rows[3]]]){
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE177_RELEASE_QA_PASSED');
+console.log('STAGE178_RELEASE_QA_PASSED');
 """)
-print('Stage177 release candidate applied; deploy only after actual movement verification')
+print('Stage178 release candidate applied; deploy only after actual movement verification')
