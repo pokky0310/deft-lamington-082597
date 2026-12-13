@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
-BASE_RUN=49083008067
-LABEL="WORLD159 Stage172 — enclosed receiving-deck culling continuity"
+BASE_RUN=49088785423
+LABEL="WORLD159 Stage173 — full-load cooperative scheduling and collision-grid optimization"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -12,16 +12,44 @@ def once(s,old,new):
     assert s.count(old)==1, (old[:120],s.count(old))
     return s.replace(old,new,1)
 
-# Extend existing conservative closed-garage culling only to the physically
-# enclosed B1 receiving-deck rear chamber, only during ordinary walking and
-# only after full load. Keep the original main-gallery condition unchanged.
-# Rear wall z=-8.16, side walls x=+-9.78 and ceiling y=4.7.
-# A safety margin and the existing basement/level/door/view checks remain.
-old='C=(A,P,D)=>Math.abs(A)<13.8&&P>.28&&P<4.3&&D>.5&&D<34'
-new='C=(A,P,D)=>Math.abs(A)<13.8&&P>.28&&P<4.3&&D>.5&&D<34||world166Full&&WA.view==="walk"&&Math.abs(A)<8.7&&P>.45&&P<3.9&&D> -6.5&&D<=.5'
+# Startup-only low-latency cooperative scheduling. No work is omitted.
+src=once(src,'const i=()=>new Promise(A=>setTimeout(A,0)),c=new A.Scene',"""const world173Queue=[],world173Port=new MessageChannel;
+world173Port.port1.onmessage=()=>{const task=world173Queue.shift();if(task)task()};
+const world173Post=(fn)=>{world173Queue.push(fn);world173Port.port2.postMessage(0)};
+const i=()=>new Promise(A=>window.boot47.state.done?setTimeout(A,0):world173Post(A)),c=new A.Scene""")
+# Same ordered work; each slice remains bounded to avoid a long UI freeze.
+start=src.index('function Ds(){'); end=src.index('window.world47Debug=',start)
+section=src[start:end]
+for old,new,count in [
+ ('setTimeout(w,0)','world173Post(w)',1),
+ ('setTimeout(A,0)','world173Post(A)',1),
+ ('setTimeout(function w(){','world173Post(function w(){',1),
+ ('setTimeout(function A(){const P=performance.now();let D=!1;','world173Post(function A(){const P=performance.now();let D=!1;',1),
+ ('world173Post(A)},0)}()}','world173Post(A)})}()}',1),
+ ('console.error("WORLD45",A)}},0)}','console.error("WORLD45",A)}})}',1),
+ ('a=A=>setTimeout(()=>{try{A()}catch(A){rs.status="failed",rs.error=String(A),console.error("WORLD46",A)}},0)','a=A=>world173Post(()=>{try{A()}catch(A){rs.status="failed",rs.error=String(A),console.error("WORLD46",A)}})',1),
+ ('function Fs(A){setTimeout(()=>{try{A()}catch(A){ds(A)}},0)}','function Fs(A){world173Post(()=>{try{A()}catch(A){ds(A)}})}',1),
+ ('performance.now()-z<14','performance.now()-z<28',1),
+ ('performance.now()-P<12','performance.now()-P<28',1),
+ ('performance.now()-T<12','performance.now()-T<28',1),
+ ('performance.now()-v<12','performance.now()-v<28',1),
+ ('performance.now()-C<12','performance.now()-C<28',1),
+ ('performance.now()-z<10','performance.now()-z<28',1)]:
+    assert section.count(old)==count,(old,section.count(old))
+    section=section.replace(old,new)
+src=src[:start]+section+src[end:]
+# Grid collision uses the same SAT and predicate, but avoids collecting and
+# spreading each entire candidate cell list and re-scanning its bounds.
+src=once(src,'function w(P,D){if(!g(v(P),v(D)))return!1;', 'function w(P,D,boxP=v(P),boxD=v(D)){if(!g(boxP,boxD))return!1;')
+old='collides(A,P=()=>!0){const D=v(A);return this.query(D).some(v=>P(v)&&g(D,v.bounds)&&w(A,v.poly))}'
+new='collides(A,P=()=>!0){const D=v(A),seen=new Set;for(let x=Math.floor(D.minX/this.cell),x1=Math.floor(D.maxX/this.cell);x<=x1;x++)for(let z=Math.floor(D.minZ/this.cell),z1=Math.floor(D.maxZ/this.cell);z<=z1;z++){const entries=this.map.get(x+","+z);if(!entries)continue;for(const item of entries){if(seen.has(item))continue;seen.add(item);if(P(item)&&g(D,item.bounds)&&w(A,item.poly,D,item.bounds))return!0}}return!1}'
 src=once(src,old,new)
-
-# Publish exact verified Stage172 only after a repeat movement verification.
+# Increase polling frequency only for the two known startup handoffs.
+src=once(src,'if("ready"!==qe.status)return void setTimeout(P,500);','if("ready"!==qe.status)return void setTimeout(P,25);')
+# Mark actual phase completions for attribution.
+for old,new in [('qe.status="ready",console.info','qe.status="ready",performance.mark("world173:city45-ready"),console.info'),('rs.status="ready",console.info','rs.status="ready",performance.mark("world173:city46-ready"),console.info'),('hs.status="ready",hs.progress.done=9','hs.status="ready",performance.mark("world173:city50-ready"),hs.progress.done=9'),('window.world143Done=!0,console.log','window.world143Done=!0,performance.mark("world173:estate-ready"),console.log')]:
+    src=once(src,old,new)
+# Publish exact verified Stage173 only after a repeat movement verification.
 (site/"world159-game.js").write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
@@ -74,12 +102,14 @@ async function run(mobile,candidate){
  await q.shot('02_movement');
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
  const stats={device,variant,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
- rows.push(stats);fs.writeFileSync('qa-results/performance172.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage172 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ rows.push(stats);fs.writeFileSync('qa-results/performance173.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage173 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,true);await run(false,true);
 for(const row of rows){assert.equal(row.signature.hash,'dc1aeeb6');assert.deepEqual(row.signature.overlaps,[0,0,0,0]);assert.equal(row.closed,true);assert.ok(row.skippedRoots>=100);assert.ok(row.triangles<1600000,'walk render unexpectedly expanded');assert.ok(row.calls<900,'walk draw calls unexpectedly expanded');assert.equal(row.ratio,.52);}
+assert.ok(rows[0].fullMs<29521 && rows[1].fullMs<30483,"full load did not improve both published timings");
+assert.ok(rows[0].fps>=3.0 && rows[1].fps>=2.1,"movement throughput fell below baseline tolerance");
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE172_RELEASE_QA_PASSED');
+console.log('STAGE173_RELEASE_QA_PASSED');
 """)
-print('Stage172 release candidate applied; deploy only after actual movement verification')
+print('Stage173 release candidate applied; deploy only after actual movement verification')
