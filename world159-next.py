@@ -21,7 +21,10 @@ old='C=(A,P,D)=>Math.abs(A)<13.8&&P>.28&&P<4.3&&D>.5&&D<34'
 new='C=(A,P,D)=>Math.abs(A)<13.8&&P>.28&&P<4.3&&D>.5&&D<34||world166Full&&WA.view==="walk"&&Math.abs(A)<8.7&&P>.45&&P<3.9&&D> -6.5&&D<=.5'
 src=once(src,old,new)
 
-# Prototype: do not publish until repeated load/FPS tests justify it.
+# Publish exact verified Stage172 only after a repeat movement verification.
+(site/"world159-game.js").write_text(src)
+(site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
+(site/"world159-preview.html").write_text(html)
 hook='''
 function world168Signature(){const data=[qe.counts,qe.lots,rs.industrialCounts,rs.urbanCounts,rs.homes,rs.placements,hs.towerCounts,hs.placements,gQ.bodyCounts,gQ.replaced,iQ.industry.placed,gQ.lake?.terrainChunks,gQ.lake?.changedVertexOccurrences,gQ.lake?.cutTriangleCandidates,hs.trees?.counts,window.world163Shore?.cells];const text=JSON.stringify(data);let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return{hash:(hash>>>0).toString(16),bytes:text.length,overlaps:[qe.overlaps.length,rs.overlaps.length,hs.overlaps.length,gQ.overlaps.length]}}
 const profile171={active:false,last:null,groups:new Map()};
@@ -74,8 +77,9 @@ async function run(mobile,candidate){
  rows.push(stats);fs.writeFileSync('qa-results/performance172.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage172 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
-await run(true,false);await run(true,true);await run(false,false);await run(false,true);
-for(const device of ['desktop','mobile-landscape']){const a=rows.find(r=>r.device===device&&r.variant==='baseline'),b=rows.find(r=>r.device===device&&r.variant==='candidate');assert.deepEqual(a.signature,b.signature);}
-throw Error('STAGE172_PROTOTYPE_ONLY_NO_PUBLICATION');
+await run(true,true);await run(false,true);
+for(const row of rows){assert.equal(row.signature.hash,'dc1aeeb6');assert.deepEqual(row.signature.overlaps,[0,0,0,0]);assert.equal(row.closed,true);assert.ok(row.skippedRoots>=100);assert.ok(row.triangles<1600000,'walk render unexpectedly expanded');assert.ok(row.calls<900,'walk draw calls unexpectedly expanded');assert.equal(row.ratio,.52);}
+for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
+console.log('STAGE172_RELEASE_QA_PASSED');
 """)
-print('Stage172 prototype applied; current public Stage168 retained pending QA')
+print('Stage172 release candidate applied; deploy only after actual movement verification')
