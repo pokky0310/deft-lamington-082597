@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip, struct, json, re, base64, hashlib
 BASE_RUN=49174967850
-LABEL="WORLD159 Stage185 — lossless byte-plane compression and parallel startup streaming"
+LABEL="WORLD159 Stage185B — lossless byte-plane compression and parallel startup streaming"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -187,8 +187,13 @@ for variant,code,doc in [('baseline',base,basehtml),('qa',src,html)]:
     (site/(name+'.js')).write_text(out)
     (site/(name+'.js.gz')).write_bytes(gzip.compress(out.encode(),compresslevel=6,mtime=0))
     (site/(name+'.html')).write_text(doc.replace('world159-game.js.gz',name+'.js.gz').replace('world159-game.js',name+'.js'))
+# Reproducible cold-network test for the delivery optimization, paired across
+# the exact same browser, assets, latency and throughput. Production is unchanged.
+net=Path("world159-qa-shortcuts.mjs").read_text()
+net=once(net,"await send('Page.navigate',{url:'http://127.0.0.1:'+httpPort+'/'+page+'?verify86=1'});","await send('Network.setCacheDisabled',{cacheDisabled:true});await send('Network.emulateNetworkConditions',{offline:false,latency:40,downloadThroughput:3125000,uploadThroughput:1250000,connectionType:'wifi'});await send('Page.navigate',{url:'http://127.0.0.1:'+httpPort+'/'+page+'?verify86=1'});")
+Path("world185-network-qa.mjs").write_text(net)
 Path('qa.mjs').write_text(r"""
-import {withGame} from './world159-qa-shortcuts.mjs';
+import {withGame} from './world185-network-qa.mjs';
 import fs from 'node:fs';import zlib from 'node:zlib';import assert from 'node:assert/strict';
 const rows=[],fixtures=[];
 const percentile=(xs,p)=>{const a=[...xs].sort((x,y)=>x-y);return a[Math.max(0,Math.ceil(a.length*p)-1)]??null};
@@ -213,11 +218,11 @@ async function run(mobile,candidate){
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
  const coastal=await q.evaluate("window.world176GeometryQA()"),terrain=await q.evaluate("window.world177TerrainQA()");
  const visual=await q.evaluate("window.world181Visual()");
- const stats={device,variant,coastal,terrain,visual,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
+ const stats={device,variant,network:{downloadMbps:25,uploadMbps:10,latencyMs:40,coldCache:true},coastal,terrain,visual,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
  const partition=await q.evaluate("window.world184Stats");stats.partition=partition;
  assert.equal(partition.replayed,5);assert.equal(partition.misses,0);
  if(candidate){assert.equal(partition.codec,2);assert.equal(await q.evaluate("window.world185CarProof()"),"c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b");stats.car=await q.evaluate("window.world185CarStats");}
- rows.push(stats);fs.writeFileSync('qa-results/performance185.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage185 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ rows.push(stats);fs.writeFileSync('qa-results/performance185b.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage185B PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(false,false);
@@ -233,6 +238,6 @@ for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE185_RELEASE_QA_PASSED');
+console.log('STAGE185B_RELEASE_QA_PASSED');
 """)
-print('Stage185 release candidate applied; deploy only after actual movement verification')
+print('Stage185B release candidate applied; deploy only after actual movement verification')
