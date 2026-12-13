@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
 BASE_RUN=49027244429
-LABEL="WORLD159 Stage169 — steady-state render and camera collision optimization"
+LABEL="WORLD159 Stage168 — garage-first startup and exact topology/mask reuse"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -153,40 +153,14 @@ html=once(html,'function decode(s){let b=atob(s),a=new Uint8Array(b.length);for(
 html=once(html,'l.href=new URL(mobile?"assets/CLIFF_HOUSE_V84_WORLD_mobile50.glb.gz":"assets/CLIFF_HOUSE_V84_WORLD.glb.gz",document.baseURI).href;document.head.append(l);','''let quality="low";try{quality=localStorage.getItem("world159_graphics_choice_v127")||"low"}catch{}l.href=new URL(mobile||["low","mobile"].includes(quality)?"assets/CLIFF_HOUSE_V84_WORLD_mobile50.glb.gz":"assets/CLIFF_HOUSE_V84_WORLD.glb.gz",document.baseURI).href;document.head.append(l);
 const human=document.createElement("link");human.rel="preload";human.as="fetch";human.crossOrigin="anonymous";human.href="human_male.json.gz";document.head.append(human);''')
 
-# Compare against the identical fast-start Stage168, not the older public startup.
-base,basehtml=src,html
-# Runtime-only matrix pass: only the closed, low-quality garage already
-# excludes these outdoor static roots from its render list. Preserve all
-# light-bearing roots and all non-allowlisted/dynamic roots. Camera, physics,
-# scene visibility and geometry remain intact; no work until full-world ready.
-runtime169="""
-const world169Stats={matrixPasses:0,rootsSkipped:0,rayRejected:0};
-const world169StaticNames=/^(WORLD(?:36D_DenseRoadClearHousing|36E_RoadClearPocketParks|44_SurveyedInfill|45_RoadsideBlocks|46_OuterMountainFootslopes|46_ContextualAdditions|47_CulturalWaterfront|50_ProportionedBuildings|50_IndustrialInfill|51_TransportFinish|51_EastFoothillBase|52_RoadsideInfill|56 Harbour Opera|153 Opera forecourt|150 Riverbank public terraces|151 Civic grounds and original airport forecourt|152 Residential plots, courtyards and civic spaces|153 Central business district|155 neighborhood mixed use|156 urban infill and streetside plazas|158 west foothill neighborhood|143_SouthCliffTerrain|143_SouthCliffSea|125 surrounding ocean|124 continuous island|118 batched city LOD|118 city distance geometry))$/;
-function world169HasLight(root){if(root.isLight)return true;for(const child of root.children)if(world169HasLight(child))return true;return false}
-window.world169MatrixPass=function(scene,camera){
- if(!world166Full||scene!==c||camera!==a||!camera.userData.closedGarage130||camera.userData.noCull130||E("quality").value!=="low"||kI.active||window.world159InteriorCapture81)return false;
- const original=scene.children,keep=new Set(camera.userData.closedGarage130.keep.map(eQ).filter(Boolean));
- const selected=original.filter(root=>keep.has(root)||!world169StaticNames.test(root.name)||world169HasLight(root));
- if(selected.length===original.length)return false;
- scene.children=selected;
- try{scene.updateMatrixWorld()}finally{scene.children=original}
- world169Stats.matrixPasses++;world169Stats.rootsSkipped+=original.length-selected.length;
- return true;
-};
-"""
-src=once(src,'let world166Full=false;window.world166Early=false;','let world166Full=false;window.world166Early=false;'+runtime169)
-src=once(src,'!0===A.matrixWorldAutoUpdate&&A.updateMatrixWorld(),null===P.parent','!0===A.matrixWorldAutoUpdate&&(!window.world169MatrixPass||!window.world169MatrixPass(A,P))&&A.updateMatrixWorld(),null===P.parent')
-# Broad phase already uses the object's exact world AABB. A single offset ray
-# that misses it cannot hit the geometry: avoid the detailed raycast.
-src=once(src,'for(const[P,v]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])pP.copy(D).addScaledVector(FP,.23*P).addScaledVector(WP,.23*v),OP.set(pP,dP),OP.near=.015,OP.far=j,fP.length=0,OP.intersectObject(A,!1,fP),fP.length&&(j=Math.min(j,fP[0].distance))','for(const[ox,oy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])pP.copy(D).addScaledVector(FP,.23*ox).addScaledVector(WP,.23*oy),OP.set(pP,dP),OP.near=.015,OP.far=j,fP.length=0,world166Full&&!A.isInstancedMesh&&!A.isSkinnedMesh&&!A.morphTargetInfluences&&A.geometry.boundingBox&&!OP.ray.intersectsBox(yP.copy(A.geometry.boundingBox).applyMatrix4(A.matrixWorld))?world169Stats.rayRejected++:(OP.intersectObject(A,!1,fP),fP.length&&(j=Math.min(j,fP[0].distance)))')
-# Do not change the early startup scheduler. Avoid repeatedly laying out a
-# static UI while playing by keeping its original periodic update cadence.
-# Profiling is QA-only and records real frame gaps and renderer CPU submission.
+# Public release of the exact Stage168 candidate requested by the user.
+(site/"world159-game.js").write_text(src)
+(site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
+(site/"world159-preview.html").write_text(html)
+# QA-only copies contain the same production code plus a diagnostics hook.
 hook='''
 function world168Signature(){const data=[qe.counts,qe.lots,rs.industrialCounts,rs.urbanCounts,rs.homes,rs.placements,hs.towerCounts,hs.placements,gQ.bodyCounts,gQ.replaced,iQ.industry.placed,gQ.lake?.terrainChunks,gQ.lake?.changedVertexOccurrences,gQ.lake?.cutTriangleCandidates,hs.trees?.counts,window.world163Shore?.cells];const text=JSON.stringify(data);let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return{hash:(hash>>>0).toString(16),bytes:text.length,overlaps:[qe.overlaps.length,rs.overlaps.length,hs.overlaps.length,gQ.overlaps.length]}}
-const perf169={active:false,frames:[],cpu:[],prior:0};const render169=n.render.bind(n);
-n.render=function(scene,camera){if(!perf169.active||scene!==c||camera!==a)return render169(scene,camera);const now=performance.now();if(perf169.prior)perf169.frames.push(now-perf169.prior);perf169.prior=now;try{return render169(scene,camera)}finally{perf169.cpu.push(performance.now()-now)}};
-window.world166QA=(cmd)=>{if(cmd==="perf-start"){perf169.active=true;perf169.frames=[];perf169.cpu=[];perf169.prior=0;}if(cmd==="perf-stop")perf169.active=false;return ({performance:{gaps:perf169.frames.slice(),cpu:perf169.cpu.slice(),optimization:typeof world169Stats==="undefined"?null:{...world169Stats}}, ready:!!window.boot47?.state?.done,garage:!!window.boot47?.state?.garageReady,failed:!!window.boot47?.state?.failed,frame:n.info.render.frame,calls:n.info.render.calls,triangles:n.info.render.triangles,contextLost:n.getContext().isContextLost(),actor:PB.actor()?.position.toArray(),human:PB.state,camera:a.position.toArray(),house:window.world120Residence?.audit()?.worldPosition,city:hs.status,phase:window.world120Residence?.liftPhase145(),gameMs:performance.getEntriesByName("world118:interactive")[0]?.startTime??null,fullMs:performance.getEntriesByName("world166:full-world")[0]?.startTime??(window.boot47?.state?.done?performance.getEntriesByName("world118:interactive")[0]?.startTime:null),signature:window.boot47?.state?.done?world168Signature():null,optimization:typeof world168Stats==="undefined"?null:{...world168Stats},scheduler:typeof world167Stats==="undefined"?null:{...world167Stats},assets:window.WORLD159_ASSETS?.stats?.(),marks:Object.fromEntries(performance.getEntriesByType("mark").map(x=>[x.name,Math.round(x.startTime)]))});};
+window.world166QA=()=>({ready:!!window.boot47?.state?.done,garage:!!window.boot47?.state?.garageReady,failed:!!window.boot47?.state?.failed,frame:n.info.render.frame,calls:n.info.render.calls,triangles:n.info.render.triangles,contextLost:n.getContext().isContextLost(),actor:PB.actor()?.position.toArray(),human:PB.state,camera:a.position.toArray(),house:window.world120Residence?.audit()?.worldPosition,city:hs.status,phase:window.world120Residence?.liftPhase145(),gameMs:performance.getEntriesByName("world118:interactive")[0]?.startTime??null,fullMs:performance.getEntriesByName("world166:full-world")[0]?.startTime??(window.boot47?.state?.done?performance.getEntriesByName("world118:interactive")[0]?.startTime:null),signature:window.boot47?.state?.done?world168Signature():null,optimization:typeof world168Stats==="undefined"?null:{...world168Stats},scheduler:typeof world167Stats==="undefined"?null:{...world167Stats},assets:window.WORLD159_ASSETS?.stats?.(),marks:Object.fromEntries(performance.getEntriesByType("mark").map(x=>[x.name,Math.round(x.startTime)]))});
 '''
 for variant,code,doc in [('baseline',base,basehtml),('qa',src,html)]:
     name='world159-'+variant
@@ -199,32 +173,29 @@ import {withGame} from './world159-qa-shortcuts.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const rows=[];
-const percentile=(xs,p)=>{const a=[...xs].sort((x,y)=>x-y);return a[Math.max(0,Math.ceil(a.length*p)-1)]??null};
 async function run(mobile,candidate){
  const device=mobile?'mobile':'desktop',variant=candidate?'candidate':'baseline';
  await withGame({hook:'world166QA',page:candidate?'world159-qa.html':'world159-baseline.html',mobile,width:mobile?390:1000,height:mobile?844:650,output:'qa-results/'+device+'-'+variant,bootMs:180000},async q=>{
   const start=await q.wait(s=>s.garage||s.ready||s.failed,'playable garage',180000);
-  assert.equal(start.failed,false);assert.equal(start.contextLost,false);assert.equal(start.human,'walk');
+  assert.equal(start.failed,false);assert.equal(start.contextLost,false);assert.equal(start.human,'walk');assert.ok(start.gameMs>0);if(candidate){assert.equal(start.garage,true);assert.deepEqual(start.house,[-925,36,310]);}
+  console.log('WORLD159 Stage168 garage',JSON.stringify({device,variant,...start,assets:undefined}));
   const play=await q.evaluate("(()=>{const b=document.getElementById('historyPlay118');if(!b||b.disabled||!b.getClientRects().length)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
   if(play){if(mobile)await q.tap(...play);else await q.click(...play)}
+  await q.shot('01_playable');
+  const prior=await q.call();
+  const moved=await q.withKey('KeyS',()=>q.wait(s=>s.actor&&s.house&&Math.hypot(...s.actor.map((x,i)=>(x-s.house[i])-(prior.actor[i]-prior.house[i])))>.12,'actual garage walking displacement',60000));
+  await q.shot('02_walked');
   const full=await q.wait(s=>s.ready||s.failed,'full world completion',180000);
-  assert.equal(full.failed,false);assert.equal(full.contextLost,false);assert.equal(full.human,'walk');assert.equal(full.city,'ready');
-  await q.frames(full.frame,5,90000);
-  await q.shot('01_idle');
-  const before=await q.call('perf-start');
-  await q.withKey('KeyS',()=>q.wait(s=>s.performance?.gaps?.length>=8,'eight actual moving frame gaps',120000));
-  const after=await q.call('perf-stop');
-  assert.ok(Math.hypot(...after.actor.map((x,i)=>x-before.actor[i]))>.12,'actual movement');
-  await q.shot('02_movement');
-  const gaps=after.performance.gaps,cpu=after.performance.cpu;
-  const stats={device,variant,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,opt:after.performance.optimization,contextLost:after.contextLost};
-  rows.push(stats);fs.writeFileSync('qa-results/performance169.json',JSON.stringify(rows,null,2));
-  console.log('WORLD159 Stage169 PERF',JSON.stringify(stats));
-  assert.equal(after.contextLost,false);
+  assert.equal(full.failed,false);assert.equal(full.contextLost,false);assert.equal(full.human,'walk');assert.equal(full.city,'ready');assert.equal(full.phase,'basement');
+  await q.shot('03_full_world');if(candidate)assert.ok(!moved.ready,'real early movement must precede completion');
+  console.log('WORLD159 Stage168 full',JSON.stringify({device,variant,...full,assets:undefined,movedBeforeFull:!moved.ready}));
+  rows.push({device,variant,start,full,movedBeforeFull:!moved.ready});
+  fs.writeFileSync('qa-results/garage-timings.json',JSON.stringify(rows,null,2));
  });
 }
-await run(false,false);await run(false,true);await run(true,false);await run(true,true);
-for(const device of ['desktop','mobile']){const a=rows.find(r=>r.device===device&&r.variant==='baseline'),b=rows.find(r=>r.device===device&&r.variant==='candidate');assert.deepEqual(b.signature,a.signature);assert.ok(b.opt.matrixPasses>0&&b.opt.rootsSkipped>0,'optimized path was not exercised');}
-throw Error('STAGE169_PROTOTYPE_ONLY_NO_PUBLICATION');
+await run(false,true);await run(false,false);await run(true,true);await run(true,false);
+for(const device of ['desktop','mobile']){const a=rows.find(r=>r.device===device&&r.variant==='baseline'),b=rows.find(r=>r.device===device&&r.variant==='candidate');console.log('WORLD159 Stage168 geometry comparison',JSON.stringify({device,original:a.full.signature,optimized:b.full.signature}));assert.deepEqual(b.full.signature,a.full.signature,'exact placement signature changed');}
+for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
+console.log('STAGE168_RELEASE_QA_PASSED');
 """)
-print('Stage169 prototype applied; original public files retained')
+print('Stage168 release candidate applied; will publish only after real browser QA')
