@@ -1,13 +1,16 @@
 from pathlib import Path
 import gzip, struct, json, re, base64, hashlib
 BASE_RUN=49174967850
-LABEL="WORLD159 Stage185B — lossless byte-plane compression and parallel startup streaming"
+LABEL="WORLD159 Stage185C — mobile-only lossless startup optimization"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
 html=(site/"world159-preview.html").read_text()
 base=src
 basehtml=html
+# Verify the unchanged desktop engine and existing partition data byte-for-byte.
+protected=['world159-game.js','world159-game.js.gz','assets/world184-partitions-mobile.bin.gz','assets/world184-partitions-desktop.bin.gz']
+Path('world185-protected.json').write_text(json.dumps({name:hashlib.sha256((site/name).read_bytes()).hexdigest() for name in protected}))
 def once(s,old,new):
     assert s.count(old)==1,(old[:120],s.count(old))
     return s.replace(old,new,1)
@@ -18,7 +21,7 @@ def once(s,old,new):
 pending=Path("world185-pending")
 pending.mkdir(exist_ok=True)
 sizes={}
-for device in ["mobile","desktop"]:
+for device in ["mobile"]:
     name=f"world184-partitions-{device}.bin.gz"
     original=(site/"assets"/name).read_bytes()
     raw=gzip.decompress(original)
@@ -38,13 +41,13 @@ for device in ["mobile","desktop"]:
     v2=struct.pack("<I",len(header))+header+b"\0"*((-len(header))%4)+packed
     result=gzip.compress(v2,compresslevel=6,mtime=0)
     assert len(result)<len(original)*.30
-    (pending/name).write_bytes(result)
+    (pending/"world185-mobile-partitions.bin.gz").write_bytes(result)
     sizes[device]={"before":len(original),"after":len(result),"words":words}
 print("WORLD185 partition bytes",sizes)
 # Fetch the small snapshot immediately from the HTML head, alongside the main
 # game and existing models. No deferred full-world work is introduced.
-html=once(html,'const l=document.createElement("link");l.rel="preload";', '''if(typeof DecompressionStream==="function"){
- const started=performance.now(),url=new URL("assets/world184-partitions-"+(mobile?"mobile":"desktop")+".bin.gz?v=185",document.baseURI);
+html=once(html,'const l=document.createElement("link");l.rel="preload";', '''if(mobile&&typeof DecompressionStream==="function"){
+ const started=performance.now(),url=new URL("assets/world185-mobile-partitions.bin.gz",document.baseURI);
  window.world185PartitionStarted=started;
  window.world185PartitionPromise=fetch(url,{cache:"force-cache",priority:"low"}).then(r=>{if(!r.ok)throw Error("Partition prefetch failed");return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}).catch(()=>null)
 }
@@ -58,7 +61,7 @@ old='''const response=await fetch(new URL("assets/world184-partitions-"+(M?"mobi
  world184Stats.bytes=buffer.byteLength;world184Stats.loadMs=performance.now()-started;
  const entries=new Map(manifest.entries.map(row=>[row.key,row.tiles]));return {entries,buffer,offset}'''
 new='''let buffer=await window.world185PartitionPromise;
- if(!buffer){const response=await fetch(new URL("assets/world184-partitions-"+(M?"mobile":"desktop")+".bin.gz?v=185",document.baseURI),{cache:"force-cache"});if(!response.ok)throw Error("Partition cache unavailable");buffer=await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}
+ if(!buffer){const response=await fetch(new URL("assets/world185-mobile-partitions.bin.gz",document.baseURI),{cache:"force-cache"});if(!response.ok)throw Error("Partition cache unavailable");buffer=await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}
  window.world185PartitionPromise=null;
  const length=new DataView(buffer).getUint32(0,true);let offset=4+((length+3)&~3);
  if(length>buffer.byteLength-4||offset>buffer.byteLength)throw Error("Invalid partition manifest");
@@ -130,16 +133,25 @@ html=once(html,'''const compressedBytes = await response.arrayBuffer();
     gameSource = await new Response(stream).text();
     window.__WORLD159_GZIP_TRANSFER_BYTES__ = compressedBytes.byteLength;
     window.__WORLD159_GZIP_DECOMPRESS_MS__ = performance.now() - startedAt;
-    window.__WORLD159_GZIP_SOURCE_BYTES__ = new Blob([gameSource]).size;''','''const startedAt = performance.now();
+    window.__WORLD159_GZIP_SOURCE_BYTES__ = new Blob([gameSource]).size;''','''if(world185Mobile){const startedAt = performance.now();
     let transfer=0,sourceBytes=0;
     const counted=response.body.pipeThrough(new TransformStream({transform(chunk,controller){transfer+=chunk.byteLength;controller.enqueue(chunk)}}));
     const stream=counted.pipeThrough(new DecompressionStream("gzip")).pipeThrough(new TransformStream({transform(chunk,controller){sourceBytes+=chunk.byteLength;controller.enqueue(chunk)}}));
     gameSource=await new Response(stream).text();
     window.__WORLD159_GZIP_TRANSFER_BYTES__=transfer;
     window.__WORLD159_GZIP_DECOMPRESS_MS__=performance.now()-startedAt;
-    window.__WORLD159_GZIP_SOURCE_BYTES__=sourceBytes;''')
-(site/"world159-game.js").write_text(src)
-(site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
+    window.__WORLD159_GZIP_SOURCE_BYTES__=sourceBytes;
+    }else{
+    const compressedBytes = await response.arrayBuffer();
+    const startedAt = performance.now();
+    const stream = new Blob([compressedBytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    gameSource = await new Response(stream).text();
+    window.__WORLD159_GZIP_TRANSFER_BYTES__ = compressedBytes.byteLength;
+    window.__WORLD159_GZIP_DECOMPRESS_MS__ = performance.now() - startedAt;
+    window.__WORLD159_GZIP_SOURCE_BYTES__ = new Blob([gameSource]).size;
+    }''')
+(site/"world159-game-mobile.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
+html=once(html,"const compressedAsset = 'world159-game.js.gz';","const world185Mobile=matchMedia('(hover:none) and (pointer:coarse)').matches||navigator.maxTouchPoints>0;\nconst compressedAsset = world185Mobile?'world159-game-mobile.js.gz':'world159-game.js.gz';")
 (site/"world159-preview.html").write_text(html)
 hook='''
 window.world181Visual=()=>[Us,rQ].map(root=>{let hash=2166136261,count=0,instances=0;root.traverse(m=>{if(!m.isInstancedMesh)return;count++;instances+=m.count;const a=m.instanceMatrix.array;const bytes=new Uint8Array(a.buffer,a.byteOffset,m.count*16*4);for(let i=0;i<bytes.length;i++)hash=Math.imul(hash^bytes[i],16777619)});return {count,instances,hash:(hash>>>0).toString(16)}});
@@ -186,15 +198,15 @@ for variant,code,doc in [('baseline',base,basehtml),('qa',src,html)]:
     if variant=='qa':out=once(out,'/*WORLD185_CAR_QA*/false/*END_WORLD185_CAR_QA*/','/*WORLD185_CAR_QA*/true/*END_WORLD185_CAR_QA*/')
     (site/(name+'.js')).write_text(out)
     (site/(name+'.js.gz')).write_bytes(gzip.compress(out.encode(),compresslevel=6,mtime=0))
-    (site/(name+'.html')).write_text(doc.replace('world159-game.js.gz',name+'.js.gz').replace('world159-game.js',name+'.js'))
-# Reproducible cold-network test for the delivery optimization, paired across
-# the exact same browser, assets, latency and throughput. Production is unchanged.
-net=Path("world159-qa-shortcuts.mjs").read_text()
-net=once(net,"await send('Page.navigate',{url:'http://127.0.0.1:'+httpPort+'/'+page+'?verify86=1'});","await send('Network.setCacheDisabled',{cacheDisabled:true});await send('Network.emulateNetworkConditions',{offline:false,latency:40,downloadThroughput:3125000,uploadThroughput:1250000,connectionType:'wifi'});await send('Page.navigate',{url:'http://127.0.0.1:'+httpPort+'/'+page+'?verify86=1'});")
-Path("world185-network-qa.mjs").write_text(net)
+    if variant=='qa':
+        (site/'world159-qa-mobile.js.gz').write_bytes(gzip.compress(out.encode(),compresslevel=6,mtime=0))
+        (site/'world159-qa.js').write_text(base+'\n'+hook)
+        (site/'world159-qa.js.gz').write_bytes(gzip.compress((base+'\n'+hook).encode(),compresslevel=6,mtime=0))
+    (site/(name+'.html')).write_text(doc.replace('world159-game-mobile.js.gz','world159-qa-mobile.js.gz').replace('world159-game.js.gz',name+'.js.gz').replace('world159-game.js',name+'.js'))
 Path('qa.mjs').write_text(r"""
-import {withGame} from './world185-network-qa.mjs';
+import {withGame} from './world159-qa-shortcuts.mjs';
 import fs from 'node:fs';import zlib from 'node:zlib';import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 const rows=[],fixtures=[];
 const percentile=(xs,p)=>{const a=[...xs].sort((x,y)=>x-y);return a[Math.max(0,Math.ceil(a.length*p)-1)]??null};
 async function run(mobile,candidate){
@@ -218,15 +230,16 @@ async function run(mobile,candidate){
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
  const coastal=await q.evaluate("window.world176GeometryQA()"),terrain=await q.evaluate("window.world177TerrainQA()");
  const visual=await q.evaluate("window.world181Visual()");
- const stats={device,variant,network:{downloadMbps:25,uploadMbps:10,latencyMs:40,coldCache:true},coastal,terrain,visual,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
+ const stats={device,variant,coastal,terrain,visual,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
  const partition=await q.evaluate("window.world184Stats");stats.partition=partition;
  assert.equal(partition.replayed,5);assert.equal(partition.misses,0);
- if(candidate){assert.equal(partition.codec,2);assert.equal(await q.evaluate("window.world185CarProof()"),"c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b");stats.car=await q.evaluate("window.world185CarStats");}
- rows.push(stats);fs.writeFileSync('qa-results/performance185b.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage185B PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ if(candidate&&!mobile){assert.equal(partition.codec,undefined);assert.equal(await q.evaluate('typeof window.world185CarStats'),'undefined');}
+ if(candidate&&mobile){assert.equal(partition.codec,2);assert.equal(await q.evaluate("window.world185CarProof()"),"c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b");stats.car=await q.evaluate("window.world185CarStats");}
+ rows.push(stats);fs.writeFileSync('qa-results/performance185c.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage185C PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(false,false);
-for(const device of ['mobile','desktop']){const name='world184-partitions-'+device+'.bin.gz';fs.copyFileSync('world185-pending/'+name,'_site/assets/'+name)}
+fs.copyFileSync('world185-pending/world185-mobile-partitions.bin.gz','_site/assets/world185-mobile-partitions.bin.gz')
 await run(true,true);await run(false,true);
 for(const row of rows){assert.equal(row.signature.hash,'dc1aeeb6');assert.deepEqual(row.signature.overlaps,[0,0,0,0]);assert.equal(row.closed,true);assert.ok(row.skippedRoots>=100);assert.ok(row.triangles<1600000,'walk render unexpectedly expanded');assert.ok(row.calls<900,'walk draw calls unexpectedly expanded');assert.equal(row.ratio,.52);}
 for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
@@ -234,10 +247,13 @@ for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
  assert.deepEqual(trial.coastal,ref.coastal,"coastal geometry must exactly match");
  assert.deepEqual(trial.terrain,ref.terrain,"terrain geometry must exactly match");
  assert.deepEqual(trial.visual,ref.visual,"district and tower instance matrices must exactly match");
- assert.ok(trial.fullMs<ref.fullMs*.97,"full load must improve by at least 3%");
+ if(trial.device==="mobile-landscape")assert.ok(trial.fullMs<ref.fullMs*.97,"mobile full load must improve by at least 3%");else assert.ok(trial.fullMs<ref.fullMs*1.10,"unchanged desktop path must not materially regress");
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE185B_RELEASE_QA_PASSED');
+fs.rmSync('_site/world159-qa-mobile.js.gz',{force:true});
+for(const [name,hash] of Object.entries(JSON.parse(fs.readFileSync('world185-protected.json','utf8')))){assert.equal(createHash('sha256').update(fs.readFileSync('_site/'+name)).digest('hex'),hash,'Stage184 desktop asset changed: '+name)}
+console.log('Stage184 desktop game and partitions unchanged byte for byte.');
+console.log('STAGE185C_RELEASE_QA_PASSED');
 """)
-print('Stage185B release candidate applied; deploy only after actual movement verification')
+print('Stage185C release candidate applied; deploy only after actual movement verification')
