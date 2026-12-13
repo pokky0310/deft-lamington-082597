@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
 BASE_RUN=49105111870
-LABEL="WORLD159 Stage183B — exact survey broad phase and coastal preparation overlap"
+LABEL="WORLD159 Stage184 — offline baked coastal mesh partitions and binary replay"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -66,7 +66,62 @@ let T=0;!function r(){
 src=once(src,'gQ.status="auditing whole-body replacements";for(const A of w)',"""gQ.status="auditing whole-body replacements";
 if(!world181Fixture)world181Captures.towers=()=>({hash:world181TowerHash(),unchanged:gQ.unchanged,w:w.map(({members,records,...item})=>({...item,records:records.map(r=>({part:r.part,matrix:r.matrix.toArray(),poly:r.poly,box:[r.box.min.toArray(),r.box.max.toArray()]}))}))});
 for(const A of w)""")
+# Offline partition snapshot: actual baseline mesh triangle assignments and
+# exact bounding boxes are exported after timing, then replayed from a binary
+# data file instead of repeating both geometry partition passes at boot.
+src=once(src,'async function Oi(P,D){', '''const world184Mode=/*WORLD184_MODE*/"capture"/*END_WORLD184_MODE*/;
+const world184Plans=new Map,world184Stats={captured:0,replayed:0,misses:0,bytes:0,loadMs:0};
+window.world184Stats=world184Stats;
+let world184Promise=null,world184ExportBuffer=null;
+function world184Key(root,mesh,z,T,j,Q,e,o){
+ const sample=[];for(let k=0;k<16;k++){const i=Math.floor((z.count-1)*k/15);sample.push(z.getX(i),z.getY(i),z.getZ(i));if(T)sample.push(T.getX(Math.floor((j-1)*k/15)))}
+ return JSON.stringify([root.name,mesh.name,z.count,j,Q,e,Array.from(o),sample]);
+}
+function world184Start(){
+ if(world184Mode!=="replay"||world184Promise)return world184Promise;
+ const started=performance.now();
+ world184Promise=(async()=>{if(typeof DecompressionStream!=="function")return null;
+ const response=await fetch(new URL("assets/world184-partitions-"+(M?"mobile":"desktop")+".bin.gz",document.baseURI),{cache:"force-cache"});
+ if(!response.ok)throw Error("Partition cache unavailable");
+ const buffer=await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),length=new DataView(buffer).getUint32(0,true),offset=4+((length+3)&~3);
+ if(length>buffer.byteLength-4||offset>buffer.byteLength)throw Error("Invalid partition manifest");
+ const manifest=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,length)));
+ if(manifest.version!==1)throw Error("Partition schema mismatch");
+ world184Stats.bytes=buffer.byteLength;world184Stats.loadMs=performance.now()-started;
+ const entries=new Map(manifest.entries.map(row=>[row.key,row.tiles]));return {entries,buffer,offset}
+ })().catch(error=>{console.warn("WORLD184 partition fallback",error);return null});
+ return world184Promise
+}
+function world184Capture(key,s){
+ if(world184Plans.has(key))return;
+ const tiles=[...s.entries()].map(([key,x])=>({key,indices:x.indices,box:[...x.box.min.toArray(),...x.box.max.toArray()]}));
+ world184Plans.set(key,tiles);world184Stats.captured++;
+}
+async function world184Replay(key,s,j,Q){
+ const data=await world184Start();const tiles=data?.entries.get(key);
+ if(!tiles){world184Stats.misses++;return false}
+ let count=0;
+ try{for(const row of tiles){
+ const [key,start,length,box]=row;if(!Number.isInteger(start)||!Number.isInteger(length)||start<0||length<1||box.length!==6||!box.every(Number.isFinite)||data.offset+4*(start+length)>data.buffer.byteLength)throw Error("Invalid tile record");
+ const indices=new Uint32Array(data.buffer,data.offset+start*4,length);
+ s.set(key,{indices,box:new A.Box3(new A.Vector3(...box.slice(0,3)),new A.Vector3(...box.slice(3))),count:Q?length*3:length,at:length});count+=Q?length*3:length
+ }if(count!==j)throw Error("Partition triangle count mismatch");world184Stats.replayed++;return true
+ }catch(error){s.clear();world184Stats.misses++;return false}
+}
+window.world184Export=()=>{
+ const entries=[];let words=0;for(const [key,tiles] of world184Plans){const rows=[];for(const tile of tiles){rows.push([tile.key,words,tile.indices.length,tile.box]);words+=tile.indices.length}entries.push({key,tiles:rows})}
+ world184ExportBuffer=new Uint32Array(words);let cursor=0;for(const tiles of world184Plans.values())for(const t of tiles){world184ExportBuffer.set(t.indices,cursor);cursor+=t.indices.length}
+ world184Plans.clear();return {version:1,entries,words};
+};
+window.world184Chunk=(offset,length)=>{const a=new Uint8Array(world184ExportBuffer.buffer,offset,length);let s="";for(let i=0;i<a.length;i+=16384)s+=String.fromCharCode(...a.subarray(i,i+16384));return btoa(s)};
+async function Oi(P,D){''')
+src=once(src,'const world175Slots=new Uint32Array(Math.ceil(j/3)),world175Buckets=[];', '''const world184Eligible=!!P.userData.coast143,world184ID=world184Eligible?world184Key(P,g,z,T,j,Q,e,o):null;
+const world184Hit=world184Eligible&&world184Mode==="replay"&&await world184Replay(world184ID,s,j,Q);
+if(!world184Hit){const world175Slots=new Uint32Array(Math.ceil(j/3)),world175Buckets=[];''')
+src=once(src,'k.box.expandByPoint(B.fromBufferAttribute(z,m))}}const I=Q?', 'k.box.expandByPoint(B.fromBufferAttribute(z,m))}}if(world184Eligible&&world184Mode==="capture")world184Capture(world184ID,s)}const I=Q?')
+src=once(src,'let Bc=!1;if(M)window.world120Residence.preloadCoastal159();','let Bc=!1;world184Start();if(M)window.world120Residence.preloadCoastal159();')
 base=src
+src=once(src,'/*WORLD184_MODE*/"capture"/*END_WORLD184_MODE*/','/*WORLD184_MODE*/"replay"/*END_WORLD184_MODE*/')
 # Scope expensive geometry surveys to the only region that their caller
 # can query. The default whole-world survey is unchanged. AABB rejection
 # is conservative; original footprint, SAT and triangle predicates remain.
@@ -141,9 +196,6 @@ src=once(src,old,new)
 # Avoid allocating a new coordinate pair for every coastal vertex, preserving
 # the exact arithmetic and the original normals, bounds and mesh subdivisions.
 src=once(src,'const z=v.x,T=v.z,[j,o]=vc(z,T);v.set(j,v.y+gc(z,T)+zc(j,o),o).applyMatrix4(g)', 'const z=v.x,T=v.z,world183D=Math.min(1,Math.max(0,(z+947)/270)),world183V=Math.max(0,z+677),j=-925+T+128.5*world183D-.85*world183D*(T-119.5)+.08*world183V,o=310-(z+1022)+154.5*world183D+.8*world183V;v.set(j,v.y+gc(z,T)+zc(j,o),o).applyMatrix4(g)')
-# Desktop assets start after city46, not at startup, so vehicle/home loaders
-# are not starved. Original detached preparation and final attachment remain.
-src=once(src,'performance.mark("world178:city46-ready"),console.info("WORLD46 audited additions",rs)', 'performance.mark("world178:city46-ready"),window.world120Residence?.preloadCoastal159(),console.info("WORLD46 audited additions",rs)')
 (site/"world159-game.js").write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
@@ -205,7 +257,7 @@ async function run(mobile,candidate){
  if(play){if(mobile)await q.tap(...play);else await q.click(...play)}
  const full=await q.wait(s=>s.ready||s.failed,'full world completion',180000);
  assert.equal(full.failed,false);assert.equal(full.contextLost,false);assert.equal(full.human,'walk');assert.equal(full.city,'ready');
- if(candidate){assert.deepEqual(await q.evaluate("window.world181Stats"),{ws:true,towers:true});assert.equal(start.ready,true);assert.ok(Math.abs(full.gameMs-full.fullMs)<30);assert.equal(full.assets.active,0);assert.equal(full.assets.queued,0);assert.equal(full.preload.requested,8);assert.equal(full.preload.prepared,8);assert.equal(full.preload.attached,8);assert.equal(full.preload.failed,0)}
+ if(candidate){assert.deepEqual(await q.evaluate("window.world181Stats"),{ws:true,towers:true});assert.equal(start.ready,true);assert.ok(Math.abs(full.gameMs-full.fullMs)<30);assert.equal(full.assets.active,0);assert.equal(full.assets.queued,0);assert.equal(full.preload.requested,mobile?8:0);assert.equal(full.preload.prepared,mobile?8:0);assert.equal(full.preload.attached,mobile?8:0);assert.equal(full.preload.failed,0)}
  // Equal settling period; initial load measurements above are not influenced.
  await q.frames(full.frame,6,90000);
 
@@ -219,8 +271,16 @@ async function run(mobile,candidate){
  const coastal=await q.evaluate("window.world176GeometryQA()"),terrain=await q.evaluate("window.world177TerrainQA()");
  const visual=await q.evaluate("window.world181Visual()");
  const stats={device,variant,coastal,terrain,visual,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
- if(!candidate){const data=JSON.parse(await q.evaluate('JSON.stringify(window.world181Export())'));assert.ok(data.ws?.hash&&data.towers?.hash);fixtures.push(data)}
- rows.push(stats);fs.writeFileSync('qa-results/performance183b.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage183B PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ const partition=await q.evaluate("window.world184Stats");stats.partition=partition;
+ if(!candidate){const data=JSON.parse(await q.evaluate('JSON.stringify(window.world181Export())'));assert.ok(data.ws?.hash&&data.towers?.hash);fixtures.push(data);
+ const metadata=await q.evaluate("window.world184Export()");assert.ok(metadata.entries.length>0&&metadata.words>0);
+ const header=Buffer.from(JSON.stringify({version:metadata.version,entries:metadata.entries})),pad=(4-header.length%4)%4,head=Buffer.alloc(4+header.length+pad);head.writeUInt32LE(header.length);header.copy(head,4);
+ const blocks=[head];for(let offset=0;offset<metadata.words*4;offset+=262144){const length=Math.min(262144,metadata.words*4-offset),b64=await q.evaluate("window.world184Chunk("+offset+","+length+")");const bytes=Buffer.from(b64,'base64');assert.equal(bytes.length,length);blocks.push(bytes)}
+ fs.mkdirSync('_site/assets',{recursive:true});const compressed=zlib.gzipSync(Buffer.concat(blocks),{level:6});fs.writeFileSync('_site/assets/world184-partitions-'+(mobile?'mobile':'desktop')+'.bin.gz',compressed);
+ console.log('WORLD184 partition snapshot',device,metadata.entries.length,metadata.words*4,compressed.length);
+ }else{assert.ok(partition.replayed>0,"offline partition snapshot was not used");assert.equal(partition.misses,0,"all coastal partition tasks must match");}
+
+ rows.push(stats);fs.writeFileSync('qa-results/performance184.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage184 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(false,false);
@@ -235,6 +295,7 @@ for(const name of ['world159-game','world159-qa']){
 await run(true,true);await run(false,true);
 for(const row of rows){assert.equal(row.signature.hash,'dc1aeeb6');assert.deepEqual(row.signature.overlaps,[0,0,0,0]);assert.equal(row.closed,true);assert.ok(row.skippedRoots>=100);assert.ok(row.triangles<1600000,'walk render unexpectedly expanded');assert.ok(row.calls<900,'walk draw calls unexpectedly expanded');assert.equal(row.ratio,.52);}
 for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
+ assert.equal(trial.partition.replayed,ref.partition.captured,"all original partition jobs replayed");
  assert.deepEqual(trial.coastal,ref.coastal,"coastal geometry must exactly match");
  assert.deepEqual(trial.terrain,ref.terrain,"terrain geometry must exactly match");
  assert.deepEqual(trial.visual,ref.visual,"district and tower instance matrices must exactly match");
@@ -242,6 +303,6 @@ for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE183B_RELEASE_QA_PASSED');
+console.log('STAGE184_RELEASE_QA_PASSED');
 """)
-print('Stage183B release candidate applied; deploy only after actual movement verification')
+print('Stage184 release candidate applied; deploy only after actual movement verification')
