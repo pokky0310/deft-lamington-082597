@@ -122,7 +122,7 @@ jobs:
           cmp _site/world159-preview.html live-before.html
           cp _site/world159-game.js live-before-game.js
           test "$(sha256sum live-before.html | cut -d' ' -f1)" = "$(tail -n1 live-before.txt)"
-          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt ! -name world159-assets.js ! -name '*.glb.gz' ! -name 'human_*.json.gz' ! -path './assets/world184-partitions-mobile.bin.gz' ! -path './assets/world184-partitions-desktop.bin.gz' ! -name 'world159-game.js' ! -name 'world159-game.js.gz' -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-before.sha
+          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt ! -name world159-assets.js ! -name '*.glb.gz' ! -name 'human_*.json.gz' ! -path './assets/world184-partitions-mobile.bin.gz' ! -path './assets/world184-partitions-desktop.bin.gz' ! -path './assets/world185-mobile-partitions.bin.gz' ! -path './world159-game-mobile.js.gz' ! -name 'world159-game.js' ! -name 'world159-game.js.gz' -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-before.sha
       - name: Apply only requested change and check generated code
         id: patch
         if: steps.config.outputs.mode != 'setup'
@@ -178,7 +178,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -f _site/world159-qa.html _site/world159-game-qa.js _site/world159-game-qa.js.gz
-          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt ! -name world159-assets.js ! -name '*.glb.gz' ! -name 'human_*.json.gz' ! -path './assets/world184-partitions-mobile.bin.gz' ! -path './assets/world184-partitions-desktop.bin.gz' ! -name 'world159-game.js' ! -name 'world159-game.js.gz' -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-after.sha
+          (cd _site; find . -type f ! -name world159-preview.html ! -name world159-build.txt ! -name world159-assets.js ! -name '*.glb.gz' ! -name 'human_*.json.gz' ! -path './assets/world184-partitions-mobile.bin.gz' ! -path './assets/world184-partitions-desktop.bin.gz' ! -path './assets/world185-mobile-partitions.bin.gz' ! -path './world159-game-mobile.js.gz' ! -name 'world159-game.js' ! -name 'world159-game.js.gz' -print0 | sort -z | xargs -0 -r sha256sum) > unchanged-after.sha
           cmp unchanged-before.sha unchanged-after.sha
           test ! -e _site/world159-development.html
           curl -fsSL --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-build.txt' -o live-latest.txt
@@ -226,8 +226,8 @@ jobs:
           cmp _site/world159-game.js live-game.js
           curl -fsSL "$base/world159-game.js.gz?run=$GITHUB_RUN_ID" -o live-game.js.gz
           cmp _site/world159-game.js.gz live-game.js.gz
-          # The two offline partition files are verified independently; no other new asset is permitted.
-          for file in assets/world184-partitions-mobile.bin.gz assets/world184-partitions-desktop.bin.gz; do
+          # The explicitly allowed game and partition artifacts are verified independently; no other new asset is permitted.
+          for file in assets/world184-partitions-mobile.bin.gz assets/world184-partitions-desktop.bin.gz assets/world185-mobile-partitions.bin.gz world159-game-mobile.js.gz; do
             if test -f "_site/$file"; then
               curl -fsSL --retry 3 "$base/$file?run=$GITHUB_RUN_ID" -o live-partitions.bin.gz
               cmp "_site/$file" live-partitions.bin.gz
