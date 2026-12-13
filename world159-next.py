@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip,base64,re,hashlib
 BASE_RUN=49105111870
-LABEL="WORLD159 Stage179 — parallel lossless primary asset and exact terrain search"
+LABEL="WORLD159 Stage179B — parallel binary model and single-pass coastal tile remapping"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -57,6 +57,24 @@ src=once(src,old,new)
 # Compute each shared geometry envelope once in the synchronous collision scan.
 src=once(src,'c.updateMatrixWorld(!0);const v=new A.Matrix4,g=new A.Matrix4;for(const A of D){let P=!0;', 'c.updateMatrixWorld(!0);const v=new A.Matrix4,g=new A.Matrix4,world179Boxes=new WeakSet;for(const A of D){let P=!0;')
 src=once(src,'P.geometry.computeBoundingBox();for(let D=0;D<(P.isInstancedMesh?P.count:1);D++)','if(!world179Boxes.has(P.geometry)){P.geometry.computeBoundingBox();world179Boxes.add(P.geometry)}for(let D=0;D<(P.isInstancedMesh?P.count:1);D++)')
+# Exact compact-tile vertex remap in one source-index pass. Keep original
+# first-use vertex order, index width, normalized attributes and all bytes.
+old='function ni(P,D,v,g){const w=3*D.length,z=A=>g.getX(D[Math.floor(A/3)]+A%3);let T=0;for(let A=0;A<w;A++){const P=z(A);0===v[P]&&(v[P]=++T)}const j=new(T<=65536?Uint16Array:Uint32Array)(w),o={},e=[];for(const[D,v]of Object.entries(P)){const P=new v.array.constructor(T*v.itemSize);o[D]=new A.BufferAttribute(P,v.itemSize,v.normalized),e.push([v.array,P,v.itemSize])}for(let A=0;A<w;A++){const P=z(A),D=v[P];if(D>0){const g=D-1;for(const[A,D,v]of e){const w=P*v,z=g*v;for(let P=0;P<v;P++)D[z+P]=A[w+P]}v[P]=-D,j[A]=g}else j[A]=-D-1}for(let A=0;A<w;A++)v[z(A)]=0;return{attributes:o,indices:j,count:T}}'
+new='''function ni(P,D,v,g){
+ const w=3*D.length,unique=[],remap=new Uint32Array(w);let k=0;
+ for(const start of D)for(let b=0;b<3;b++){const old=g.getX(start+b);let id=v[old];if(!id){unique.push(old);id=unique.length;v[old]=id}remap[k++]=id-1}
+ const T=unique.length,j=T<=65536?new Uint16Array(remap):remap,o={};
+ for(const [key,attr] of Object.entries(P)){const size=attr.itemSize,input=attr.array,out=new input.constructor(T*size);
+ for(let q=0;q<T;q++){const from=unique[q]*size,to=q*size;for(let b=0;b<size;b++)out[to+b]=input[from+b]}
+ o[key]=new A.BufferAttribute(out,size,attr.normalized)}
+ for(const original of unique)v[original]=0;
+ return {attributes:o,indices:j,count:T}
+}'''
+src=once(src,old,new)
+# Desktop: preload only the first two, non-tiled coastal models to overlap
+# work without queuing the large desktop woodland assets during city creation.
+src=once(src,'for(const P of world176Specs()){','for(const P of (M?world176Specs():world176Specs().slice(0,2))){')
+src=once(src,'let Bc=!1;if(M)window.world120Residence.preloadCoastal159();','let Bc=!1;window.world120Residence.preloadCoastal159();')
 # Stream decompression rather than materializing an additional compressed Blob.
 html=once(html,'''const compressedBytes = await response.arrayBuffer();
     const startedAt = performance.now();
@@ -128,7 +146,7 @@ async function run(mobile,candidate){
  if(play){if(mobile)await q.tap(...play);else await q.click(...play)}
  const full=await q.wait(s=>s.ready||s.failed,'full world completion',180000);
  assert.equal(full.failed,false);assert.equal(full.contextLost,false);assert.equal(full.human,'walk');assert.equal(full.city,'ready');
- if(candidate){assert.equal(await q.evaluate("window.world179CarSource"),"binary");assert.equal(start.ready,true);assert.ok(Math.abs(full.gameMs-full.fullMs)<30);assert.equal(full.assets.active,0);assert.equal(full.assets.queued,0);assert.equal(full.preload.requested,mobile?8:0);assert.equal(full.preload.prepared,mobile?8:0);assert.equal(full.preload.attached,mobile?8:0);assert.equal(full.preload.failed,0)}
+ if(candidate){assert.equal(await q.evaluate("window.world179CarSource"),"binary");assert.equal(start.ready,true);assert.ok(Math.abs(full.gameMs-full.fullMs)<30);assert.equal(full.assets.active,0);assert.equal(full.assets.queued,0);assert.equal(full.preload.requested,mobile?8:2);assert.equal(full.preload.prepared,mobile?8:2);assert.equal(full.preload.attached,mobile?8:2);assert.equal(full.preload.failed,0)}
  // Equal settling period; initial load measurements above are not influenced.
  await q.frames(full.frame,6,90000);
 
@@ -141,7 +159,7 @@ async function run(mobile,candidate){
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
  const coastal=await q.evaluate("window.world176GeometryQA()"),terrain=await q.evaluate("window.world177TerrainQA()");
  const stats={device,variant,coastal,terrain,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
- rows.push(stats);fs.writeFileSync('qa-results/performance179.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage179 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ rows.push(stats);fs.writeFileSync('qa-results/performance179.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage179B PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(true,true);await run(false,false);await run(false,true);
@@ -153,6 +171,6 @@ for(const [ref,trial] of [[rows[0],rows[1]],[rows[2],rows[3]]]){
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE179_RELEASE_QA_PASSED');
+console.log('STAGE179B_RELEASE_QA_PASSED');
 """)
-print('Stage179 release candidate applied; deploy only after actual movement verification')
+print('Stage179B release candidate applied; deploy only after actual movement verification')
