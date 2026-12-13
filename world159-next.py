@@ -1,7 +1,7 @@
 from pathlib import Path
-import gzip
-BASE_RUN=49100482325
-LABEL="WORLD159 Stage178 — exact spatial collision and protected-area acceleration"
+import gzip,base64,re,hashlib
+BASE_RUN=49105111870
+LABEL="WORLD159 Stage179 — parallel lossless primary asset and exact terrain search"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -12,60 +12,64 @@ def once(s,old,new):
     assert s.count(old)==1, (old[:120],s.count(old))
     return s.replace(old,new,1)
 
-# Exact early return: all three mountain multipliers are zero in this
-# rectangle. All finite coordinates therefore return positive zero.
-src=once(src,'function JD(P,D){const v=1-A.MathUtils.smoothstep(Math.abs(P),650,790)',
-'function JD(P,D){if(P>=-610&&P<=620&&D>=-540&&Number.isFinite(D))return 0;const v=1-A.MathUtils.smoothstep(Math.abs(P),650,790)')
-# Existing SAT predicate is unchanged; pass already computed envelope bounds
-# instead of recomputing them for each candidate.
-src=once(src,'function w(P,D){if(!g(v(P),v(D)))return!1;',
-'function w(P,D,boxP=v(P),boxD=v(D)){if(!g(boxP,boxD))return!1;')
-# Numeric spatial keys are collision-free for the supported coordinate range;
-# the string fallback also preserves the original semantics outside that range.
-old='Grid:class{constructor(A=24){this.cell=A,this.map=new Map}keys(A){const P=[];for(let D=Math.floor(A.minX/this.cell);D<=Math.floor(A.maxX/this.cell);D++)for(let v=Math.floor(A.minZ/this.cell);v<=Math.floor(A.maxZ/this.cell);v++)P.push(D+","+v);return P}add(A){A.bounds=A.bounds||v(A.poly);for(const P of this.keys(A.bounds))this.map.has(P)||this.map.set(P,[]),this.map.get(P).push(A)}query(A){const P=new Set;for(const D of this.keys(A))for(const A of this.map.get(D)||[])P.add(A);return[...P]}collides(A,P=()=>!0){const D=v(A);return this.query(D).some(v=>P(v)&&g(D,v.bounds)&&w(A,v.poly))}at(A,P=()=>!0){const D=Math.floor(A[0]/this.cell)+","+Math.floor(A[1]/this.cell);return(this.map.get(D)||[]).some(D=>P(D)&&z(A,D.poly))}}'
-new='''Grid:class{
- constructor(A=24){this.cell=A;this.map=new Map}
- key(x,z){return Number.isInteger(x)&&Number.isInteger(z)&&Math.abs(x)<4194304&&z>=-524288&&z<524288?x*1048576+z:x+","+z}
- keys(A){const P=[],x0=Math.floor(A.minX/this.cell),x1=Math.floor(A.maxX/this.cell),z0=Math.floor(A.minZ/this.cell),z1=Math.floor(A.maxZ/this.cell);
- for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)P.push(this.key(x,z));return P}
- add(A){A.bounds=A.bounds||v(A.poly);const b=A.bounds,x0=Math.floor(b.minX/this.cell),x1=Math.floor(b.maxX/this.cell),z0=Math.floor(b.minZ/this.cell),z1=Math.floor(b.maxZ/this.cell);
- for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const key=this.key(x,z);let cell=this.map.get(key);if(!cell){cell=[];this.map.set(key,cell)}cell.push(A)}}
- query(A){const seen=new Set,out=[],x0=Math.floor(A.minX/this.cell),x1=Math.floor(A.maxX/this.cell),z0=Math.floor(A.minZ/this.cell),z1=Math.floor(A.maxZ/this.cell);
- for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const cell=this.map.get(this.key(x,z));if(!cell)continue;for(const item of cell){if(seen.has(item))continue;seen.add(item);out.push(item)}}return out}
- collides(A,P=()=>!0){const D=v(A),x0=Math.floor(D.minX/this.cell),x1=Math.floor(D.maxX/this.cell),z0=Math.floor(D.minZ/this.cell),z1=Math.floor(D.maxZ/this.cell),seen=new Set;
- for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const cell=this.map.get(this.key(x,z));if(!cell)continue;
- for(const item of cell){if(seen.has(item))continue;seen.add(item);if(P(item)&&g(D,item.bounds)&&w(A,item.poly,D,item.bounds))return!0}}return!1}
- at(A,P=()=>!0){const cell=this.map.get(this.key(Math.floor(A[0]/this.cell),Math.floor(A[1]/this.cell)));if(!cell)return!1;for(const item of cell){if(P(item)&&z(A,item.poly))return!0}return!1}
-}'''
-src=once(src,old,new)
-# Immutable protected-area triangles: query only cells intersecting the
-# original bounds. Both callers retain their exact original final predicates.
-src=once(src,'let xe=null;function Ge(A){if(XD.some(P=>',
-'''let xe=null;
-let world178Protected=null;
-function world178ProtectedAny(bounds,margin,predicate){
- const size=32;if(!world178Protected){const grid=new Map;for(const t of XD){
- for(let x=Math.floor(t.minX/size);x<=Math.floor(t.maxX/size);x++)for(let z=Math.floor(t.minZ/size);z<=Math.floor(t.maxZ/size);z++){const key=x+","+z;let cell=grid.get(key);if(!cell){cell=[];grid.set(key,cell)}cell.push(t)}
- }world178Protected=grid}
- const seen=new Set;
- for(let x=Math.floor((bounds.minX-margin)/size);x<=Math.floor((bounds.maxX+margin)/size);x++)for(let z=Math.floor((bounds.minZ-margin)/size);z<=Math.floor((bounds.maxZ+margin)/size);z++){const cell=world178Protected.get(x+","+z);if(!cell)continue;for(const t of cell){if(seen.has(t))continue;seen.add(t);if(predicate(t))return!0}}
- return!1
+# Preserve the exact 11.8MB primary GLB, but avoid parsing and decoding a 15.7MB
+# base64 literal in the normal compressed runtime. Fetch compressed binary in
+# parallel with the engine; retain the old embedded source in the raw fallback.
+m=re.search(r'Xz=new T;try\{const P=atob\("([A-Za-z0-9+/=]+)"\),D=new Uint8Array\(P.length\);for\(let A=0;A<P.length;A\+\+\)D\[A\]=P.charCodeAt\(A\);Xz.parse\(D.buffer,"",',src)
+assert m
+encoded=m.group(1)
+binary=base64.b64decode(encoded,validate=True)
+assert len(binary)==11778688 and hashlib.sha256(binary).hexdigest()=='c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b'
+(site/'assets').mkdir(exist_ok=True)
+(site/'assets/world159-primary-car.glb.gz').write_bytes(gzip.compress(binary,compresslevel=6,mtime=0))
+car='Xz=new T;const world179CarData="__EMBED__";\nasync function world179CarBuffer(){\n const decoded=s=>{const p=atob(s),d=new Uint8Array(p.length);for(let k=0;k<p.length;k++)d[k]=p.charCodeAt(k);return d.buffer};\n if(world179CarData){window.world179CarSource="embedded";return decoded(world179CarData)}\n const candidate=await window.world179CarPromise;\n if(candidate&&candidate.byteLength===11778688){window.world179CarSource="binary";return candidate}\n const response=await fetch(new URL(window.world179CarFallback||"world159-game.js",document.baseURI),{cache:"force-cache"});\n if(!response.ok)throw Error("Primary car fallback request failed: "+response.status);\n const source=await response.text(),match=source.match(/const world179CarData="([A-Za-z0-9+/=]+)";/);\n if(!match)throw Error("Primary car fallback data missing");window.world179CarSource="fallback";return decoded(match[1]);\n}\ntry{world179CarBuffer().then(buffer=>Xz.parse(buffer,"",'
+src=once(src,m.group(),car.replace("__EMBED__",encoded))
+src=once(src,'Kz()},Zz)}catch(A){Zz(A)}function qz(', 'Kz()},Zz)).catch(Zz)}catch(A){Zz(A)}function qz(')
+def packed(s):
+    return once(s,'const world179CarData="'+encoded+'";','const world179CarData=null;')
+html=once(html,"const fallbackAsset = 'world159-game.js';", """const fallbackAsset = 'world159-game.js';
+window.world179CarFallback=fallbackAsset;
+if(typeof DecompressionStream==="function"){
+ window.world179CarPromise=fetch(new URL("assets/world159-primary-car.glb.gz",document.baseURI),{cache:"force-cache"})
+ .then(response=>{if(!response.ok)throw Error("Primary car request failed");return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()})
+ .catch(error=>{console.warn("Primary car binary fallback",error);return null});
+}""")
+# Index immutable urban floor rectangles. Original inclusive rectangle
+# boundaries and exact ridge/outline formula are retained.
+src=once(src,'function Ht(A,P){const D=globalThis.urban121;if(!D)return null;if(D.rects.some(D=>A>=D[0]&&A<=D[2]&&P>=D[1]&&P<=D[3]))return.1;',"""var world179UrbanGrid;
+function world179UrbanRect(D,x,z){
+ if(!world179UrbanGrid||world179UrbanGrid.source!==D){
+  const cells=new Map,size=64;
+  for(const r of D.rects){for(let a=Math.floor(r[0]/size);a<=Math.floor(r[2]/size);a++)for(let b=Math.floor(r[1]/size);b<=Math.floor(r[3]/size);b++){const key=a+","+b;let cell=cells.get(key);if(!cell){cell=[];cells.set(key,cell)}cell.push(r)}}
+  world179UrbanGrid={source:D,cells}
+ }
+ const cell=world179UrbanGrid.cells.get(Math.floor(x/64)+","+Math.floor(z/64));
+ if(cell)for(const r of cell)if(x>=r[0]&&x<=r[2]&&z>=r[1]&&z<=r[3])return true;
+ return false
 }
-function Ge(A){if(world178ProtectedAny(A,1e-4,P=>''')
-src=once(src,'if(XD.some(v=>v.maxX>D.minX&&v.minX<D.maxX&&v.maxZ>D.minZ&&v.minZ<D.maxZ&&P.hit(v.tri.map(A=>[A[0],A[2]]),A)))',
-'if(world178ProtectedAny(D,0,v=>v.maxX>D.minX&&v.minX<D.maxX&&v.maxZ>D.minZ&&v.minZ<D.maxZ&&P.hit(v.tri.map(A=>[A[0],A[2]]),A)))')
-# Add actual phase timestamps (not readiness shortcuts).
-for old,new in [
- ('qe.status="ready",console.info','qe.status="ready",performance.mark("world178:city45-ready"),console.info'),
- ('qe.status="ready";return}','qe.status="ready";performance.mark("world178:city45-ready");return}'),
- ('rs.status="ready",console.info','rs.status="ready",performance.mark("world178:city46-ready"),console.info'),
- ('hs.status="ready",hs.progress.done=9','hs.status="ready",performance.mark("world178:city50-ready"),hs.progress.done=9'),
- ('window.world143Done=!0,console.log','window.world143Done=!0,performance.mark("world178:estate-ready"),console.log')]:
-    src=once(src,old,new)
-
-# Publish exact verified Stage178 only after a repeat movement verification.
+function Ht(A,P){const D=globalThis.urban121;if(!D)return null;if(world179UrbanRect(D,A,P))return.1;""")
+# Lazy polygon bounds skip unnecessary exact point-in-polygon edge tests.
+old='function lD(A,P){for(const D of[...bD,{poly:LD}]){let v=!1,g=D.poly;'
+new="""var world179LakeBounds;
+function lD(A,P){if(!world179LakeBounds)world179LakeBounds=[...bD,{poly:LD}].map(({poly})=>({poly,minX:Math.min(...poly.map(p=>p[0])),maxX:Math.max(...poly.map(p=>p[0])),minZ:Math.min(...poly.map(p=>p[1])),maxZ:Math.max(...poly.map(p=>p[1]))}));
+for(const D of world179LakeBounds){if(A<D.minX-1e-5||A>D.maxX+1e-5||P<D.minZ||P>D.maxZ)continue;let v=!1,g=D.poly;"""
+src=once(src,old,new)
+# Compute each shared geometry envelope once in the synchronous collision scan.
+src=once(src,'c.updateMatrixWorld(!0);const v=new A.Matrix4,g=new A.Matrix4;for(const A of D){let P=!0;', 'c.updateMatrixWorld(!0);const v=new A.Matrix4,g=new A.Matrix4,world179Boxes=new WeakSet;for(const A of D){let P=!0;')
+src=once(src,'P.geometry.computeBoundingBox();for(let D=0;D<(P.isInstancedMesh?P.count:1);D++)','if(!world179Boxes.has(P.geometry)){P.geometry.computeBoundingBox();world179Boxes.add(P.geometry)}for(let D=0;D<(P.isInstancedMesh?P.count:1);D++)')
+# Stream decompression rather than materializing an additional compressed Blob.
+html=once(html,'''const compressedBytes = await response.arrayBuffer();
+    const startedAt = performance.now();
+    const stream = new Blob([compressedBytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    gameSource = await new Response(stream).text();
+    window.__WORLD159_GZIP_TRANSFER_BYTES__ = compressedBytes.byteLength;''',"""const startedAt = performance.now();
+    let compressedSize=0;
+    const counted=response.body.pipeThrough(new TransformStream({transform(chunk,controller){compressedSize+=chunk.byteLength;controller.enqueue(chunk)}}));
+    const stream = counted.pipeThrough(new DecompressionStream("gzip"));
+    gameSource = await new Response(stream).text();
+    window.__WORLD159_GZIP_TRANSFER_BYTES__ = compressedSize;""")
 (site/"world159-game.js").write_text(src)
-(site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
+(site/"world159-game.js.gz").write_bytes(gzip.compress(packed(src).encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
 hook='''
 window.world177TerrainQA=()=>{
@@ -109,7 +113,7 @@ for variant,code,doc in [('baseline',base,basehtml),('qa',src,html)]:
     name='world159-'+variant
     out=code+'\n'+hook
     (site/(name+'.js')).write_text(out)
-    (site/(name+'.js.gz')).write_bytes(gzip.compress(out.encode(),compresslevel=6,mtime=0))
+    (site/(name+'.js.gz')).write_bytes(gzip.compress((packed(out) if variant=='qa' else out).encode(),compresslevel=6,mtime=0))
     (site/(name+'.html')).write_text(doc.replace('world159-game.js.gz',name+'.js.gz').replace('world159-game.js',name+'.js'))
 Path('qa.mjs').write_text(r"""
 import {withGame} from './world159-qa-shortcuts.mjs';
@@ -124,7 +128,7 @@ async function run(mobile,candidate){
  if(play){if(mobile)await q.tap(...play);else await q.click(...play)}
  const full=await q.wait(s=>s.ready||s.failed,'full world completion',180000);
  assert.equal(full.failed,false);assert.equal(full.contextLost,false);assert.equal(full.human,'walk');assert.equal(full.city,'ready');
- if(candidate){assert.equal(start.ready,true);assert.ok(Math.abs(full.gameMs-full.fullMs)<30);assert.equal(full.assets.active,0);assert.equal(full.assets.queued,0);assert.equal(full.preload.requested,mobile?8:0);assert.equal(full.preload.prepared,mobile?8:0);assert.equal(full.preload.attached,mobile?8:0);assert.equal(full.preload.failed,0)}
+ if(candidate){assert.equal(await q.evaluate("window.world179CarSource"),"binary");assert.equal(start.ready,true);assert.ok(Math.abs(full.gameMs-full.fullMs)<30);assert.equal(full.assets.active,0);assert.equal(full.assets.queued,0);assert.equal(full.preload.requested,mobile?8:0);assert.equal(full.preload.prepared,mobile?8:0);assert.equal(full.preload.attached,mobile?8:0);assert.equal(full.preload.failed,0)}
  // Equal settling period; initial load measurements above are not influenced.
  await q.frames(full.frame,6,90000);
 
@@ -137,7 +141,7 @@ async function run(mobile,candidate){
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
  const coastal=await q.evaluate("window.world176GeometryQA()"),terrain=await q.evaluate("window.world177TerrainQA()");
  const stats={device,variant,coastal,terrain,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
- rows.push(stats);fs.writeFileSync('qa-results/performance178.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage178 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ rows.push(stats);fs.writeFileSync('qa-results/performance179.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage179 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(true,true);await run(false,false);await run(false,true);
@@ -149,6 +153,6 @@ for(const [ref,trial] of [[rows[0],rows[1]],[rows[2],rows[3]]]){
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE178_RELEASE_QA_PASSED');
+console.log('STAGE179_RELEASE_QA_PASSED');
 """)
-print('Stage178 release candidate applied; deploy only after actual movement verification')
+print('Stage179 release candidate applied; deploy only after actual movement verification')
