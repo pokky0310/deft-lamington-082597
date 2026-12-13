@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
 BASE_RUN=49105111870
-LABEL="WORLD159 Stage182 — scoped terrain surveys and exact cached lake geometry"
+LABEL="WORLD159 Stage183 — exact survey broad phase and coastal preparation overlap"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -104,6 +104,46 @@ src=once(src,'gQ.status="checking airport-side lake";','gQ.status="checking airp
 src=once(src,'hs.progress.done=8,P()}();','hs.progress.done=8,performance.mark("world182:lake-ready"),P()}();')
 src=once(src,'iQ.status="planning industrial gaps";','iQ.status="planning industrial gaps";performance.mark("world182:industry-start");')
 src=once(src,'vs(T),function(){xQ=uQ','vs(T),performance.mark("world182:industry-ready"),function(){xQ=uQ')
+# Exact broad-phase rejection for the immutable road/protected triangles.
+src=once(src,'function he(A,P){let D=A;', '''const world183TriBounds=new WeakMap;
+function he(A,P){let b=world183TriBounds.get(A);if(!b){let x=Infinity,z=Infinity,X=-Infinity,Z=-Infinity;for(const v of A){x=Math.min(x,v[0]);z=Math.min(z,v[2]);X=Math.max(X,v[0]);Z=Math.max(Z,v[2])}b=[x,z,X,Z];world183TriBounds.set(A,b)}
+ const w=P.maxX-P.minX,h=P.maxZ-P.minZ;
+ if(w>.001&&h>.001&&(b[2]<P.minX-1e-5||b[0]>P.maxX+1e-5||b[3]<P.minZ-1e-5||b[1]>P.maxZ+1e-5))return false;
+ if(b[0]>=P.minX&&b[2]<=P.maxX&&b[1]>=P.minZ&&b[3]<=P.maxZ){let area=0;for(let i=1;i+1<A.length;i++)area+=Math.abs(KD(A[0],A[i],A[i+1]));return area>1e-7}
+ let D=A;''')
+# One bounding box computation per geometry in the original synchronous
+# survey. Shared instance geometry is not mutated during this scan.
+src=once(src,'function Ye(A,P){A.geometry.computeBoundingBox();','const world183SurveyBoxes=new WeakSet;function Ye(A,P){if(!world183SurveyBoxes.has(A.geometry)){A.geometry.computeBoundingBox();world183SurveyBoxes.add(A.geometry)}')
+# Immutable floor rectangles: inclusive bounds and original terrain formulas.
+src=once(src,'function Ht(A,P){const D=globalThis.urban121;if(!D)return null;if(D.rects.some(D=>A>=D[0]&&A<=D[2]&&P>=D[1]&&P<=D[3]))return.1;', '''var world183UrbanIndex;
+function world183UrbanHit(D,x,z){if(!world183UrbanIndex||world183UrbanIndex.source!==D||world183UrbanIndex.rects!==D.rects||world183UrbanIndex.count!==D.rects.length){
+ const cells=new Map,wide=[];for(const b of D.rects){const x0=Math.floor(b[0]/64),x1=Math.floor(b[2]/64),z0=Math.floor(b[1]/64),z1=Math.floor(b[3]/64);if((x1-x0+1)*(z1-z0+1)>100){wide.push(b);continue}for(let a=x0;a<=x1;a++)for(let c=z0;c<=z1;c++){const key=a*1048576+c;let row=cells.get(key);if(!row){row=[];cells.set(key,row)}row.push(b)}}
+ world183UrbanIndex={source:D,rects:D.rects,count:D.rects.length,cells,wide}}
+ const cell=world183UrbanIndex.cells.get(Math.floor(x/64)*1048576+Math.floor(z/64));
+ if(cell)for(const b of cell)if(x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3])return true;
+ for(const b of world183UrbanIndex.wide)if(x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3])return true;return false
+}
+function Ht(A,P){const D=globalThis.urban121;if(!D)return null;if(world183UrbanHit(D,A,P))return.1;''')
+# Compact tile remap: original first-use index order and attribute bytes.
+start=src.index('function ni(P,D,v,g){');end=src.index('ti.position.set(0,0,-2.37)',start)
+old=src[start:end];assert old.endswith('return{attributes:o,indices:j,count:T}}')
+new='''function ni(P,D,v,g){
+ const w=3*D.length,unique=new Uint32Array(Math.min(w,v.length)),remap=new Uint32Array(w);let k=0,T=0;
+ for(const start of D)for(let b=0;b<3;b++){const old=g.getX(start+b);let id=v[old];if(!id){unique[T++]=old;id=T;v[old]=id}remap[k++]=id-1}
+ const j=T<=65536?new Uint16Array(remap):remap,o={};
+ for(const [key,attr] of Object.entries(P)){const size=attr.itemSize,input=attr.array,out=new input.constructor(T*size);
+ for(let q=0;q<T;q++){const from=unique[q]*size,to=q*size;for(let b=0;b<size;b++)out[to+b]=input[from+b]}
+ o[key]=new A.BufferAttribute(out,size,attr.normalized)}
+ for(let q=0;q<T;q++)v[unique[q]]=0;
+ return {attributes:o,indices:j,count:T}
+}'''
+src=once(src,old,new)
+# Avoid allocating a new coordinate pair for every coastal vertex, preserving
+# the exact arithmetic and the original normals, bounds and mesh subdivisions.
+src=once(src,'const z=v.x,T=v.z,[j,o]=vc(z,T);v.set(j,v.y+gc(z,T)+zc(j,o),o).applyMatrix4(g)', 'const z=v.x,T=v.z,world183D=Math.min(1,Math.max(0,(z+947)/270)),world183V=Math.max(0,z+677),j=-925+T+128.5*world183D-.85*world183D*(T-119.5)+.08*world183V,o=310-(z+1022)+154.5*world183D+.8*world183V;v.set(j,v.y+gc(z,T)+zc(j,o),o).applyMatrix4(g)')
+# Desktop assets start after city46, not at startup, so vehicle/home loaders
+# are not starved. Original detached preparation and final attachment remain.
+src=once(src,'performance.mark("world178:city46-ready"),console.info("WORLD46 audited additions",rs)', 'performance.mark("world178:city46-ready"),!M&&window.world120Residence?.preloadCoastal159(),console.info("WORLD46 audited additions",rs)')
 (site/"world159-game.js").write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
@@ -165,7 +205,7 @@ async function run(mobile,candidate){
  if(play){if(mobile)await q.tap(...play);else await q.click(...play)}
  const full=await q.wait(s=>s.ready||s.failed,'full world completion',180000);
  assert.equal(full.failed,false);assert.equal(full.contextLost,false);assert.equal(full.human,'walk');assert.equal(full.city,'ready');
- if(candidate){assert.deepEqual(await q.evaluate("window.world181Stats"),{ws:true,towers:true});assert.equal(start.ready,true);assert.ok(Math.abs(full.gameMs-full.fullMs)<30);assert.equal(full.assets.active,0);assert.equal(full.assets.queued,0);assert.equal(full.preload.requested,mobile?8:0);assert.equal(full.preload.prepared,mobile?8:0);assert.equal(full.preload.attached,mobile?8:0);assert.equal(full.preload.failed,0)}
+ if(candidate){assert.deepEqual(await q.evaluate("window.world181Stats"),{ws:true,towers:true});assert.equal(start.ready,true);assert.ok(Math.abs(full.gameMs-full.fullMs)<30);assert.equal(full.assets.active,0);assert.equal(full.assets.queued,0);assert.equal(full.preload.requested,8);assert.equal(full.preload.prepared,8);assert.equal(full.preload.attached,8);assert.equal(full.preload.failed,0)}
  // Equal settling period; initial load measurements above are not influenced.
  await q.frames(full.frame,6,90000);
 
@@ -180,7 +220,7 @@ async function run(mobile,candidate){
  const visual=await q.evaluate("window.world181Visual()");
  const stats={device,variant,coastal,terrain,visual,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
  if(!candidate){const data=JSON.parse(await q.evaluate('JSON.stringify(window.world181Export())'));assert.ok(data.ws?.hash&&data.towers?.hash);fixtures.push(data)}
- rows.push(stats);fs.writeFileSync('qa-results/performance182.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage182 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ rows.push(stats);fs.writeFileSync('qa-results/performance183.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage183 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(false,false);
@@ -202,6 +242,6 @@ for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
  assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE182_RELEASE_QA_PASSED');
+console.log('STAGE183_RELEASE_QA_PASSED');
 """)
-print('Stage182 release candidate applied; deploy only after actual movement verification')
+print('Stage183 release candidate applied; deploy only after actual movement verification')
