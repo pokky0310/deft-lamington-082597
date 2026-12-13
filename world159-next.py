@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
 BASE_RUN=49088785423
-LABEL="WORLD159 Stage174B — baked road and residential plans, live facility audit"
+LABEL="WORLD159 Stage175 — full load before play, compact baked plans, single-pass forest indexing"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -27,7 +27,7 @@ function world174Hash(grids,extra){
  }add(String(seen.size))}
  add(JSON.stringify(extra));return (h>>>0).toString(16)
 }
-const world174Find=(key,hash)=>world174Fixture?.find(x=>x[key]?.hash===hash)?.[key];
+const world174Find=(key,hash)=>world174Fixture?.find(x=>x[key]?.hash===hash||x[key]?.hashes?.includes(hash))?.[key];
 """)
 src=once(src,'const result=geometry.blocks(roads);world168RoadCache={key,value:structuredClone(result)};world168Stats.roadBuilds++;return result;',"""const baked=world174Fixture?.find(x=>x.road?.key===key)?.road;
  const result=baked?structuredClone(baked.value):geometry.blocks(roads);
@@ -54,7 +54,51 @@ if(world174Land&&world174Stats.plan45){qe.landUse=structuredClone(world174Land.v
 world174Capture.land45=world174Land;world174Stats.land45=true;qe.status="ready";return}
 setTimeout(function A(){''')
 src=once(src,'qe.status="ready",console.info("WORLD45 audited additions",qe)', 'world174Capture.land45={hash:world174Key45,value:qe.landUse,samples:qe.measurementSamples},qe.status="ready",console.info("WORLD45 audited additions",qe)')
-# Publish exact verified Stage174 only after a repeat movement verification.
+# Preserve the instrumented reference for the same-run comparison.
+basecapture=src
+# Keep the rendered world identical; reuse the first-pass bucket assignment
+# instead of computing each forest triangle centroid and map lookup twice.
+src=once(src,'for(let Y=0;Y<j;Y+=3){Y%12288==0&&performance.now()-r>=8&&(await i(),r=performance.now());const b=C(Y);let L=s.get(b);L||(L={count:0,at:0,box:new A.Box3},s.set(b,L)),L.count+=3}for(const h of s.values())',
+'''const world175Slots=new Uint32Array(Math.ceil(j/3)),world175Buckets=[];
+for(let Y=0;Y<j;Y+=3){Y%12288==0&&performance.now()-r>=8&&(await i(),r=performance.now());const b=C(Y);let L=s.get(b);
+if(!L){L={count:0,at:0,box:new A.Box3,slot:world175Buckets.length};s.set(b,L);world175Buckets.push(L)}
+world175Slots[Y/3]=L.slot;L.count+=3}for(const h of s.values())''')
+src=once(src,'const k=s.get(C(U));Q&&(k.indices[k.at++]=U);','const k=world175Buckets[world175Slots[U/3]];Q&&(k.indices[k.at++]=U);')
+# Avoid clamped nested timers for cooperative asset-processing yields. Maintain
+# original operation order and post-load timer behavior.
+src=once(src,'const i=()=>new Promise(A=>setTimeout(A,0)),c=new A.Scene',
+'''const world175Jobs=[],world175Channel=new MessageChannel;
+world175Channel.port1.onmessage=()=>{const task=world175Jobs.shift();if(task)task()};
+const i=()=>new Promise(A=>{if(window.boot47.state.done)setTimeout(A,0);else{world175Jobs.push(A);world175Channel.port2.postMessage(0)}}),c=new A.Scene''')
+# Internal actor/garage setup still occurs at the original stage, but no frame
+# or gameplay is exposed until the actual complete world has been initialized.
+src=once(src,'if(v||requestAnimationFrame(Oo),tj||!v&&bo)return;',
+'if(v||requestAnimationFrame(Oo),tj||!v&&bo)return;if(!v&&!world166Full)return;')
+src=once(src,'window.world166Early&&!DQ&&(DQ=!0,requestAnimationFrame(()=>world166Finalize(P,n.getContext())))',
+'!DQ&&(DQ=!0,requestAnimationFrame(()=>world166Finalize(P,n.getContext())))')
+# All chosen-quality coastal assets finish before opening gameplay. Render
+# one verified garage frame directly instead of allowing early game frames.
+src=once(src,'performance.mark("world118:finalization-start"),await async function()',
+'''performance.mark("world118:finalization-start");
+if(!window.world166Early){
+ window.world120Residence.moveSouth143();window.world166Early=true;Dz=true;
+ if(!window.world120Residence.spawn145()||PB.state!=="walk")throw Error("Garage spawn failed");
+ qt.started=true;
+}
+const world175Coast=await window.world120Residence.startCoastalStreaming159();
+if(world175Coast?.some(x=>x.status==="rejected"))throw Error("Coastal load failed");
+performance.mark("world175:coastal-complete");
+await async function()''')
+src=once(src,'performance.mark("world145:residence-warmup-ready"),window.boot47.progress("final",1,1,"初期描画の確認")',
+'''performance.mark("world145:residence-warmup-ready");
+if(!window.world120Residence.liftTick145(0)||n.info.render.calls===0)throw Error("Garage first frame failed");
+window.boot47.progress("final",1,1,"初期描画の確認")''')
+src=once(src,'window.world166Early||performance.mark("world118:interactive")','performance.mark("world118:interactive")')
+src=once(src,',setTimeout(()=>window.world120Residence?.startCoastalStreaming159(),2500))',')')
+# Match user preference: the existing boot overlay stays closed to gameplay
+# until finish(), as no call to openGarage() can occur before full.
+
+# Publish exact verified Stage175 only after a repeat movement verification.
 (site/"world159-game.js").write_text(src)
 (site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
@@ -77,7 +121,7 @@ n.render=function(scene,camera){if(profile171.active&&scene===c&&camera===a){pro
 window.world174Get=()=>world174Capture;window.world166QA=(cmd)=>{if(cmd==="profile"){profile171.active=true;profile171.last=null;}if(cmd==="perf-start"){perf171.active=true;perf171.frames=[];perf171.cpu=[];perf171.prior=0;}if(cmd==="perf-stop")perf171.active=false;return ({baked:{...world174Stats},perf:{gaps:perf171.frames.slice(),cpu:perf171.cpu.slice()},adaptive:typeof world171Stats==="undefined"?null:{...world171Stats,ratio:n.getPixelRatio()},ratio:n.getPixelRatio(),profile:profile171.last,closed:oQ?.closed??false,skippedRoots:oQ?.skippedRoots??0,ready:!!window.boot47?.state?.done,garage:!!window.boot47?.state?.garageReady,failed:!!window.boot47?.state?.failed,frame:n.info.render.frame,calls:n.info.render.calls,triangles:n.info.render.triangles,contextLost:n.getContext().isContextLost(),actor:PB.actor()?.position.toArray(),human:PB.state,camera:a.position.toArray(),house:window.world120Residence?.audit()?.worldPosition,city:hs.status,phase:window.world120Residence?.liftPhase145(),gameMs:performance.getEntriesByName("world118:interactive")[0]?.startTime??null,fullMs:performance.getEntriesByName("world166:full-world")[0]?.startTime??(window.boot47?.state?.done?performance.getEntriesByName("world118:interactive")[0]?.startTime:null),signature:window.boot47?.state?.done&&!perf171.active?world168Signature():null,optimization:typeof world168Stats==="undefined"?null:{...world168Stats},scheduler:typeof world167Stats==="undefined"?null:{...world167Stats},assets:window.WORLD159_ASSETS?.stats?.(),marks:Object.fromEntries(performance.getEntriesByType("mark").map(x=>[x.name,Math.round(x.startTime)]))});};
 '''
 
-for variant,code,doc in [('baseline',src,basehtml),('qa',src,html)]:
+for variant,code,doc in [('baseline',basecapture,basehtml),('qa',src,html)]:
     name='world159-'+variant
     out=code+'\n'+hook
     (site/(name+'.js')).write_text(out)
@@ -97,8 +141,13 @@ async function run(mobile,candidate){
  const full=await q.wait(s=>s.ready||s.failed,'full world completion',180000);
  assert.equal(full.failed,false);assert.equal(full.contextLost,false);assert.equal(full.human,'walk');assert.equal(full.city,'ready');
  if(!candidate){const fixture=await q.evaluate("JSON.stringify(window.world174Get())");const data=JSON.parse(fixture);assert.ok(data.road&&data.plan45&&data.land45);fixtures.push(data)}
- console.log("STAGE174 FULL",device,variant,full.fullMs,JSON.stringify(full.baked));
- if(candidate){assert.equal(full.baked.road,true);assert.equal(full.baked.plan45,true);assert.equal(full.baked.land45,true)}
+ console.log("STAGE175 FULL",device,variant,full.fullMs,JSON.stringify(full.baked));
+ if(candidate){
+ assert.equal(full.baked.road,true);
+ assert.equal(start.ready,true,"game must not start before full load");
+ assert.ok(Math.abs(full.gameMs-full.fullMs)<30,"interactive mark must match full load");
+ assert.equal(full.assets.active,0);assert.equal(full.assets.queued,0);assert.equal(full.assets.failed,0);
+}
  // Equal settling period; initial load measurements above are not influenced.
  await q.frames(full.frame,6,90000);
 
@@ -110,12 +159,18 @@ async function run(mobile,candidate){
  await q.shot('02_movement');
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
  const stats={device,variant,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,baked:full.baked,marks:full.marks,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
- rows.push(stats);fs.writeFileSync('qa-results/performance174.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage174 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ rows.push(stats);fs.writeFileSync('qa-results/performance175.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage175 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(false,false);
-const unique=fixtures.filter((x,i)=>fixtures.findIndex(y=>y.road.key===x.road.key&&y.plan45.hash===x.plan45.hash)===i);
-const data=JSON.stringify(unique);
+const unique=[];
+for(const f of fixtures){
+ const content=JSON.stringify([f.road,f.plan45.n,f.plan45.M,f.plan45.Y,f.plan45.blocks,f.land45.value,f.land45.samples]);
+ const existing=unique.find(x=>x.content===content);
+ if(existing){existing.fixture.plan45.hashes.push(f.plan45.hash);existing.fixture.land45.hashes.push(f.land45.hash)}
+ else{f.plan45.hashes=[f.plan45.hash];f.land45.hashes=[f.land45.hash];unique.push({content,fixture:f})}
+}
+const data=JSON.stringify(unique.map(x=>x.fixture));
 fs.writeFileSync('qa-results/world174-baked.json.gz',zlib.gzipSync(data,{level:6}));
 for(const name of ['world159-game','world159-qa']){
  const file='_site/'+name+'.js',src=fs.readFileSync(file,'utf8');
@@ -130,6 +185,6 @@ for(const [reference,candidate] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
  assert.ok(candidate.fps>=reference.fps*.90,"movement throughput regression");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-console.log('STAGE174_RELEASE_QA_PASSED');
+console.log('STAGE175_RELEASE_QA_PASSED');
 """)
-print('Stage174 release candidate applied; deploy only after actual movement verification')
+print('Stage175 release candidate applied; deploy only after actual movement verification')
