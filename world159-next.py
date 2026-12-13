@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip
 BASE_RUN=49096862832
-LABEL="WORLD159 Stage177 — lossless packed terrain and JSON fixture"
+LABEL="WORLD159 Stage177B — lossless packed terrain and low-latency startup scheduler"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -91,6 +91,37 @@ assert fixture.startswith('[') and fixture.endswith(']') and '`' not in fixture 
 src=src[:a]+'JSON.parse(String.raw`'+fixture+'`)'+src[b:]
 print(f'Stage177 static arrays {packed_count} packed, {json_count} JSON, literal chars {original_chars}, code bytes {len(base.encode())}->{len(src.encode())}')
 assert len(gzip.compress(src.encode(),compresslevel=6,mtime=0)) < len(gzip.compress(base.encode(),compresslevel=6,mtime=0))
+
+# Faster startup-only scheduling, with unchanged deterministic ordering.
+# No gameplay frames are rendered during this phase (Stage175 full barrier).
+src=once(src,'const i=()=>new Promise(A=>{if(window.boot47.state.done)setTimeout(A,0);else{world175Jobs.push(A);world175Channel.port2.postMessage(0)}}),c=new A.Scene',
+"""const world177Post=fn=>{world175Jobs.push(fn);world175Channel.port2.postMessage(0)};
+const i=()=>new Promise(A=>{if(window.boot47.state.done)setTimeout(A,0);else world177Post(A)}),c=new A.Scene""")
+start=src.index('function Ds(){');end=src.index('window.world47Debug=',start)
+section=src[start:end]
+for old,new in [
+ ('setTimeout(w,0)','world177Post(w)'),
+ ('setTimeout(A,0)','world177Post(A)'),
+ ('setTimeout(function w(){','world177Post(function w(){'),
+ ('setTimeout(function A(){const P=performance.now();let D=!1;','world177Post(function A(){const P=performance.now();let D=!1;'),
+ ('world177Post(A)},0)}()}','world177Post(A)})}()}'),
+ ('console.error("WORLD45",A)}},0)}','console.error("WORLD45",A)}})}'),
+ ('a=A=>setTimeout(()=>{try{A()}catch(A){rs.status="failed",rs.error=String(A),console.error("WORLD46",A)}},0)','a=A=>world177Post(()=>{try{A()}catch(A){rs.status="failed",rs.error=String(A),console.error("WORLD46",A)}})'),
+ ('function Fs(A){setTimeout(()=>{try{A()}catch(A){ds(A)}},0)}','function Fs(A){world177Post(()=>{try{A()}catch(A){ds(A)}})}'),
+ ('performance.now()-z<14','performance.now()-z<24'),
+ ('performance.now()-P<12','performance.now()-P<24'),
+ ('performance.now()-T<12','performance.now()-T<24'),
+ ('performance.now()-v<12','performance.now()-v<24'),
+ ('performance.now()-C<12','performance.now()-C<24'),
+ ('performance.now()-z<10','performance.now()-z<24')]:
+    assert section.count(old)==1,(old,section.count(old))
+    section=section.replace(old,new,1)
+src=src[:start]+section+src[end:]
+# Shorten idle checks only, never the actual work or its validation.
+src=once(src,'if("ready"!==qe.status)return void setTimeout(P,500);','if("ready"!==qe.status)return void setTimeout(P,25);')
+src=once(src,'void setTimeout(P,500);delete te.pending;','void setTimeout(P,25);delete te.pending;')
+src=once(src,'window.boot47.fail(A)}))},250);let Bc=!1;','window.boot47.fail(A)}))},50);let Bc=!1;')
+src=once(src,'return void ds(A)}setTimeout(D,100)}};D(),n.domElement','return void ds(A)}setTimeout(D,30)}};D(),n.domElement')
 
 # Publish exact verified Stage177 only after a repeat movement verification.
 (site/"world159-game.js").write_text(src)
