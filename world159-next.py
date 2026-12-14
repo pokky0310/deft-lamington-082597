@@ -1,36 +1,29 @@
 from pathlib import Path
-import gzip, struct, json, re, base64, hashlib
+import gzip, struct, json, re, hashlib
 BASE_RUN=49174967850
-LABEL="WORLD159 Stage185C — mobile-only lossless startup optimization"
+LABEL="WORLD159 Stage186 — exact geometry partition transfer and conservative garage rendering"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
 html=(site/"world159-preview.html").read_text()
 base=src
 basehtml=html
-# Verify the unchanged desktop engine and existing partition data byte-for-byte.
-protected=['world159-game.js','world159-game.js.gz','assets/world184-partitions-mobile.bin.gz','assets/world184-partitions-desktop.bin.gz']
-Path('world185-protected.json').write_text(json.dumps({name:hashlib.sha256((site/name).read_bytes()).hexdigest() for name in protected}))
 def once(s,old,new):
     assert s.count(old)==1,(old[:120],s.count(old))
     return s.replace(old,new,1)
 
-# Byte-plane shuffle preserves every triangle index, but exposes the repeated
-# high-order bytes to gzip. The verified original files remain intact until
-# baseline browser runs finish, and become v2 only for the candidate runs.
-pending=Path("world185-pending")
-pending.mkdir(exist_ok=True)
+# Store smaller losslessly rearranged cache packages; baseline receives the
+# original bytes until its real browser tests finish. Runtime accepts v1/v2.
+pending=Path("world186-pending");pending.mkdir(exist_ok=True)
 sizes={}
-for device in ["mobile"]:
+for device in ["mobile","desktop"]:
     name=f"world184-partitions-{device}.bin.gz"
     original=(site/"assets"/name).read_bytes()
     raw=gzip.decompress(original)
     length=struct.unpack_from("<I",raw)[0]
     offset=4+((length+3)&~3)
-    meta=json.loads(raw[4:4+length])
-    assert meta["version"]==1
-    payload=raw[offset:]
-    assert len(payload)%4==0
+    meta=json.loads(raw[4:4+length]);assert meta["version"]==1
+    payload=raw[offset:];assert len(payload)%4==0
     words=len(payload)//4
     packed=b"".join(payload[i::4] for i in range(4))
     restored=bytearray(len(payload))
@@ -41,15 +34,15 @@ for device in ["mobile"]:
     v2=struct.pack("<I",len(header))+header+b"\0"*((-len(header))%4)+packed
     result=gzip.compress(v2,compresslevel=6,mtime=0)
     assert len(result)<len(original)*.30
-    (pending/"world185-mobile-partitions.bin.gz").write_bytes(result)
+    (pending/name).write_bytes(result)
     sizes[device]={"before":len(original),"after":len(result),"words":words}
-print("WORLD185 partition bytes",sizes)
-# Fetch the small snapshot immediately from the HTML head, alongside the main
-# game and existing models. No deferred full-world work is introduced.
-html=once(html,'const l=document.createElement("link");l.rel="preload";', '''if(mobile&&typeof DecompressionStream==="function"){
- const started=performance.now(),url=new URL("assets/world185-mobile-partitions.bin.gz",document.baseURI);
- window.world185PartitionStarted=started;
- window.world185PartitionPromise=fetch(url,{cache:"force-cache",priority:"low"}).then(r=>{if(!r.ok)throw Error("Partition prefetch failed");return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}).catch(()=>null)
+print("WORLD186 partition bytes",sizes)
+Path("world186-sizes.json").write_text(json.dumps(sizes))
+
+html=once(html,'const l=document.createElement("link");l.rel="preload";','''if(typeof DecompressionStream==="function"){
+ const device=mobile?"mobile":"desktop",url=new URL("assets/world184-partitions-"+device+".bin.gz?codec=2",document.baseURI);
+ window.world186PartitionDevice=device;window.world186PartitionStarted=performance.now();
+ window.world186PartitionPromise=fetch(url,{cache:"force-cache",priority:"low"}).then(r=>{if(!r.ok)throw Error("Partition prefetch failed");return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}).catch(()=>null);
 }
 const l=document.createElement("link");l.rel="preload";''')
 old='''const response=await fetch(new URL("assets/world184-partitions-"+(M?"mobile":"desktop")+".bin.gz",document.baseURI),{cache:"force-cache"});
@@ -60,98 +53,87 @@ old='''const response=await fetch(new URL("assets/world184-partitions-"+(M?"mobi
  if(manifest.version!==1)throw Error("Partition schema mismatch");
  world184Stats.bytes=buffer.byteLength;world184Stats.loadMs=performance.now()-started;
  const entries=new Map(manifest.entries.map(row=>[row.key,row.tiles]));return {entries,buffer,offset}'''
-new='''let buffer=await window.world185PartitionPromise;
- if(!buffer){const response=await fetch(new URL("assets/world185-mobile-partitions.bin.gz",document.baseURI),{cache:"force-cache"});if(!response.ok)throw Error("Partition cache unavailable");buffer=await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}
- window.world185PartitionPromise=null;
+new='''const device=M?"mobile":"desktop";
+ let buffer=window.world186PartitionDevice===device?await window.world186PartitionPromise:null;
+ window.world186PartitionPromise=null;
+ if(!buffer){const response=await fetch(new URL("assets/world184-partitions-"+device+".bin.gz?codec=2",document.baseURI),{cache:"force-cache"});if(!response.ok)throw Error("Partition cache unavailable");buffer=await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}
  const length=new DataView(buffer).getUint32(0,true);let offset=4+((length+3)&~3);
  if(length>buffer.byteLength-4||offset>buffer.byteLength)throw Error("Invalid partition manifest");
  const manifest=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,length)));
- if(manifest.version===2){const n=manifest.words,planes=new Uint8Array(buffer,offset);if(!Number.isSafeInteger(n)||n<1||planes.length!==n*4)throw Error("Invalid byte plane snapshot");
+ if(manifest.version===2){const n=manifest.words,planes=new Uint8Array(buffer,offset);
+ if(!Number.isSafeInteger(n)||n<1||planes.length!==n*4)throw Error("Invalid byte plane snapshot");
  const words=new Uint32Array(n);for(let k=0;k<n;k++)words[k]=planes[k]|(planes[k+n]<<8)|(planes[k+2*n]<<16)|(planes[k+3*n]<<24);buffer=words.buffer;offset=0;
  }else if(manifest.version!==1)throw Error("Partition schema mismatch");
- world184Stats.codec=manifest.version;world184Stats.bytes=buffer.byteLength;world184Stats.loadMs=performance.now()-started;world184Stats.prefetchMs=performance.now()-(window.world185PartitionStarted||started);
+ world184Stats.codec=manifest.version;world184Stats.bytes=buffer.byteLength;world184Stats.loadMs=performance.now()-started;
  const entries=new Map(manifest.entries.map(row=>[row.key,row.tiles]));return {entries,buffer,offset}'''
 src=once(src,old,new)
-# Losslessly reorder only numeric GLB buffer views. Original GLB header,
-# textures, joints, materials, index topology and floating point bytes are
-# reconstructed before GLTFLoader sees them. No offscreen geometry is removed.
-m=re.search(r'Xz=new T;try\{const P=atob\("([A-Za-z0-9+/=]+)"\),D=new Uint8Array\(P.length\);for\(let A=0;A<P.length;A\+\+\)D\[A\]=P.charCodeAt\(A\);Xz.parse\(D.buffer,"",',src)
-assert m
-encoded=m.group(1)
-binary=base64.b64decode(encoded,validate=True)
-expected='c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b'
-assert hashlib.sha256(binary).hexdigest()==expected
-jsonlen,typ=struct.unpack_from("<II",binary,12);assert typ==0x4e4f534a
-gltf=json.loads(binary[20:20+jsonlen])
-binoffset=28+jsonlen
-packed=bytearray(binary)
-records=[]
-for view in gltf["bufferViews"]:
-    target=view.get("target")
-    if target not in (34962,34963):continue
-    stride=2 if target==34963 else 4
-    length=view["byteLength"]
-    offset=binoffset+view.get("byteOffset",0)
-    if length<256 or length%stride:continue
-    assert 0<=offset<=len(binary)-length
-    data=binary[offset:offset+length]
-    packed[offset:offset+length]=b"".join(data[k::stride] for k in range(stride))
-    records.append([offset,length,stride])
-for a,b in zip(sorted(records),sorted(records)[1:]):assert a[0]+a[1]<=b[0]
-check=bytearray(packed)
-for offset,length,stride in records:
-    plane=bytes(packed[offset:offset+length]);n=length//stride
-    block=bytearray(length)
-    for k in range(stride):block[k::stride]=plane[k*n:(k+1)*n]
-    check[offset:offset+length]=block
-assert bytes(check)==binary
-new_encoded=base64.b64encode(packed).decode()
-old_size=len(gzip.compress(encoded.encode(),compresslevel=6,mtime=0))
-new_size=len(gzip.compress(new_encoded.encode(),compresslevel=6,mtime=0))
-assert new_size<old_size*.93
-print("WORLD185 primary car compressed bytes",old_size,new_size,len(records))
-car='''Xz=new T;
-function world185DecodeCar(source){
- const started=performance.now();let bytes;
- if(typeof Uint8Array.fromBase64==="function")bytes=Uint8Array.fromBase64(source);else{const decoded=atob(source);bytes=new Uint8Array(decoded.length);for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i)}
- const records=__RECORDS__;
- for(const [offset,length,stride] of records){const p=bytes.slice(offset,offset+length),n=length/stride;
- if(stride===4){for(let i=0,k=offset;i<n;i++,k+=4){bytes[k]=p[i];bytes[k+1]=p[i+n];bytes[k+2]=p[i+2*n];bytes[k+3]=p[i+3*n]}}
- else {for(let i=0,k=offset;i<n;i++,k+=2){bytes[k]=p[i];bytes[k+1]=p[i+n]}}
- }
- window.world185CarStats={bytes:bytes.byteLength,decodeMs:performance.now()-started,views:records.length};
- if(/*WORLD185_CAR_QA*/false/*END_WORLD185_CAR_QA*/)window.world185CarProof=async()=>{const hash=await crypto.subtle.digest("SHA-256",bytes.buffer);return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,"0")).join("")};
- return bytes.buffer
+
+# Improve the conservative frustum test after the original sphere test.
+# A local AABB transformed into each world-space plane is exactly conservative;
+# compute no new boxes or geometry at play time. Only standard rigid,
+# non-displaced meshes; retain sphere-only path everywhere else.
+helper='''
+const world186RenderStats={boxesBefore:0,boxesAfter:0,instances:0,boxRejected:0};
+window.world186RenderStats=world186RenderStats;
+function world186OutsideBox(o,frustum){
+ const g=o.geometry,m=o.material,b=g?.boundingBox;
+ if(!b||!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.morphTargetInfluences||Array.isArray(m)||!m||m.displacementMap||m.clippingPlanes?.length||!(m.isMeshStandardMaterial||m.isMeshBasicMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)||m.onBeforeCompile!==A.Material.prototype.onBeforeCompile)return false;
+ const cx=(b.min.x+b.max.x)*.5,cy=(b.min.y+b.max.y)*.5,cz=(b.min.z+b.max.z)*.5,
+ hx=(b.max.x-b.min.x)*.5,hy=(b.max.y-b.min.y)*.5,hz=(b.max.z-b.min.z)*.5;
+ if(!Number.isFinite(cx+cy+cz+hx+hy+hz)||hx<0||hy<0||hz<0)return false;
+ const e=o.matrixWorld.elements,x=e[0]*cx+e[4]*cy+e[8]*cz+e[12],y=e[1]*cx+e[5]*cy+e[9]*cz+e[13],z=e[2]*cx+e[6]*cy+e[10]*cz+e[14];
+ for(const p of frustum.planes){const n=p.normal,
+ radius=hx*Math.abs(n.x*e[0]+n.y*e[1]+n.z*e[2])+hy*Math.abs(n.x*e[4]+n.y*e[5]+n.z*e[6])+hz*Math.abs(n.x*e[8]+n.y*e[9]+n.z*e[10]);
+ if(n.x*x+n.y*y+n.z*z+p.constant+radius<-.002){world186RenderStats.boxRejected++;return true}}
+ return false
 }
-try{Xz.parse(world185DecodeCar("__ENCODED__"),"",'''
-src=once(src,m.group(),car.replace("__RECORDS__",json.dumps(records,separators=(",",":"))).replace("__ENCODED__",new_encoded))
-# Stream-decompress source instead of waiting for a complete compressed Blob
-# and then allocating another Blob solely to count the output bytes.
-html=once(html,'''const compressedBytes = await response.arrayBuffer();
-    const startedAt = performance.now();
-    const stream = new Blob([compressedBytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    gameSource = await new Response(stream).text();
-    window.__WORLD159_GZIP_TRANSFER_BYTES__ = compressedBytes.byteLength;
-    window.__WORLD159_GZIP_DECOMPRESS_MS__ = performance.now() - startedAt;
-    window.__WORLD159_GZIP_SOURCE_BYTES__ = new Blob([gameSource]).size;''','''if(world185Mobile){const startedAt = performance.now();
-    let transfer=0,sourceBytes=0;
-    const counted=response.body.pipeThrough(new TransformStream({transform(chunk,controller){transfer+=chunk.byteLength;controller.enqueue(chunk)}}));
-    const stream=counted.pipeThrough(new DecompressionStream("gzip")).pipeThrough(new TransformStream({transform(chunk,controller){sourceBytes+=chunk.byteLength;controller.enqueue(chunk)}}));
-    gameSource=await new Response(stream).text();
-    window.__WORLD159_GZIP_TRANSFER_BYTES__=transfer;
-    window.__WORLD159_GZIP_DECOMPRESS_MS__=performance.now()-startedAt;
-    window.__WORLD159_GZIP_SOURCE_BYTES__=sourceBytes;
-    }else{
-    const compressedBytes = await response.arrayBuffer();
-    const startedAt = performance.now();
-    const stream = new Blob([compressedBytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    gameSource = await new Response(stream).text();
-    window.__WORLD159_GZIP_TRANSFER_BYTES__ = compressedBytes.byteLength;
-    window.__WORLD159_GZIP_DECOMPRESS_MS__ = performance.now() - startedAt;
-    window.__WORLD159_GZIP_SOURCE_BYTES__ = new Blob([gameSource]).size;
-    }''')
-(site/"world159-game-mobile.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
-html=once(html,"const compressedAsset = 'world159-game.js.gz';","const world185Mobile=matchMedia('(hover:none) and (pointer:coarse)').matches||navigator.maxTouchPoints>0;\nconst compressedAsset = world185Mobile?'world159-game-mobile.js.gz':'world159-game.js.gz';")
+'''
+# Top-level helpers are callable from the renderer closure, with the game
+# namespace initialized before any render call.
+src=helper+src
+src=once(src,'if(!g&&(!A.frustumCulled||W.intersectsObject(A))){const P=wA.update(A),g=A.material;',
+'''if(!g&&(!A.frustumCulled||W.intersectsObject(A))&&!(P.userData.closedGarage130&&A.frustumCulled&&world186OutsideBox(A,W))){const P=wA.update(A),g=A.material;''')
+
+# Build static box proxies using the exact same existing matrix composer c().
+# The original objects stay attached for collision, picking and audit; only
+# their render submissions are replaced. No objects whose handles are used
+# for animation/visibility are selected. A material is never substituted.
+queue='''
+const world186BoxGroups=new Map;
+function world186Box(parent,material,rows){
+ const original=c(parent,material,rows);
+ if(!original||!rows.length||material.transparent||material.opacity!==1||material.alphaTest||material.transmission||material.displacementMap)return original;
+ let byMat=world186BoxGroups.get(parent);if(!byMat)world186BoxGroups.set(parent,byMat=new Map);
+ let batch=byMat.get(material);if(!batch)byMat.set(material,batch={originals:[],rows:[]});
+ batch.originals.push(original);batch.rows.push(...rows);
+ return original
+}
+function world186FlushBoxes(){
+ for(const [parent,byMat] of world186BoxGroups)for(const [material,batch] of byMat){
+ if(batch.originals.length<2)continue;
+ const proxy=c(parent,material,batch.rows);
+ const dst=proxy.instanceMatrix.array;let pos=0;
+ for(const mesh of batch.originals){const a=mesh.instanceMatrix.array;
+ for(let i=0;i<a.length;i++)if(!Object.is(a[i],dst[pos++]))throw Error("WORLD186 static matrix mismatch")}
+ if(pos!==dst.length)throw Error("WORLD186 static matrix count mismatch");
+ proxy.name="Static box render batch186";proxy.userData.batchProxy129=true;
+ for(const mesh of batch.originals)mesh.userData.batchOriginal129=true;
+ world186RenderStats.boxesBefore+=batch.originals.length;world186RenderStats.boxesAfter++;world186RenderStats.instances+=proxy.count;
+ }
+ world186BoxGroups.clear()
+}
+'''
+a=src.index('const M=new A.Group;M.name="B1 receiving deck"');b=src.index('WA(0);const OA=new Map',a)
+segment=src[a:b]
+segment,count=re.subn(r'(?<![\w$])c\((M|k|l|b|L|U|h|mA),',r'world186Box(\1,',segment)
+assert count==36,count
+src=src[:a]+queue+segment+'world186FlushBoxes();'+src[b:]
+a=src.index('const TP=[],jP=[];for(let P=0;P<3;P++)');b=src.index('const oP=new A.Group;',a)
+segment,count=re.subn(r'(?<![\w$])c\(v,',r'world186Box(v,',src[a:b])
+assert count==11,count
+src=src[:a]+segment+'world186FlushBoxes();'+src[b:]
+(site/"world159-game.js").write_text(src)
+(site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
 hook='''
 window.world181Visual=()=>[Us,rQ].map(root=>{let hash=2166136261,count=0,instances=0;root.traverse(m=>{if(!m.isInstancedMesh)return;count++;instances+=m.count;const a=m.instanceMatrix.array;const bytes=new Uint8Array(a.buffer,a.byteOffset,m.count*16*4);for(let i=0;i<bytes.length;i++)hash=Math.imul(hash^bytes[i],16777619)});return {count,instances,hash:(hash>>>0).toString(16)}});
@@ -195,18 +177,13 @@ window.world166QA=(cmd)=>{if(cmd==="profile"){profile171.active=true;profile171.
 for variant,code,doc in [('baseline',base,basehtml),('qa',src,html)]:
     name='world159-'+variant
     out=code+'\n'+hook
-    if variant=='qa':out=once(out,'/*WORLD185_CAR_QA*/false/*END_WORLD185_CAR_QA*/','/*WORLD185_CAR_QA*/true/*END_WORLD185_CAR_QA*/')
     (site/(name+'.js')).write_text(out)
     (site/(name+'.js.gz')).write_bytes(gzip.compress(out.encode(),compresslevel=6,mtime=0))
-    if variant=='qa':
-        (site/'world159-qa-mobile.js.gz').write_bytes(gzip.compress(out.encode(),compresslevel=6,mtime=0))
-        (site/'world159-qa.js').write_text(base+'\n'+hook)
-        (site/'world159-qa.js.gz').write_bytes(gzip.compress((base+'\n'+hook).encode(),compresslevel=6,mtime=0))
-    (site/(name+'.html')).write_text(doc.replace('world159-game-mobile.js.gz','world159-qa-mobile.js.gz').replace('world159-game.js.gz',name+'.js.gz').replace('world159-game.js',name+'.js'))
+    (site/(name+'.html')).write_text(doc.replace('world159-game.js.gz',name+'.js.gz').replace('world159-game.js',name+'.js'))
 Path('qa.mjs').write_text(r"""
 import {withGame} from './world159-qa-shortcuts.mjs';
 import fs from 'node:fs';import zlib from 'node:zlib';import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+
 const rows=[],fixtures=[];
 const percentile=(xs,p)=>{const a=[...xs].sort((x,y)=>x-y);return a[Math.max(0,Math.ceil(a.length*p)-1)]??null};
 async function run(mobile,candidate){
@@ -224,7 +201,7 @@ async function run(mobile,candidate){
  await q.call('profile');const prof=await q.wait(s=>s.profile?.length>0,'real single-frame draw attribution',30000);
  await q.frames(prof.frame,3,90000);await q.shot('01_idle');
  const before=await q.call('perf-start');
- await q.withKey('KeyS',()=>q.wait(s=>s.perf?.gaps?.length>=8,'eight actual moving frame gaps',120000));
+ await q.withKey('KeyS',()=>q.wait(s=>s.perf?.gaps?.length>=16,'sixteen actual moving frame gaps',120000));
  const after=await q.call('perf-stop');assert.ok(Math.hypot(...after.actor.map((x,i)=>x-before.actor[i]))>.12);
  await q.shot('02_movement');
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
@@ -233,13 +210,13 @@ async function run(mobile,candidate){
  const stats={device,variant,coastal,terrain,visual,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
  const partition=await q.evaluate("window.world184Stats");stats.partition=partition;
  assert.equal(partition.replayed,5);assert.equal(partition.misses,0);
- if(candidate&&!mobile){assert.equal(partition.codec,undefined);assert.equal(await q.evaluate('typeof window.world185CarStats'),'undefined');}
- if(candidate&&mobile){assert.equal(partition.codec,2);assert.equal(await q.evaluate("window.world185CarProof()"),"c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b");stats.car=await q.evaluate("window.world185CarStats");}
- rows.push(stats);fs.writeFileSync('qa-results/performance185c.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage185C PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ 
+ if(candidate){assert.equal(partition.codec,2);stats.render186=await q.evaluate("window.world186RenderStats");assert.ok(stats.render186.boxesBefore>stats.render186.boxesAfter);assert.ok(stats.render186.instances>0);assert.ok(stats.render186.boxRejected>0);}
+ rows.push(stats);fs.writeFileSync('qa-results/performance186.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage186 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(false,false);
-fs.copyFileSync('world185-pending/world185-mobile-partitions.bin.gz','_site/assets/world185-mobile-partitions.bin.gz')
+for(const device of ['mobile','desktop'])fs.copyFileSync('world186-pending/world184-partitions-'+device+'.bin.gz','_site/assets/world184-partitions-'+device+'.bin.gz');
 await run(true,true);await run(false,true);
 for(const row of rows){assert.equal(row.signature.hash,'dc1aeeb6');assert.deepEqual(row.signature.overlaps,[0,0,0,0]);assert.equal(row.closed,true);assert.ok(row.skippedRoots>=100);assert.ok(row.triangles<1600000,'walk render unexpectedly expanded');assert.ok(row.calls<900,'walk draw calls unexpectedly expanded');assert.equal(row.ratio,.52);}
 for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
@@ -247,13 +224,12 @@ for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
  assert.deepEqual(trial.coastal,ref.coastal,"coastal geometry must exactly match");
  assert.deepEqual(trial.terrain,ref.terrain,"terrain geometry must exactly match");
  assert.deepEqual(trial.visual,ref.visual,"district and tower instance matrices must exactly match");
- if(trial.device==="mobile-landscape")assert.ok(trial.fullMs<ref.fullMs*.97,"mobile full load must improve by at least 3%");else assert.ok(trial.fullMs<ref.fullMs*1.10,"unchanged desktop path must not materially regress");
- assert.ok(trial.fps>=ref.fps*.90,"movement FPS regression");
+ assert.ok(trial.fullMs<=ref.fullMs*1.02,"full load regression");
+ assert.ok(trial.fps>=ref.fps*.98,"movement FPS regression");assert.ok(trial.calls<ref.calls,"draw call count must improve");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-fs.rmSync('_site/world159-qa-mobile.js.gz',{force:true});
-for(const [name,hash] of Object.entries(JSON.parse(fs.readFileSync('world185-protected.json','utf8')))){assert.equal(createHash('sha256').update(fs.readFileSync('_site/'+name)).digest('hex'),hash,'Stage184 desktop asset changed: '+name)}
-console.log('Stage184 desktop game and partitions unchanged byte for byte.');
-console.log('STAGE185C_RELEASE_QA_PASSED');
+assert.ok(rows[2].fullMs<rows[0].fullMs||rows[3].fullMs<rows[1].fullMs,"no measurable load gain");
+assert.ok(rows[2].fps>rows[0].fps||rows[3].fps>rows[1].fps,"no measurable FPS gain");
+console.log('STAGE186_RELEASE_QA_PASSED');
 """)
-print('Stage185C release candidate applied; deploy only after actual movement verification')
+print('Stage186 release candidate applied; publish only after browser checks')
