@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip, json
 BASE_RUN=49243618742
-LABEL="WORLD159 Stage188 — resource-preserving hidden GPU prewarm and exact garage light index"
+LABEL="WORLD159 Stage188B — mobile-only exact garage light index; desktop unchanged"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -56,29 +56,6 @@ function world188VisitVisibleLights(scene,visit){
 }
 '''
 src=helper+src
-# The existing renderer's buffer upload, binding-state setup, material
-# uniforms, texture upload, light setup and shader compilation all execute
-# before this branch. For the hidden 1x1 preparation pass only, submit a
-# single primitive per normal/instanced draw, retaining one real GPU call.
-# Never restrict a displayed frame, never change geometry or drawRange data.
-old='''if(g.isBatchedMesh)t.renderMultiDraw(g._multiDrawStarts,g._multiDrawCounts,g._multiDrawCount);else if(g.isInstancedMesh)t.renderInstances(Q,C,g.count);else if(D.isInstancedBufferGeometry){const A=void 0!==D._maxInstanceCount?D._maxInstanceCount:1/0,P=Math.min(D.instanceCount,A);t.renderInstances(Q,C,P)}else t.render(Q,C)'''
-new='''if(g.isBatchedMesh)t.renderMultiDraw(g._multiDrawStarts,g._multiDrawCounts,g._multiDrawCount);else if(E.world188WarmOnly===true&&P===E.world188WarmScene&&A===E.world188WarmCamera){
- const limit=Math.min(C,3),instances=g.isInstancedMesh?g.count:D.isInstancedBufferGeometry?Math.min(D.instanceCount,D._maxInstanceCount??Infinity):1;
- const count=Math.min(instances,1);world188Stats.warmCalls++;world188Stats.warmRequested+=C*instances;world188Stats.warmSubmitted+=limit*count;
- if(g.isInstancedMesh||D.isInstancedBufferGeometry)t.renderInstances(Q,limit,count);else t.render(Q,limit)
-}else if(g.isInstancedMesh)t.renderInstances(Q,C,g.count);else if(D.isInstancedBufferGeometry){const A=void 0!==D._maxInstanceCount?D._maxInstanceCount:1/0,P=Math.min(D.instanceCount,A);t.renderInstances(Q,C,P)}else t.render(Q,C)'''
-src=once(src,old,new)
-old='''hA(),Ks(),wQ?.update(a),n.render(c,a)}finally{YA(z),Az.position.copy(P),Az.quaternion.copy(D),jz=w,a.position.copy(v),a.quaternion.copy(g),BA.phase=T,n.setScissor(j),n.setScissorTest(o)}},warmResidence52:UD'''
-new='''hA(),Ks(),wQ?.update(a);const world188Started=performance.now(),world188Prior=n.world188WarmOnly;try{n.world188WarmOnly=true;n.world188WarmScene=c;n.world188WarmCamera=a;n.render(c,a);world188Stats.warmFrames++}finally{n.world188WarmOnly=world188Prior;n.world188WarmScene=null;n.world188WarmCamera=null;world188Stats.warmMs+=performance.now()-world188Started}}finally{YA(z),Az.position.copy(P),Az.quaternion.copy(D),jz=w,a.position.copy(v),a.quaternion.copy(g),BA.phase=T,n.setScissor(j),n.setScissorTest(o)}},warmResidence52:UD'''
-src=once(src,old,new)
-# Use an existing exact per-object box for instances, too. No new bounds,
-# no geometry mutation, no distance/quality/LOD changes. InstancedMesh's
-# local boundingBox contains the aggregate of all instance transforms.
-src=once(src,'const g=o.geometry,m=o.material,b=g?.boundingBox;\n if(!b||!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh',
-'''const g=o.geometry,m=o.material,b=o.isInstancedMesh?o.boundingBox:g?.boundingBox;
- if(!b||!o.isMesh||o.isInstancedMesh&&!o.userData.batchProxy129||o.isSkinnedMesh''')
-src=once(src,'world186RenderStats.boxRejected++;return true','world186RenderStats.boxRejected++;if(o.isInstancedMesh)world188Stats.instanceRejects++;return true')
-src=once(src,'proxy.name="Static box render batch186";proxy.userData.batchProxy129=true;','proxy.computeBoundingBox();proxy.name="Static box render batch186";proxy.userData.batchProxy129=true;')
 # Restrict cache to the existing low-quality closed-garage branch and install
 # only at the end of boot, so construction cannot be slowed by cache invalidation.
 src=once(src,'const g=[],w=new Set;c.traverseVisible(A=>{if(A.isLight)',
@@ -86,12 +63,14 @@ src=once(src,'const g=[],w=new Set;c.traverseVisible(A=>{if(A.isLight)',
 src=once(src,'if(!window.world120Residence.liftTick145(0)||n.info.render.calls===0)throw Error("Garage first frame failed");',
 '''world188InstallLightIndex();
 if(n.world188WarmOnly===true||!window.world120Residence.liftTick145(0)||n.info.render.calls===0)throw Error("Garage first frame failed");''')
-(site/"world159-game.js").write_text(src)
-(site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
-# Version only the changed runtime request; continue to use original URL
-# and exact Stage186 assets. Older browsers retain raw module fallback.
-html=once(html,"const compressedAsset = 'world159-game.js.gz';","const compressedAsset = 'world159-game.js.gz?v=188';")
-html=once(html,"const fallbackAsset = 'world159-game.js';","const fallbackAsset = 'world159-game.js?v=188';")
+
+# Keep the approved desktop runtime source and compressed bytes unchanged.
+# Only touch/coarse-pointer devices use the independently compressed engine.
+import hashlib
+protected={n:hashlib.sha256((site/n).read_bytes()).hexdigest() for n in ["world159-game.js","world159-game.js.gz","assets/world184-partitions-mobile.bin.gz","assets/world184-partitions-desktop.bin.gz"] if (site/n).exists()}
+Path("world188b-protected.json").write_text(json.dumps(protected))
+(site/"world159-game-mobile.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
+html=once(html,"const compressedAsset = 'world159-game.js.gz';","const world188Mobile = matchMedia('(hover:none) and (pointer:coarse)').matches||navigator.maxTouchPoints>0;\nconst compressedAsset = world188Mobile ? 'world159-game-mobile.js.gz?v=188b' : 'world159-game.js.gz';")
 (site/"world159-preview.html").write_text(html)
 hook='''
 window.world187VehicleQA=()=>[Qt,Pz].map(root=>{
@@ -140,15 +119,18 @@ n.render=function(scene,camera){if(profile171.active&&scene===c&&camera===a){pro
 window.world166QA=(cmd)=>{if(cmd==="profile"){profile171.active=true;profile171.last=null;}if(cmd==="perf-start"){perf171.active=true;perf171.frames=[];perf171.cpu=[];perf171.prior=0;}if(cmd==="perf-stop")perf171.active=false;return ({preload:window.world120Residence?.coastalStats176?.()??null,perf:{gaps:perf171.frames.slice(),cpu:perf171.cpu.slice()},adaptive:typeof world171Stats==="undefined"?null:{...world171Stats,ratio:n.getPixelRatio()},ratio:n.getPixelRatio(),profile:profile171.last,closed:oQ?.closed??false,skippedRoots:oQ?.skippedRoots??0,ready:!!window.boot47?.state?.done,garage:!!window.boot47?.state?.garageReady,failed:!!window.boot47?.state?.failed,frame:n.info.render.frame,calls:n.info.render.calls,triangles:n.info.render.triangles,contextLost:n.getContext().isContextLost(),actor:PB.actor()?.position.toArray(),human:PB.state,camera:a.position.toArray(),house:window.world120Residence?.audit()?.worldPosition,city:hs.status,phase:window.world120Residence?.liftPhase145(),gameMs:performance.getEntriesByName("world118:interactive")[0]?.startTime??null,fullMs:performance.getEntriesByName("world166:full-world")[0]?.startTime??(window.boot47?.state?.done?performance.getEntriesByName("world118:interactive")[0]?.startTime:null),signature:window.boot47?.state?.done&&!perf171.active?world168Signature():null,optimization:typeof world168Stats==="undefined"?null:{...world168Stats},scheduler:typeof world167Stats==="undefined"?null:{...world167Stats},assets:window.WORLD159_ASSETS?.stats?.(),marks:Object.fromEntries(performance.getEntriesByType("mark").map(x=>[x.name,Math.round(x.startTime)]))});};
 '''
 
-for variant,code,doc in [('baseline',base,basehtml),('qa',src,html)]:
+
+for variant,doc in [('baseline',basehtml),('qa',html)]:
     name='world159-'+variant
-    out=code+'\n'+hook
+    out=base+'\n'+hook
     (site/(name+'.js')).write_text(out)
     (site/(name+'.js.gz')).write_bytes(gzip.compress(out.encode(),compresslevel=6,mtime=0))
-    (site/(name+'.html')).write_text(doc.replace('world159-game.js.gz',name+'.js.gz').replace('world159-game.js',name+'.js'))
+    (site/(name+'.html')).write_text(doc.replace('world159-game-mobile.js.gz','world159-qa-mobile.js.gz').replace('world159-game.js.gz',name+'.js.gz').replace('world159-game.js',name+'.js'))
+(site/'world159-qa-mobile.js.gz').write_bytes(gzip.compress((src+'\n'+hook).encode(),compresslevel=6,mtime=0))
+assert (site/'world159-baseline.js.gz').read_bytes()==(site/'world159-qa.js.gz').read_bytes()
 Path('qa.mjs').write_text(r"""
 import {withGame} from './world159-qa-shortcuts.mjs';
-import fs from 'node:fs';import zlib from 'node:zlib';import assert from 'node:assert/strict';
+import fs from 'node:fs';import {createHash} from 'node:crypto';import zlib from 'node:zlib';import assert from 'node:assert/strict';
 
 const rows=[],fixtures=[];
 const percentile=(xs,p)=>{const a=[...xs].sort((x,y)=>x-y);return a[Math.max(0,Math.ceil(a.length*p)-1)]??null};
@@ -162,9 +144,9 @@ async function run(mobile,candidate){
  assert.equal(full.failed,false);assert.equal(full.contextLost,false);assert.equal(full.human,'walk');assert.equal(full.city,'ready');
  if(candidate){assert.deepEqual(await q.evaluate("window.world181Stats"),{ws:true,towers:true});assert.equal(start.ready,true);assert.ok(Math.abs(full.gameMs-full.fullMs)<30);assert.equal(full.assets.active,0);assert.equal(full.assets.queued,0);assert.equal(full.preload.requested,mobile?8:0);assert.equal(full.preload.prepared,mobile?8:0);assert.equal(full.preload.attached,mobile?8:0);assert.equal(full.preload.failed,0)}
  // Equal settling period; initial load measurements above are not influenced.
- if(candidate)await q.evaluate("window.world188AuditRemaining=5");
+ if(candidate&&mobile)await q.evaluate("window.world188AuditRemaining=5");
  await q.frames(full.frame,18,90000);
- if(candidate){const a=await q.evaluate("window.world188Stats");assert.equal(a.lightAuditFrames,5);assert.ok(a.lightCacheHits>0);}
+ if(candidate&&mobile){const a=await q.evaluate("window.world188Stats");assert.equal(a.lightAuditFrames,5);assert.ok(a.lightCacheHits>0);}
 
  await q.call('profile');const prof=await q.wait(s=>s.profile?.length>0,'real single-frame draw attribution',30000);
  await q.frames(prof.frame,3,90000);await q.shot('01_idle');
@@ -180,8 +162,9 @@ async function run(mobile,candidate){
  assert.equal(partition.replayed,5);assert.equal(partition.misses,0);
  
  assert.equal(partition.codec,2);stats.render186=await q.evaluate("window.world186RenderStats");assert.ok(stats.render186.boxesBefore>stats.render186.boxesAfter);
- if(candidate){stats.gpu=await q.evaluate("window.world188Stats");assert.equal(stats.gpu.lightAuditFrames,5);if(mobile){assert.equal(stats.gpu.warmFrames,0)}else{assert.equal(stats.gpu.warmFrames,1);assert.ok(stats.gpu.warmCalls>0);assert.ok(stats.gpu.warmSubmitted<stats.gpu.warmRequested*.10)}}
- rows.push(stats);fs.writeFileSync('qa-results/performance188.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage188 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ if(candidate&&mobile){stats.gpu=await q.evaluate("window.world188Stats");assert.equal(stats.gpu.lightAuditFrames,5);assert.ok(stats.gpu.lightCacheHits>0);assert.equal(stats.gpu.warmFrames,0)}
+ if(candidate&&!mobile){assert.equal(await q.evaluate("typeof window.world188Stats"),"undefined");}
+ rows.push(stats);fs.writeFileSync('qa-results/performance188b.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage188B PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
 await run(true,false);await run(true,true);await run(false,false);await run(false,true);
@@ -192,12 +175,16 @@ for(const [ref,trial] of [[rows[0],rows[1]],[rows[2],rows[3]]]){
  assert.deepEqual(trial.terrain,ref.terrain,"terrain geometry must exactly match");
  assert.deepEqual(trial.visual,ref.visual,"district and tower instance matrices must exactly match");
  assert.deepEqual(trial.vehicle,ref.vehicle,"primary car mesh geometry and triangle indices must exactly match");
- assert.ok(trial.fullMs<=ref.fullMs*1.02,"full load regression");
- assert.ok(trial.fps>=ref.fps*.98,"movement FPS regression");assert.ok(trial.calls<=ref.calls*1.025,"draw calls materially increased");
+ if(trial.device==="mobile-landscape"){assert.ok(trial.fullMs<=ref.fullMs*1.02,"mobile full load regression");assert.ok(trial.fps>=ref.fps*.99,"mobile movement FPS regression");assert.ok(trial.cpuP50<ref.cpuP50*.95,"mobile CPU frame cost must improve");}else{assert.ok(trial.fullMs<=ref.fullMs*1.08,"unchanged desktop timing outside tolerance");assert.ok(trial.fps>=ref.fps*.92,"unchanged desktop timing outside tolerance");}
+ assert.ok(trial.calls<=ref.calls*1.025,"draw calls materially increased");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-assert.ok(rows[3].fullMs<rows[2].fullMs*.97,"desktop hidden GPU warmup must improve full load");
+fs.rmSync('_site/world159-qa-mobile.js.gz',{force:true});
+for(const [name,hash] of Object.entries(JSON.parse(fs.readFileSync('world188b-protected.json','utf8')))){
+ assert.equal(createHash('sha256').update(fs.readFileSync('_site/'+name)).digest('hex'),hash,"protected asset changed")
+}
+assert.ok(rows[1].fps>rows[0].fps||rows[1].cpuP50<rows[0].cpuP50*.90,"no meaningful mobile gameplay gain");
 
-console.log('STAGE188_RELEASE_QA_PASSED');
+console.log('STAGE188B_RELEASE_QA_PASSED');
 """)
-print('Stage188 release candidate applied; publish only after browser checks')
+print('Stage188B release candidate applied; publish only after browser checks')
