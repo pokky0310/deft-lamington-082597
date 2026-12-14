@@ -1,7 +1,7 @@
 from pathlib import Path
-import gzip, struct, json, re, hashlib
-BASE_RUN=49174967850
-LABEL="WORLD159 Stage186 — exact geometry partition transfer and conservative garage rendering"
+import gzip, struct, json, re, hashlib, base64
+BASE_RUN=49243618742
+LABEL="WORLD159 Stage187 — parallel lossless primary vehicle stream"
 QA="movement"
 site=Path("_site")
 src=(site/"world159-game.js").read_text()
@@ -12,130 +12,135 @@ def once(s,old,new):
     assert s.count(old)==1,(old[:120],s.count(old))
     return s.replace(old,new,1)
 
-# Store smaller losslessly rearranged cache packages; baseline receives the
-# original bytes until its real browser tests finish. Runtime accepts v1/v2.
-pending=Path("world186-pending");pending.mkdir(exist_ok=True)
-sizes={}
-for device in ["mobile","desktop"]:
-    name=f"world184-partitions-{device}.bin.gz"
-    original=(site/"assets"/name).read_bytes()
-    raw=gzip.decompress(original)
-    length=struct.unpack_from("<I",raw)[0]
-    offset=4+((length+3)&~3)
-    meta=json.loads(raw[4:4+length]);assert meta["version"]==1
-    payload=raw[offset:];assert len(payload)%4==0
-    words=len(payload)//4
-    packed=b"".join(payload[i::4] for i in range(4))
-    restored=bytearray(len(payload))
-    for i in range(4):restored[i::4]=packed[i*words:(i+1)*words]
-    assert bytes(restored)==payload
-    meta["version"]=2;meta["words"]=words
-    header=json.dumps(meta,separators=(",",":"),ensure_ascii=False).encode()
-    v2=struct.pack("<I",len(header))+header+b"\0"*((-len(header))%4)+packed
-    result=gzip.compress(v2,compresslevel=6,mtime=0)
-    assert len(result)<len(original)*.30
-    (pending/name).write_bytes(result)
-    sizes[device]={"before":len(original),"after":len(result),"words":words}
-print("WORLD186 partition bytes",sizes)
-Path("world186-sizes.json").write_text(json.dumps(sizes))
+# Extract exactly the same GLB already embedded in the approved Stage186 game.
+# The original data is also served as a raw compatibility fallback. Packed
+# numeric bufferViews are shuffled losslessly, without changing mesh data.
+m=re.search(r'Xz=new T;try\{const P=atob\("([A-Za-z0-9+/=]+)"\),D=new Uint8Array\(P.length\);for\(let A=0;A<P.length;A\+\+\)D\[A\]=P.charCodeAt\(A\);Xz.parse\(D.buffer,"",',src)
+assert m
+encoded=m.group(1)
+binary=base64.b64decode(encoded,validate=True)
+expected="c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b"
+assert hashlib.sha256(binary).hexdigest()==expected
+jsonlen,typ=struct.unpack_from("<II",binary,12);assert typ==0x4e4f534a
+gltf=json.loads(binary[20:20+jsonlen]);binoffset=28+jsonlen
+packed=bytearray(binary);records=[]
+for view in gltf["bufferViews"]:
+    target=view.get("target")
+    if target not in (34962,34963):continue
+    stride=2 if target==34963 else 4;length=view["byteLength"];offset=binoffset+view.get("byteOffset",0)
+    if length<256 or length%stride:continue
+    assert 0<=offset<=len(binary)-length
+    data=binary[offset:offset+length];packed[offset:offset+length]=b"".join(data[k::stride] for k in range(stride))
+    records.append([offset,length,stride])
+for a,b in zip(sorted(records),sorted(records)[1:]):assert a[0]+a[1]<=b[0]
+check=bytearray(packed)
+for offset,length,stride in records:
+    plane=bytes(packed[offset:offset+length]);n=length//stride
+    block=bytearray(length)
+    for k in range(stride):block[k::stride]=plane[k*n:(k+1)*n]
+    check[offset:offset+length]=block
+assert bytes(check)==binary
+packed_gzip=gzip.compress(packed,compresslevel=6,mtime=0)
+assert len(packed_gzip)<len(gzip.compress(encoded.encode(),compresslevel=6,mtime=0))*.90
+rawpath=site/"assets/world187-primary.glb"
+packedpath=site/"assets/world187-primary-packed.glb.gz"
+assert not rawpath.exists() and not packedpath.exists()
+rawpath.write_bytes(binary);packedpath.write_bytes(packed_gzip)
+assert hashlib.sha256(rawpath.read_bytes()).hexdigest()==expected
 
-html=once(html,'const l=document.createElement("link");l.rel="preload";','''if(typeof DecompressionStream==="function"){
- const device=mobile?"mobile":"desktop",url=new URL("assets/world184-partitions-"+device+".bin.gz?codec=2",document.baseURI);
- window.world186PartitionDevice=device;window.world186PartitionStarted=performance.now();
- window.world186PartitionPromise=fetch(url,{cache:"force-cache",priority:"low"}).then(r=>{if(!r.ok)throw Error("Partition prefetch failed");return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}).catch(()=>null);
-}
-const l=document.createElement("link");l.rel="preload";''')
-old='''const response=await fetch(new URL("assets/world184-partitions-"+(M?"mobile":"desktop")+".bin.gz",document.baseURI),{cache:"force-cache"});
- if(!response.ok)throw Error("Partition cache unavailable");
- const buffer=await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),length=new DataView(buffer).getUint32(0,true),offset=4+((length+3)&~3);
- if(length>buffer.byteLength-4||offset>buffer.byteLength)throw Error("Invalid partition manifest");
- const manifest=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,length)));
- if(manifest.version!==1)throw Error("Partition schema mismatch");
- world184Stats.bytes=buffer.byteLength;world184Stats.loadMs=performance.now()-started;
- const entries=new Map(manifest.entries.map(row=>[row.key,row.tiles]));return {entries,buffer,offset}'''
-new='''const device=M?"mobile":"desktop";
- let buffer=window.world186PartitionDevice===device?await window.world186PartitionPromise:null;
- window.world186PartitionPromise=null;
- if(!buffer){const response=await fetch(new URL("assets/world184-partitions-"+device+".bin.gz?codec=2",document.baseURI),{cache:"force-cache"});if(!response.ok)throw Error("Partition cache unavailable");buffer=await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}
- const length=new DataView(buffer).getUint32(0,true);let offset=4+((length+3)&~3);
- if(length>buffer.byteLength-4||offset>buffer.byteLength)throw Error("Invalid partition manifest");
- const manifest=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,length)));
- if(manifest.version===2){const n=manifest.words,planes=new Uint8Array(buffer,offset);
- if(!Number.isSafeInteger(n)||n<1||planes.length!==n*4)throw Error("Invalid byte plane snapshot");
- const words=new Uint32Array(n);for(let k=0;k<n;k++)words[k]=planes[k]|(planes[k+n]<<8)|(planes[k+2*n]<<16)|(planes[k+3*n]<<24);buffer=words.buffer;offset=0;
- }else if(manifest.version!==1)throw Error("Partition schema mismatch");
- world184Stats.codec=manifest.version;world184Stats.bytes=buffer.byteLength;world184Stats.loadMs=performance.now()-started;
- const entries=new Map(manifest.entries.map(row=>[row.key,row.tiles]));return {entries,buffer,offset}'''
-src=once(src,old,new)
-
-# Improve the conservative frustum test after the original sphere test.
-# A local AABB transformed into each world-space plane is exactly conservative;
-# compute no new boxes or geometry at play time. Only standard rigid,
-# non-displaced meshes; retain sphere-only path everywhere else.
-helper='''
-const world186RenderStats={boxesBefore:0,boxesAfter:0,instances:0,boxRejected:0};
-window.world186RenderStats=world186RenderStats;
-function world186OutsideBox(o,frustum){
- const g=o.geometry,m=o.material,b=g?.boundingBox;
- if(!b||!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.morphTargetInfluences||Array.isArray(m)||!m||m.displacementMap||m.clippingPlanes?.length||!(m.isMeshStandardMaterial||m.isMeshBasicMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)||m.onBeforeCompile!==A.Material.prototype.onBeforeCompile)return false;
- const cx=(b.min.x+b.max.x)*.5,cy=(b.min.y+b.max.y)*.5,cz=(b.min.z+b.max.z)*.5,
- hx=(b.max.x-b.min.x)*.5,hy=(b.max.y-b.min.y)*.5,hz=(b.max.z-b.min.z)*.5;
- if(!Number.isFinite(cx+cy+cz+hx+hy+hz)||hx<0||hy<0||hz<0)return false;
- const e=o.matrixWorld.elements,x=e[0]*cx+e[4]*cy+e[8]*cz+e[12],y=e[1]*cx+e[5]*cy+e[9]*cz+e[13],z=e[2]*cx+e[6]*cy+e[10]*cz+e[14];
- for(const p of frustum.planes){const n=p.normal,
- radius=hx*Math.abs(n.x*e[0]+n.y*e[1]+n.z*e[2])+hy*Math.abs(n.x*e[4]+n.y*e[5]+n.z*e[6])+hz*Math.abs(n.x*e[8]+n.y*e[9]+n.z*e[10]);
- if(n.x*x+n.y*y+n.z*z+p.constant+radius<-.002){world186RenderStats.boxRejected++;return true}}
- return false
-}
-'''
-# Top-level helpers are callable from the renderer closure, with the game
-# namespace initialized before any render call.
-src=helper+src
-src=once(src,'if(!g&&(!A.frustumCulled||W.intersectsObject(A))){const P=wA.update(A),g=A.material;',
-'''if(!g&&(!A.frustumCulled||W.intersectsObject(A))&&!(P.userData.closedGarage130&&A.frustumCulled&&world186OutsideBox(A,W))){const P=wA.update(A),g=A.material;''')
-
-# Build static box proxies using the exact same existing matrix composer c().
-# The original objects stay attached for collision, picking and audit; only
-# their render submissions are replaced. No objects whose handles are used
-# for animation/visibility are selected. A material is never substituted.
-queue='''
-const world186BoxGroups=new Map;
-function world186Box(parent,material,rows){
- const original=c(parent,material,rows);
- if(!original||!rows.length||material.transparent||material.opacity!==1||material.alphaTest||material.transmission||material.displacementMap)return original;
- let byMat=world186BoxGroups.get(parent);if(!byMat)world186BoxGroups.set(parent,byMat=new Map);
- let batch=byMat.get(material);if(!batch)byMat.set(material,batch={originals:[],rows:[]});
- batch.originals.push(original);batch.rows.push(...rows);
- return original
-}
-function world186FlushBoxes(){
- for(const [parent,byMat] of world186BoxGroups)for(const [material,batch] of byMat){
- if(batch.originals.length<2)continue;
- const proxy=c(parent,material,batch.rows);
- const dst=proxy.instanceMatrix.array;let pos=0;
- for(const mesh of batch.originals){const a=mesh.instanceMatrix.array;
- for(let i=0;i<a.length;i++)if(!Object.is(a[i],dst[pos++]))throw Error("WORLD186 static matrix mismatch")}
- if(pos!==dst.length)throw Error("WORLD186 static matrix count mismatch");
- proxy.name="Static box render batch186";proxy.userData.batchProxy129=true;
- for(const mesh of batch.originals)mesh.userData.batchOriginal129=true;
- world186RenderStats.boxesBefore+=batch.originals.length;world186RenderStats.boxesAfter++;world186RenderStats.instances+=proxy.count;
+# Initiate two independent streams at the top of the HTML, while the rest
+# of the document is still being parsed. A missing/unsupported compressed
+# asset transparently falls back to the original raw GLB/game source.
+html=once(html,'<head><script>\n','''<head><script>
+(()=>{
+ const start=performance.now(),raw=new URL("assets/world187-primary.glb",document.baseURI);
+ const loadRaw=()=>fetch(raw,{cache:"force-cache"}).then(r=>{if(!r.ok)throw Error("Primary car unavailable");return r.arrayBuffer()}).then(buffer=>({buffer,packed:false}));
+ window.world187CarStarted=start;
+ window.world187CarPromise=(typeof DecompressionStream==="function"?fetch(new URL("assets/world187-primary-packed.glb.gz",document.baseURI),{cache:"force-cache",priority:"auto"}).then(r=>{if(!r.ok)throw Error("Primary car compressed unavailable");return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}).then(buffer=>({buffer,packed:true})).catch(loadRaw):loadRaw()).catch(()=>null);
+ if(typeof DecompressionStream==="function"){
+   window.world187ModuleStarted=performance.now();
+   window.world187ModulePromise=fetch(new URL("world159-game.js.gz?v=187",document.baseURI),{cache:"force-cache",priority:"high"}).then(async r=>{
+     if(!r.ok)throw Error("Game source unavailable");
+     let transferred=0,sourceBytes=0;
+     const counted=r.body.pipeThrough(new TransformStream({transform(chunk,controller){transferred+=chunk.byteLength;controller.enqueue(chunk)}}));
+     const startedAt=performance.now(),stream=counted.pipeThrough(new DecompressionStream("gzip")).pipeThrough(new TransformStream({transform(chunk,controller){sourceBytes+=chunk.byteLength;controller.enqueue(chunk)}}));
+     const source=await new Response(stream).text();
+     window.__WORLD159_GZIP_TRANSFER_BYTES__=transferred;
+     window.__WORLD159_GZIP_DECOMPRESS_MS__=performance.now()-startedAt;
+     window.__WORLD159_GZIP_SOURCE_BYTES__=sourceBytes;
+     return source
+   }).catch(()=>null)
  }
- world186BoxGroups.clear()
+})();
+''')
+old='''const compressedAsset = 'world159-game.js.gz';
+const fallbackAsset = 'world159-game.js';
+let gameSource;
+if (typeof DecompressionStream === "function") {'''
+new='''const compressedAsset = 'world159-game.js.gz?v=187';
+const fallbackAsset = 'world159-game.js?v=187';
+let gameSource;
+if(window.world187ModulePromise){const promise=window.world187ModulePromise;window.world187ModulePromise=null;gameSource=await promise??undefined;}
+if (gameSource===undefined && typeof DecompressionStream === "function") {'''
+html=once(html,old,new)
+# Existing Xz.parse callback is unchanged and still does all car construction.
+# It now runs as soon as the independent GLB stream has finished, while the
+# scene and asset initialization can start earlier on the main thread.
+car='''Xz=new T;
+async function world187CarBytes(){
+ const started=performance.now(),promise=window.world187CarPromise;
+ window.world187CarPromise=null;
+ let data=await promise;
+ if(!data){const r=await fetch(new URL("assets/world187-primary.glb",document.baseURI),{cache:"force-cache"});if(!r.ok)throw Error("Primary vehicle fallback unavailable");data={buffer:await r.arrayBuffer(),packed:false}}
+ const buffer=data.buffer,bytes=new Uint8Array(buffer);
+ if(bytes.byteLength!==__SIZE__)throw Error("Primary vehicle byte length mismatch");
+ if(data.packed){
+ const records=__RECORDS__;
+ for(const [offset,length,stride] of records){const p=bytes.slice(offset,offset+length),n=length/stride;
+ if(stride===4){for(let i=0,k=offset;i<n;i++,k+=4){bytes[k]=p[i];bytes[k+1]=p[i+n];bytes[k+2]=p[i+2*n];bytes[k+3]=p[i+3*n]}}
+ else {for(let i=0,k=offset;i<n;i++,k+=2){bytes[k]=p[i];bytes[k+1]=p[i+n]}}
+ }}
+ if(new DataView(buffer).getUint32(0,true)!==0x46546c67)throw Error("Primary vehicle GLB header mismatch");
+ window.world187CarStats={bytes:bytes.byteLength,packed:data.packed,waitDecodeMs:performance.now()-started,prefetchMs:performance.now()-(window.world187CarStarted||started)};
+ if(/*WORLD187_CAR_QA*/false/*END_WORLD187_CAR_QA*/)window.world187CarProof=crypto.subtle.digest("SHA-256",buffer).then(hash=>Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,"0")).join(""));
+ performance.mark("world187:car-bytes-ready");
+ return buffer
 }
-'''
-a=src.index('const M=new A.Group;M.name="B1 receiving deck"');b=src.index('WA(0);const OA=new Map',a)
-segment=src[a:b]
-segment,count=re.subn(r'(?<![\w$])c\((M|k|l|b|L|U|h|mA),',r'world186Box(\1,',segment)
-assert count==36,count
-src=src[:a]+queue+segment+'world186FlushBoxes();'+src[b:]
-a=src.index('const TP=[],jP=[];for(let P=0;P<3;P++)');b=src.index('const oP=new A.Group;',a)
-segment,count=re.subn(r'(?<![\w$])c\(v,',r'world186Box(v,',src[a:b])
-assert count==11,count
-src=src[:a]+segment+'world186FlushBoxes();'+src[b:]
+world187CarBytes().then(D=>Xz.parse(D,"",'''
+car=car.replace("__SIZE__",str(len(binary))).replace("__RECORDS__",json.dumps(records,separators=(",",":")))
+src=once(src,m.group(),car)
+src=once(src,'},Zz)}catch(A){Zz(A)}function qz','},Zz)).catch(Zz);function qz')
+src=once(src,'window.boot47.state.car=!0,window.boot47.progress("car",1,1,"車両モデルを準備しました"),Kz()','performance.mark("world187:car-model-ready"),window.boot47.state.car=!0,window.boot47.progress("car",1,1,"車両モデルを準備しました"),Kz()')
+
+# Avoid computing the same world transforms/inverse per corner when splitting
+# the rear body panels, keeping the two original matrix applications and
+# triangle order exactly (no multiplication/reassociation of transforms).
+old='''P.updateWorldMatrix(!0,!1),Az.updateWorldMatrix(!0,!1);const D=P.geometry,v=D.attributes.position,g=D.index,w=g?g.count:v.count,z=[],T=[],j=new A.Vector3,o=new A.Vector3;'''
+new='''P.updateWorldMatrix(!0,!1),Az.updateWorldMatrix(!0,!1);const world187PanelMatrix=P.matrixWorld.clone(),world187CarInverse=Az.matrixWorld.clone().invert();const D=P.geometry,v=D.attributes.position,g=D.index,w=g?g.count:v.count,z=[],T=[],j=new A.Vector3,o=new A.Vector3;'''
+src=once(src,old,new)
+src=once(src,'j.fromBufferAttribute(v,w),P.localToWorld(j),Az.worldToLocal(j),o.add(j)','j.fromBufferAttribute(v,w),j.applyMatrix4(world187PanelMatrix),j.applyMatrix4(world187CarInverse),o.add(j)')
+
+# Exact byte sizes of the main transfer and vehicle stream. Raw fallback is
+# never requested during the normal compressed path.
+original_gzip=gzip.compress(base.encode(),compresslevel=6,mtime=0)
+new_gzip=gzip.compress(src.encode(),compresslevel=6,mtime=0)
+sizes={"mainBefore":len(original_gzip),"mainAfter":len(new_gzip),"carAfter":len(packed_gzip),"rawCar":len(binary),"totalAfter":len(new_gzip)+len(packed_gzip)}
+assert sizes["mainAfter"]<sizes["mainBefore"]*.35
+assert sizes["totalAfter"]<sizes["mainBefore"]*.95
+print("WORLD187 source transfer bytes",sizes)
+Path("world187-sizes.json").write_text(json.dumps(sizes))
 (site/"world159-game.js").write_text(src)
-(site/"world159-game.js.gz").write_bytes(gzip.compress(src.encode(),compresslevel=6,mtime=0))
+(site/"world159-game.js.gz").write_bytes(new_gzip)
 (site/"world159-preview.html").write_text(html)
 hook='''
+window.world187VehicleQA=()=>[Qt,Pz].map(root=>{
+ const rows=[];root.traverse(m=>{if(!m.isMesh||!m.geometry)return;
+ let hash=2166136261;for(const key of Object.keys(m.geometry.attributes).sort()){
+ const a=m.geometry.attributes[key].array;if(!a)continue;const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);for(const v of bytes)hash=Math.imul(hash^v,16777619)}
+ const ix=m.geometry.index?.array;if(ix){const bytes=new Uint8Array(ix.buffer,ix.byteOffset,ix.byteLength);for(const v of bytes)hash=Math.imul(hash^v,16777619)}
+ rows.push([m.name,m.geometry.attributes.position?.count??0,m.geometry.index?.count??0,(hash>>>0).toString(16)])
+ });const text=JSON.stringify(rows.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return {meshes:rows.length,hash:(hash>>>0).toString(16)}
+});
 window.world181Visual=()=>[Us,rQ].map(root=>{let hash=2166136261,count=0,instances=0;root.traverse(m=>{if(!m.isInstancedMesh)return;count++;instances+=m.count;const a=m.instanceMatrix.array;const bytes=new Uint8Array(a.buffer,a.byteOffset,m.count*16*4);for(let i=0;i<bytes.length;i++)hash=Math.imul(hash^bytes[i],16777619)});return {count,instances,hash:(hash>>>0).toString(16)}});
 window.world177TerrainQA=()=>{
  const roots=[];kD.traverse(m=>{if(!m.isMesh||!m.geometry)return;let h=2166136261;
@@ -177,6 +182,7 @@ window.world166QA=(cmd)=>{if(cmd==="profile"){profile171.active=true;profile171.
 for variant,code,doc in [('baseline',base,basehtml),('qa',src,html)]:
     name='world159-'+variant
     out=code+'\n'+hook
+    if variant=='qa':out=once(out,'/*WORLD187_CAR_QA*/false/*END_WORLD187_CAR_QA*/','/*WORLD187_CAR_QA*/true/*END_WORLD187_CAR_QA*/')
     (site/(name+'.js')).write_text(out)
     (site/(name+'.js.gz')).write_bytes(gzip.compress(out.encode(),compresslevel=6,mtime=0))
     (site/(name+'.html')).write_text(doc.replace('world159-game.js.gz',name+'.js.gz').replace('world159-game.js',name+'.js'))
@@ -201,35 +207,35 @@ async function run(mobile,candidate){
  await q.call('profile');const prof=await q.wait(s=>s.profile?.length>0,'real single-frame draw attribution',30000);
  await q.frames(prof.frame,3,90000);await q.shot('01_idle');
  const before=await q.call('perf-start');
- await q.withKey('KeyS',()=>q.wait(s=>s.perf?.gaps?.length>=16,'sixteen actual moving frame gaps',120000));
+ await q.withKey('KeyS',()=>q.wait(s=>s.perf?.gaps?.length>=24,'twenty-four actual moving frame gaps',120000));
  const after=await q.call('perf-stop');assert.ok(Math.hypot(...after.actor.map((x,i)=>x-before.actor[i]))>.12);
  await q.shot('02_movement');
  const gaps=after.perf.gaps,cpu=after.perf.cpu;
  const coastal=await q.evaluate("window.world176GeometryQA()"),terrain=await q.evaluate("window.world177TerrainQA()");
- const visual=await q.evaluate("window.world181Visual()");
- const stats={device,variant,coastal,terrain,visual,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
+ const visual=await q.evaluate("window.world181Visual()");const vehicle=await q.evaluate("window.world187VehicleQA()");
+ const stats={device,variant,coastal,terrain,visual,vehicle,preload:full.preload,marks:full.marks,startMs:start.gameMs,fullMs:full.fullMs,frames:gaps.length,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:percentile(gaps,.5),p95:percentile(gaps,.95),cpuP50:percentile(cpu,.5),cpuP95:percentile(cpu,.95),calls:after.calls,triangles:after.triangles,signature:full.signature,adaptive:after.adaptive,ratio:after.ratio,profile:prof.profile,closed:after.closed,skippedRoots:after.skippedRoots,actor:after.actor,camera:after.camera,contextLost:after.contextLost};
  const partition=await q.evaluate("window.world184Stats");stats.partition=partition;
  assert.equal(partition.replayed,5);assert.equal(partition.misses,0);
  
- if(candidate){assert.equal(partition.codec,2);stats.render186=await q.evaluate("window.world186RenderStats");assert.ok(stats.render186.boxesBefore>stats.render186.boxesAfter);assert.ok(stats.render186.instances>0);assert.ok(stats.render186.boxRejected>0);}
- rows.push(stats);fs.writeFileSync('qa-results/performance186.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage186 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
+ assert.equal(partition.codec,2);stats.render186=await q.evaluate("window.world186RenderStats");assert.ok(stats.render186.boxesBefore>stats.render186.boxesAfter);
+ if(candidate){stats.car=await q.evaluate("window.world187CarStats");assert.equal(stats.car.packed,true);assert.equal(stats.car.bytes,11778688);assert.equal(await q.evaluate("window.world187CarProof"),"c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b");}
+ rows.push(stats);fs.writeFileSync('qa-results/performance187.json',JSON.stringify(rows,null,2));console.log('WORLD159 Stage187 PERF',JSON.stringify(stats));assert.equal(after.contextLost,false);
  });
 }
-await run(true,false);await run(false,false);
-for(const device of ['mobile','desktop'])fs.copyFileSync('world186-pending/world184-partitions-'+device+'.bin.gz','_site/assets/world184-partitions-'+device+'.bin.gz');
-await run(true,true);await run(false,true);
+await run(true,false);await run(true,true);await run(false,false);await run(false,true);
 for(const row of rows){assert.equal(row.signature.hash,'dc1aeeb6');assert.deepEqual(row.signature.overlaps,[0,0,0,0]);assert.equal(row.closed,true);assert.ok(row.skippedRoots>=100);assert.ok(row.triangles<1600000,'walk render unexpectedly expanded');assert.ok(row.calls<900,'walk draw calls unexpectedly expanded');assert.equal(row.ratio,.52);}
-for(const [ref,trial] of [[rows[0],rows[2]],[rows[1],rows[3]]]){
+for(const [ref,trial] of [[rows[0],rows[1]],[rows[2],rows[3]]]){
  assert.equal(trial.partition.replayed,ref.partition.replayed,"all original partition jobs replayed");
  assert.deepEqual(trial.coastal,ref.coastal,"coastal geometry must exactly match");
  assert.deepEqual(trial.terrain,ref.terrain,"terrain geometry must exactly match");
  assert.deepEqual(trial.visual,ref.visual,"district and tower instance matrices must exactly match");
- assert.ok(trial.fullMs<=ref.fullMs*1.02,"full load regression");
- assert.ok(trial.fps>=ref.fps*.98,"movement FPS regression");assert.ok(trial.calls<ref.calls,"draw call count must improve");
+ assert.deepEqual(trial.vehicle,ref.vehicle,"primary car mesh geometry and triangle indices must exactly match");
+ assert.ok(trial.fullMs<ref.fullMs*.99,"full load must improve");
+ assert.ok(trial.fps>=ref.fps*.98,"movement FPS regression");assert.ok(trial.calls<=ref.calls*1.025,"draw calls materially increased");
 }
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
-assert.ok(rows[2].fullMs<rows[0].fullMs||rows[3].fullMs<rows[1].fullMs,"no measurable load gain");
-assert.ok(rows[2].fps>rows[0].fps||rows[3].fps>rows[1].fps,"no measurable FPS gain");
-console.log('STAGE186_RELEASE_QA_PASSED');
+assert.ok(rows[1].fullMs<rows[0].fullMs*.97||rows[3].fullMs<rows[2].fullMs*.97,"no measurable load gain");
+
+console.log('STAGE187_RELEASE_QA_PASSED');
 """)
-print('Stage186 release candidate applied; publish only after browser checks')
+print('Stage187 release candidate applied; publish only after browser checks')
