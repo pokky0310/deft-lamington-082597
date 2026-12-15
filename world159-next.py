@@ -35,8 +35,9 @@ def optimize(s):
     s=once(s,'s.loaded=!0,I.textContent="車両 "+s.models.length','s.loaded=!0,world196Schedule(P,D.scene),I.textContent="車両 "+s.models.length')
     s=once(s,"closed:!!z}}(D))};const TQ=","closed:!!z}}(D));world196Stats.frameDraws=0;world196Stats.frameSaved=0};const TQ=")
     s=once(s,"function dA(A,P,D,v){if(!1===A.visible||P.userData.skipRoots130?.has(A))return;","function dA(A,P,D,v){if(!1===A.visible||P.userData.skipRoots130?.has(A))return;const world196Cam=P;")
-    start=s.index("function dA(A,P,D,v){"); at=s.index("const P=wA.update(A),g=A.material;",start)
-    assert at-start<3000 and "world186OutsideBox" in s[start:at]
+    anchor=s.index("world186OutsideBox(A,W)",s.index("function dA(A,P,D,v){")); at=s.index("const P=wA.update(A),g=A.material;",anchor)
+    print("render selection anchor",s[anchor-130:at+70][:1200], "distance",at-anchor)
+    assert at-anchor<500
     s=s[:at]+s[at:].replace("const P=wA.update(A),g=A.material;","const P=world196Cam.userData.world159Residence65?world196RenderGeometry(A,world196Cam,wA):wA.update(A),g=A.material;",1)
     return s
 desktop=base;mobile=optimize(basemobile)
