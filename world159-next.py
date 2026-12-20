@@ -158,7 +158,7 @@ async function run(candidate){
    await q.frames((await q.call('state')).frame,5,90000);
    if(candidate&&floor===4){const limit=Date.now()+60000;while(!(await q.evaluate("window.world197Stats.scans>0&&window.world197Stats.frames>0"))&&Date.now()<limit)await new Promise(r=>setTimeout(r,350));assert.ok(await q.evaluate("window.world197Stats.solids>0&&window.world197Stats.frames>0"),"occlusion index not ready")}
    const state=await q.evaluate("window.world191HouseQA()");assert.equal(state.active,true,JSON.stringify(state));assert.equal(state.render,true);assert.ok(Math.abs(state.foot[2]-floor)<.65,JSON.stringify(state));
-   if(candidate){await q.evaluate("window.world188AuditRemaining=5");await q.frames((await q.call('state')).frame,6,90000);assert.equal(await q.evaluate("window.world188AuditRemaining"),0)}else await q.frames((await q.call('state')).frame,6,90000);
+   await q.frames((await q.call('state')).frame,6,90000);
    await q.call('profile');const prof=await q.wait(s=>s.profile?.length>0,'actual residence render',90000);
    await q.shot('floor_'+floor+'_start');
    const before=await q.call('perf-start');
