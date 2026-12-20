@@ -1,113 +1,59 @@
 from pathlib import Path
-import gzip,json,hashlib,base64
+import gzip,json,hashlib
 BASE_RUN=50570148799
-LABEL="WORLD159 Stage201 — parallel native vehicle stream and off-thread exact avatar preparation"
+LABEL="WORLD159 Stage202 — expanded exact meshlet visibility and hierarchical per-cluster occlusion"
 QA="movement"
 site=Path("_site")
 def once(s,old,new):
-    assert s.count(old)==1,(old[:120],s.count(old))
+    assert s.count(old)==1,(old[:140],s.count(old))
     return s.replace(old,new,1)
 html=(site/"world159-preview.html").read_text()
 basehtml=html
 base=(site/"world159-game.js").read_text()
 basemobile=gzip.decompress((site/"world159-game-mobile.js.gz").read_bytes()).decode()
 assert "world200Stats" in basemobile
-# Move the exact vehicle bytes out of the mobile JS parser. No format conversion.
-needle='world189CarBytes("'
-start=basemobile.index(needle)+len(needle)
-end=basemobile.index('");Xz.parse',start)
-car=base64.b64decode(basemobile[start:end],validate=True)
-assert car[:4]==b'glTF' and len(car)==int.from_bytes(car[8:12],'little')
-assert len(car)==11778688
-car_name="assets/world187-primary.glb"
-packed_name="assets/world187-primary-packed.glb.gz"
-(site/car_name).write_bytes(car)
-(site/packed_name).write_bytes(gzip.compress(car,compresslevel=6,mtime=0))
-# Do not await the vehicle at module scope: city generation and GLTF parsing overlap.
-mobile=basemobile[:start-len(needle)]+'''await world201Vehicle()'''+basemobile[end+2:]
-mobile=once(mobile,'Xz=new T;try{const D=await world201Vehicle();Xz.parse(D.buffer,','Xz=new T;void(async()=>{try{const D=await world201Vehicle();Xz.parse(D.buffer,')
-mobile=once(mobile,'},Zz)}catch(A){Zz(A)}function qz','},Zz)}catch(A){Zz(A)}})();function qz')
-mobile=once(mobile,'function world189CarBytes(encoded){','''async function world201Vehicle(){
- const started=performance.now();
- let buf=await window.world201CarPromise;
- window.world201CarPromise=null;
- if(!buf){const r=await fetch("assets/world187-primary.glb?v=201",{cache:"force-cache"});if(!r.ok)throw Error("Vehicle binary unavailable");buf=await r.arrayBuffer()}
- if(buf.byteLength!==11778688||new DataView(buf).getUint32(0,true)!==0x46546c67||new DataView(buf).getUint32(8,true)!==buf.byteLength)throw Error("Invalid exact vehicle GLB");
- world189Stats.carBytes=buf.byteLength;world189Stats.carDecodeMs=performance.now()-started;
- performance.mark("world201:vehicle-binary-ready");
- return new Uint8Array(buf);
-}
-function world189CarBytes(encoded){''')
-# Bounded batching of queued initialization continuations; keep late-play yield semantics.
-mobile=once(mobile,'''world175Channel.port1.onmessage=()=>{const task=world175Jobs.shift();if(task)task()};
-const world177Post=fn=>{world175Jobs.push(fn);world175Channel.port2.postMessage(0)};''','''let world201Scheduled=false;
-function world201Schedule(){if(!world201Scheduled&&world175Jobs.length){world201Scheduled=true;world175Channel.port2.postMessage(0)}}
-world175Channel.port1.onmessage=()=>{world201Scheduled=false;const start=performance.now(),limit=window.boot47.state.done?1:8;try{for(let i=0;i<limit&&world175Jobs.length&&performance.now()-start<7;i++){world175Jobs.shift()()}}finally{world201Schedule()}};
-const world177Post=fn=>{world175Jobs.push(fn);world201Schedule()};''')
-# Run the avatar's original decoding algorithm inside a dedicated worker, transferring
-# exact Float32Array backing stores to the existing player, not simplified animations.
-html=once(html,"world159-game-mobile.js.gz?v=200","world159-game-mobile.js.gz?v=201")
-early=r'''
- if(mobile){
-  const stats201=window.world201Stats={carStarted:performance.now(),carMs:null,carBytes:0,workerMs:null,frames:0,avatarUsed:false,workerFallback:false};
-  window.world201CarPromise=(async()=>{try{
-   const response=await fetch(new URL("assets/world187-primary-packed.glb.gz?v=201",document.baseURI),{cache:"force-cache",priority:"high"});
-   if(!response.ok)throw Error("Vehicle HTTP "+response.status);
-   const buf=await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-   if(buf.byteLength!==11778688||new DataView(buf).getUint32(0,true)!==0x46546c67)throw Error("Vehicle GLB header");
-   stats201.carMs=performance.now()-stats201.carStarted;stats201.carBytes=buf.byteLength;return buf
-  }catch(e){console.warn("Exact vehicle stream fallback",e);return null}})();
-  if(typeof Worker==="function"){
-   const workerSource=`self.onmessage=async({data:url})=>{try{
-    const r=await fetch(url,{cache:"force-cache"});if(!r.ok)throw Error("Avatar HTTP "+r.status);
-    const packed=await r.arrayBuffer();
-    const raw=packed.byteLength&&new Uint8Array(packed)[0]===123?new TextDecoder().decode(packed):await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-    const m=JSON.parse(raw),transfers=[];
-    function decode(s){if(typeof Uint8Array.fromBase64==="function")return Uint8Array.fromBase64(s);const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
-    for(const k in m.frames){m.frames[k]=new Float32Array(decode(m.frames[k]).buffer);transfers.push(m.frames[k].buffer)}
-    m.uv=new Float32Array(decode(m.uv).buffer);transfers.push(m.uv.buffer);
-    self.postMessage({ok:true,m},transfers)
-   }catch(e){self.postMessage({ok:false,error:String(e)})}};`;
-   try{
-    const blob=URL.createObjectURL(new Blob([workerSource],{type:"text/javascript"})),worker=new Worker(blob);
-    const started=performance.now();
-    window.world201AvatarPromise=new Promise(resolve=>{
-     let settled=false;let timer;
-     const finish=(m)=>{if(settled)return;settled=true;clearTimeout(timer);worker.terminate();URL.revokeObjectURL(blob);stats201.workerMs=performance.now()-started;stats201.workerFallback=!m;stats201.frames=m?Object.keys(m.frames).length:0;resolve(m)};
-     worker.onmessage=e=>finish(e.data.ok?e.data.m:null);worker.onerror=()=>finish(null);
-     timer=setTimeout(()=>finish(null),30000);
-     try{worker.postMessage(new URL("human_male.json.gz",document.baseURI).href)}catch(e){finish(null)}
-    })
-   }catch(e){stats201.workerFallback=true}
-  }
- }
-'''
-html=once(html,' window.world189ModulePromise=(async()=>{',early+' window.world189ModulePromise=(async()=>{')
-html=once(html,'document.head.append(human);})();','if(!window.world201AvatarPromise)document.head.append(human);})();')
-old='''    let m;
-    try{
-      const response=await fetch('human_'+String(n).toLowerCase()+'.json.gz',{cache:'force-cache'});'''
-new='''    let m;
-    if(String(n).toLowerCase()==="male"&&window.world201AvatarPromise){
-      m=await window.world201AvatarPromise;window.world201AvatarPromise=null;
-      if(m){window.world201Stats.avatarUsed=true;performance.mark("world201:avatar-worker-ready");data[n]=m;return m}
-    }
-    try{
-      const response=await fetch('human_'+String(n).toLowerCase()+'.json.gz',{cache:'force-cache'});'''
-html=once(html,old,new)
+mobile=basemobile
+# Preserve the original mesh and position, normal, UV, material and index values.
+# The new render-only path compacts more of the exact original triangle indices.
+mobile=once(mobile,"const world200Stats={scheduled:false",'''const world202Stats={zeroDraws:0,zeroTriangles:0,clusterQueries:0,clusterRejected:0,clusterTriangles:0,selected:0,eligible:0,outdoorRoots:0,frameZero:0,frameClusterTriangles:0};window.world202Stats=world202Stats;
+const world200Stats={scheduled:false''')
+mobile=once(mobile,"const div=n>=16000?4:n>=4000?3:2,","const div=n>=60000?6:n>=16000?5:n>=4000?3:2,")
+# Use the same mathematically conservative tile-depth proof for an individual
+# meshlet AABB, never a heuristic visibility or distance test.
+mobile=once(mobile,"function world197Occluded(o,c){","function world197Occluded(o,c,box=null,triCount=null){")
+mobile=once(mobile,"const m=o.material,g=o.geometry,b=g?.boundingBox;","const m=o.material,g=o.geometry,b=box??g?.boundingBox;")
+mobile=once(mobile,"const nt=(g.index?.count??g.attributes.position?.count??0)/3;if(nt<24)return false;","const nt=triCount??(g.index?.count??g.attributes.position?.count??0)/3;if(nt<24)return false;")
+# Restore the conservative 1F depth atlas, targeting only meaningful geometry.
+mobile=once(mobile,"if(height<5.1||height>7.5)return null;","if(!((height>=1.1&&height<=3.5)||(height>=5.1&&height<=7.5)))return null;")
+mobile=once(mobile,"if(nt<24)return false;\n const e=o.matrixWorld.elements,v=c.m;","if(nt<(c.height202<4?160:24))return false;\n const e=o.matrixWorld.elements,v=c.m;")
+mobile=once(mobile,"const c={m,w:64,h:32,near:","const c={m,w:64,h:32,height202:height,near:")
+# Collect the residence plus the verified static visible outdoor scenery roots.
+# No terrain edits or collision changes. Unrecognized scene roots fail open.
+mobile=once(mobile,"model.traverse(o=>{if(!o.isMesh","const roots=[model,...c.children.filter(o=>/^(World29_GroupedCompactMountains|WORLD136 layered coastal woodland|WORLD134 coastal groves and paving|WORLD136 shrub transition|WORLD138 forest floor)$/.test(o.name))];world202Stats.outdoorRoots=roots.length-1;for(const source of roots)source.traverse(o=>{if(!o.isMesh")
+mobile=once(mobile,"nt<450||nt>250000","nt<100||nt>250000")
+mobile=once(mobile,"let total=0;const records=[];for(const r of [...map.values()].sort((a,b)=>b.nt-a.nt)){if(total+r.nt>1500000)continue;records.push(r);total+=r.nt}","let total=0;const records=[];world202Stats.eligible=map.size;for(const r of [...map.values()].sort((a,b)=>b.nt-a.nt)){if(total+r.nt>3000000||records.length>=1000)continue;records.push(r);total+=r.nt}world202Stats.selected=records.length;")
+mobile=once(mobile,"world200Budget=0;\n if(!world200Scratch)","world200Budget=0;world202Stats.frameZero=0;world202Stats.frameClusterTriangles=0;\n if(!world200Scratch)")
+mobile=once(mobile,"mask[i]=show?1:0;if(show)count+=q.count;","if(show&&q.count>=160){const ctx=world197Contexts.get(cam);if(ctx){world202Stats.clusterQueries++;if(world197Occluded(o,ctx,q.box,q.count)){show=false;world202Stats.clusterRejected++;world202Stats.clusterTriangles+=q.count;world202Stats.frameClusterTriangles+=q.count}}}\n  mask[i]=show?1:0;if(show)count+=q.count;")
+# A zero-visible cluster set is mathematically proven wholly outside the frustum,
+# back-facing, or fully hidden by depth. Skip the render item itself, not children.
+mobile=once(mobile,"if(count>r.nt*.68||r.nt-count<250||count===0){","if(count===0){world202Stats.zeroDraws++;world202Stats.frameZero++;world202Stats.zeroTriangles+=r.nt;world200Stats.saved+=r.nt;world200Stats.frameSaved+=r.nt;world200Stats.frameCPU+=performance.now()-begin;return null}\n if(count>r.nt*.78||r.nt-count<Math.max(40,r.nt*.20)){")
+mobile=once(mobile,"world200Budget+r.nt>180000","world200Budget+r.nt>420000")
+mobile=once(mobile,"world200Stats.bytes+idx.byteLength>18*1024*1024","world200Stats.bytes+idx.byteLength>26*1024*1024")
+# Only the renderer's mesh-item push understands the null sentinel. Children
+# continue normal traversal, and all other camera/render paths are unchanged.
+mobile=once(mobile,"world200Render(A,world200Cam,wA):wA.update(A),g=A.material;if(v&&","world200Render(A,world200Cam,wA):wA.update(A),g=A.material;if(P){if(v&&")
+mobile=once(mobile,"else g.visible&&C.push(A,P,g,D,N.z,null)}}const g=A.children;","else g.visible&&C.push(A,P,g,D,N.z,null)}}}const g=A.children;")
 desktop=base
-mobile_gz=gzip.compress(mobile.encode(),compresslevel=6,mtime=0)
-(site/"world159-game-mobile.js.gz").write_bytes(mobile_gz)
+html=once(html,"world159-game-mobile.js.gz?v=200","world159-game-mobile.js.gz?v=202")
+(site/"world159-game-mobile.js.gz").write_bytes(gzip.compress(mobile.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
-assert gzip.decompress((site/packed_name).read_bytes())==car
-print("Stage201 exact car SHA",hashlib.sha256(car).hexdigest(),"mobile code before/after",len(basemobile.encode()),len(mobile.encode()),"combined gzip",len(mobile_gz)+(site/packed_name).stat().st_size)
-protected={n:hashlib.sha256((site/n).read_bytes()).hexdigest() for n in ["world159-assets.js","assets/world184-partitions-mobile.bin.gz","assets/world184-partitions-desktop.bin.gz",car_name,packed_name]}
+protected={n:hashlib.sha256((site/n).read_bytes()).hexdigest() for n in ["world159-assets.js","assets/world184-partitions-mobile.bin.gz","assets/world184-partitions-desktop.bin.gz"]}
 Path("world191-protected.json").write_text(json.dumps(protected))
 # QA-only hooks. Real player and real camera, deterministic safe start and
 # a collision-checked walk. No test teleportation in the published modules.
 house=r"""
 window.world197TurnQA=()=>{sT+=Math.PI/2;PB.camera(1);return true};
-window.world191HouseQA=(floor)=>{
+window.world191HouseQA=(floor,progress=0)=>{
   if(!Dz||!k||!s.loaded)return null;
   if(floor!==undefined){
     let route=null;
@@ -126,7 +72,7 @@ window.world191HouseQA=(floor)=>{
     }
     if(!route)throw Error("No valid continuous walk found for floor "+floor);
     BA.phase="outside";WA.atHouse=true;WA.inPassenger=false;WA.view="walk";WA.walkFloor=Ac.height;
-    QP(false);window.world159WalkView75=0;PB.spawnWalk(Q(...route.from),0);
+    QP(false);window.world159WalkView75=0;PB.spawnWalk(Q(...route.from.map((v,i)=>v+(route.to[i]-v)*progress)),0);
     const d=Q(...route.to).sub(Q(...route.from));sT=Math.atan2(d.x,d.z)-jz;QT=.15;IT=3.15;QP(true);Ej();PB.camera(1);
     window.world191Route=route
   }
@@ -210,13 +156,13 @@ function pixels(path){
 }
 function visualAudit(){
  const results=[];
- for(const floor of [0,4])for(const shot of ['start','moving','side']){
+ for(const floor of [0,4])for(const shot of ['start','fixed','side']){
   const name='floor_'+floor+'_'+shot+'.png',a=pixels('qa-results/mobile-baseline/'+name),b=pixels('qa-results/mobile-candidate/'+name);
   assert.equal(a.w,b.w);assert.equal(a.h,b.h);
   let sum=0,big=0;for(let i=0;i<a.w*a.h;i++){let max=0;for(let k=0;k<3;k++){const d=Math.abs(a.out[i*a.channels+k]-b.out[i*b.channels+k]);sum+=d;max=Math.max(max,d)}if(max>35)big++}
   results.push({name,mean:sum/(a.w*a.h*3),changed:big/(a.w*a.h)});
  }
- fs.writeFileSync('qa-results/visual201.json',JSON.stringify(results,null,2));console.log('WORLD201 VISUAL',JSON.stringify(results));
+ fs.writeFileSync('qa-results/visual202.json',JSON.stringify(results,null,2));console.log('WORLD202 VISUAL',JSON.stringify(results));
  assert.ok(results.every(v=>v.mean<=.65&&v.changed<=.003),'visual comparison changed too much');
 }
 
@@ -230,12 +176,12 @@ async function run(candidate){
  if(play)await q.tap(...play);
  const full=await q.wait(s=>s.ready||s.failed,'whole world completion',180000);
  assert.equal(full.failed,false);assert.equal(full.contextLost,false);assert.equal(full.signature.hash,'dc1aeeb6');
- const report={variant,loadMs:full.fullMs,signature:full.signature,marks:full.marks,boot:await q.evaluate("window.world189Boot"),startup:await q.evaluate("window.world201Stats??null"),rooms:[]};
+ const report={variant,loadMs:full.fullMs,signature:full.signature,marks:full.marks,rooms:[]};
  {const limit=Date.now()+90000;while(!(await q.evaluate("window.world200Stats.ready"))&&Date.now()<limit)await new Promise(r=>setTimeout(r,500));report.meshlets=await q.evaluate("window.world200Stats");console.log("WORLD200 MESHLET INVENTORY",JSON.stringify(report.meshlets));assert.ok(report.meshlets.ready&&report.meshlets.prepared>0,"meshlet preparation failed")}
  for(const floor of [0,4]){
    const spawn=await q.evaluate("window.world191HouseQA("+floor+")");assert.equal(spawn.active,true,JSON.stringify(spawn));
    await q.frames((await q.call('state')).frame,5,90000);
-   if(floor===4){const limit=Date.now()+60000;while(!(await q.evaluate("window.world197Stats.scans>0&&window.world197Stats.frames>0"))&&Date.now()<limit)await new Promise(r=>setTimeout(r,350));console.log("WORLD200 SCOPE",JSON.stringify(await q.evaluate("window.world197Stats")));assert.ok(await q.evaluate("window.world197Stats.solids>0&&window.world197Stats.frames>0"),"occlusion index not ready")}
+   if(candidate||floor===4){const limit=Date.now()+60000;while(!(await q.evaluate("window.world197Stats.scans>0&&window.world197Stats.frames>0"))&&Date.now()<limit)await new Promise(r=>setTimeout(r,350));console.log("WORLD200 SCOPE",JSON.stringify(await q.evaluate("window.world197Stats")));assert.ok(await q.evaluate("window.world197Stats.solids>0&&window.world197Stats.frames>0"),"occlusion index not ready")}
    const state=await q.evaluate("window.world191HouseQA()");assert.equal(state.active,true,JSON.stringify(state));assert.equal(state.render,true);assert.ok(Math.abs(state.foot[2]-floor)<.65,JSON.stringify(state));
    await q.frames((await q.call('state')).frame,6,90000);
    await q.call('profile');const prof=await q.wait(s=>s.profile?.length>0,'actual residence render',90000);
@@ -249,22 +195,21 @@ async function run(candidate){
    const movement=Math.hypot(...end.foot.map((v,i)=>v-begin.foot[i]));assert.ok(movement>.1,'no actual movement '+JSON.stringify({begin,end}));
    const gaps=after.perf.gaps,cpu=after.perf.cpu;
    const room={floor,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:pct(gaps,.5),p95:pct(gaps,.95),cpuP50:pct(cpu,.5),cpuP95:pct(cpu,.95),frames:gaps.length,movement,begin,end,ratio:after.ratio,calls:after.calls,triangles:after.triangles,profile:prof.profile};
-   {room.occlusion=await q.evaluate('window.world197Stats');room.meshlets=await q.evaluate('window.world200Stats')}report.rooms.push(room);await q.frames((await q.call('state')).frame,4,90000);await q.shot('floor_'+floor+'_moving');console.log("WORLD191 ROOM",JSON.stringify(room));
+   {room.occlusion=await q.evaluate('window.world197Stats');room.meshlets=await q.evaluate('window.world200Stats');room.extra=await q.evaluate('window.world202Stats??null')}report.rooms.push(room);await q.frames((await q.call('state')).frame,4,90000);await q.shot('floor_'+floor+'_moving');await q.evaluate('window.world191HouseQA('+floor+',0.75)');await q.frames((await q.call('state')).frame,7,90000);const fixed=await q.evaluate('window.world191HouseQA()');room.fixed=fixed.foot;await q.shot('floor_'+floor+'_fixed');console.log("WORLD191 ROOM",JSON.stringify(room));
    await q.evaluate("window.world197TurnQA()");await q.frames((await q.call('state')).frame,3,90000);await q.shot('floor_'+floor+'_side');
  }
- rows.push(report);fs.writeFileSync('qa-results/performance201.json',JSON.stringify(rows,null,2));
+ rows.push(report);fs.writeFileSync('qa-results/performance202.json',JSON.stringify(rows,null,2));
  });
 }
 await run(false);await run(true);
 const [ref,test]=rows;
 assert.deepEqual(test.signature,ref.signature);
 visualAudit();
-assert.ok(test.startup?.avatarUsed&&test.startup.carBytes===11778688,'parallel startup did not run');
-assert.ok(test.loadMs<=ref.loadMs*.95,'no meaningful full-load improvement');
-for(let i=0;i<2;i++){const a=ref.rooms[i],b=test.rooms[i];assert.deepEqual(b.begin.route,a.begin.route,"route changed");assert.equal(a.ratio,b.ratio,'render resolution changed');assert.ok(b.fps>=a.fps*.97,'FPS regression floor '+a.floor);assert.ok(b.p95<=a.p95*1.03,'frame spike regression floor '+a.floor)}
-assert.equal(test.rooms[0].occlusion.frames,0,"1F occlusion should remain inactive");assert.ok(test.rooms[0].meshlets.draws>0&&test.rooms[0].meshlets.saved>0,"meshlets not used");assert.ok(test.rooms[1].occlusion.solids>0&&test.rooms[1].occlusion.rejected>0,"occlusion not used");
+assert.ok(test.loadMs<=ref.loadMs*1.03,'full load regression');
+for(let i=0;i<2;i++){const a=ref.rooms[i],b=test.rooms[i];assert.deepEqual(b.begin.route,a.begin.route,"route changed");assert.equal(a.ratio,b.ratio,'render resolution changed');assert.deepEqual(a.fixed,b.fixed,"fixed camera anchor changed");assert.ok(b.fps>=a.fps*1.05,'FPS regression floor '+a.floor);assert.ok(b.p95<=a.p95*1.02,'frame spike regression floor '+a.floor)}
+assert.ok(test.rooms[0].fps>=ref.rooms[0].fps*1.08,"no meaningful 1F FPS improvement");assert.ok(test.rooms[1].fps>=ref.rooms[1].fps*1.08,"no meaningful 2F FPS improvement");assert.ok(test.rooms[0].occlusion.frames>0,"1F safe atlas did not run");assert.ok(test.rooms[0].meshlets.draws>0&&test.rooms[0].meshlets.saved>0,"no meshlets omitted");assert.ok(test.rooms[1].occlusion.solids>0&&test.rooms[1].occlusion.rejected>0,"no proven hidden geometry rejected");assert.ok(test.rooms[0].triangles<=ref.rooms[0].triangles*.96,"insufficient 1F triangle reduction");assert.ok(test.rooms[1].triangles<=ref.rooms[1].triangles*.96,"insufficient 2F triangle reduction");
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html','-mobile.js.gz'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
 for(const [name,hash] of Object.entries(JSON.parse(fs.readFileSync('world191-protected.json','utf8'))))assert.equal(createHash('sha256').update(fs.readFileSync('_site/'+name)).digest('hex'),hash);
-console.log('STAGE201_RELEASE_QA_PASSED');
+console.log('STAGE202_RELEASE_QA_PASSED');
 """)
-print("Stage201 candidate applied — native vehicle stream and parallel avatar decoding")
+print("Stage202 candidate applied — expanded exact cluster visibility")
