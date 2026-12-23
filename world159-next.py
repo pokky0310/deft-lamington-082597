@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip,json,hashlib,base64
 BASE_RUN=50790936232
-LABEL="WORLD159 Stage206 — outdoor double-sided spatial culling and integrated static decor"
+LABEL="WORLD159 Stage207 — tight camera-space occlusion bounds and finer first-floor depth atlas"
 QA="movement"
 site=Path("_site")
 def once(s,old,new):
@@ -74,8 +74,31 @@ sub=once(sub,"index.needsUpdate=true;\n   const geo=manager.update","""index.nee
    }else{k=group.count;world206Stats.batchCache++;world206Stats.frameBatchCache++}
    const geo=manager.update""")
 mobile=mobile[:a]+sub+mobile[b:]
+
+# Stage207: preserve the exact Stage206 candidate, then improve the conservative
+# occlusion proof instead of reducing resolution or changing collision geometry.
+# Transform the local bounding box axes directly to camera space. This encloses
+# the same geometry much more tightly than first inflating it to a world AABB.
+mobile=once(mobile,"function world197Occluded(o,c,box=null,triCount=null){",'''
+const world207Stats={tests:0,rejected:0,savedTriangles:0,smallClusterTests:0,smallClusterRejected:0,fineFrames:0};window.world207Stats=world207Stats;
+function world197Occluded(o,c,box=null,triCount=null){''')
+mobile=once(mobile,"if(nt<(c.height202<4?160:24))return false;","if(nt<(c.height202<4?(triCount===null?160:48):24))return false;")
+# Keep the same conservative projection margin and depth test. Only reduce
+# false negatives caused by the coarser first-floor atlas and loose world AABB.
+mobile=once(mobile,"const c={m,w:64,h:32,height202:height,near:","if(height<4)world207Stats.fineFrames++;\n const c={m,w:height<4?128:64,h:height<4?64:32,height202:height,near:")
+mobile=once(mobile,'''const half=[Math.abs(e[0])*hx+Math.abs(e[4])*hy+Math.abs(e[8])*hz,Math.abs(e[1])*hx+Math.abs(e[5])*hy+Math.abs(e[9])*hz,Math.abs(e[2])*hx+Math.abs(e[6])*hy+Math.abs(e[10])*hz];
+ const base=world197View(center,v),a=[v[0]*half[0],v[1]*half[0],-v[2]*half[0]],d=[v[4]*half[1],v[5]*half[1],-v[6]*half[1]],f=[v[8]*half[2],v[9]*half[2],-v[10]*half[2]];''','''const base=world197View(center,v);
+ // The local bounding-box axes transformed by view*world: an exact OBB.
+ const a=[(v[0]*e[0]+v[4]*e[1]+v[8]*e[2])*hx,(v[1]*e[0]+v[5]*e[1]+v[9]*e[2])*hx,-(v[2]*e[0]+v[6]*e[1]+v[10]*e[2])*hx],
+ d=[(v[0]*e[4]+v[4]*e[5]+v[8]*e[6])*hy,(v[1]*e[4]+v[5]*e[5]+v[9]*e[6])*hy,-(v[2]*e[4]+v[6]*e[5]+v[10]*e[6])*hy],
+ f=[(v[0]*e[8]+v[4]*e[9]+v[8]*e[10])*hz,(v[1]*e[8]+v[5]*e[9]+v[9]*e[10])*hz,-(v[2]*e[8]+v[6]*e[9]+v[10]*e[10])*hz];
+ // Fail open for any non-finite input or non-affine object transform.
+ if(!base.every(Number.isFinite)||!a.every(Number.isFinite)||!d.every(Number.isFinite)||!f.every(Number.isFinite)||e[3]!==0||e[7]!==0||e[11]!==0||e[15]!==1)return false;''')
+mobile=once(mobile,"world197Stats.tested++;","world197Stats.tested++;world207Stats.tests++;if(triCount!==null&&nt<160)world207Stats.smallClusterTests++;")
+mobile=once(mobile,"world197Stats.rejected++;world197Stats.frameRejected++;","world207Stats.rejected++;world207Stats.savedTriangles+=nt;if(triCount!==null&&nt<160)world207Stats.smallClusterRejected++;world197Stats.rejected++;world197Stats.frameRejected++;")
+
 desktop=base
-html=once(html,"world159-game-mobile.js.gz?v=205","world159-game-mobile.js.gz?v=206")
+html=once(html,"world159-game-mobile.js.gz?v=205","world159-game-mobile.js.gz?v=207")
 (site/"world159-game-mobile.js.gz").write_bytes(gzip.compress(mobile.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
 protected={n:hashlib.sha256((site/n).read_bytes()).hexdigest() for n in ["world159-assets.js","assets/world184-partitions-mobile.bin.gz","assets/world184-partitions-desktop.bin.gz","assets/CLIFF_HOUSE_V84_WORLD_mobile50.glb.gz"]}
@@ -193,7 +216,7 @@ function visualAudit(){
   let sum=0,big=0;for(let i=0;i<a.w*a.h;i++){let max=0;for(let k=0;k<3;k++){const d=Math.abs(a.out[i*a.channels+k]-b.out[i*b.channels+k]);sum+=d;max=Math.max(max,d)}if(max>35)big++}
   results.push({name,mean:sum/(a.w*a.h*3),changed:big/(a.w*a.h)});
  }
- fs.writeFileSync('qa-results/visual206.json',JSON.stringify(results,null,2));console.log('WORLD206 VISUAL',JSON.stringify(results));
+ fs.writeFileSync('qa-results/visual207.json',JSON.stringify(results,null,2));console.log('WORLD207 VISUAL',JSON.stringify(results));
  assert.ok(results.every(v=>v.mean<=3.0&&v.changed<=.025),'interior appearance changed beyond the allowed subtle floor redesign');
 }
 
@@ -228,10 +251,10 @@ async function run(candidate){
    const movement=Math.hypot(...end.foot.map((v,i)=>v-begin.foot[i]));assert.ok(movement>.1,'no actual movement '+JSON.stringify({begin,end}));
    const gaps=after.perf.gaps,cpu=after.perf.cpu;
    const room={floor,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:pct(gaps,.5),p95:pct(gaps,.95),cpuP50:pct(cpu,.5),cpuP95:pct(cpu,.95),frames:gaps.length,movement,begin,end,ratio:after.ratio,calls:after.calls,triangles:after.triangles,profile:prof.profile};
-   {room.occlusion=await q.evaluate('window.world197Stats');room.meshlets=await q.evaluate('window.world200Stats');room.extra=await q.evaluate('window.world202Stats??null');room.batch=await q.evaluate('window.world203Stats??null');room.panels=await q.evaluate('window.world204Stats??null')}if(candidate)room.world206=await q.evaluate("window.world206Stats");report.rooms.push(room);await q.frames((await q.call('state')).frame,4,90000);await q.shot('floor_'+floor+'_moving');await q.evaluate('window.world191HouseQA('+floor+',0.75)');await q.frames((await q.call('state')).frame,7,90000);const fixed=await q.evaluate('window.world191HouseQA()');room.fixed=fixed.foot;await q.shot('floor_'+floor+'_fixed');console.log("WORLD191 ROOM",JSON.stringify(room));
+   {room.occlusion=await q.evaluate('window.world197Stats');room.meshlets=await q.evaluate('window.world200Stats');room.extra=await q.evaluate('window.world202Stats??null');room.batch=await q.evaluate('window.world203Stats??null');room.panels=await q.evaluate('window.world204Stats??null')}if(candidate){room.world206=await q.evaluate("window.world206Stats");room.world207=await q.evaluate("window.world207Stats")};report.rooms.push(room);await q.frames((await q.call('state')).frame,4,90000);await q.shot('floor_'+floor+'_moving');await q.evaluate('window.world191HouseQA('+floor+',0.75)');await q.frames((await q.call('state')).frame,7,90000);const fixed=await q.evaluate('window.world191HouseQA()');room.fixed=fixed.foot;await q.shot('floor_'+floor+'_fixed');console.log("WORLD191 ROOM",JSON.stringify(room));
    await q.evaluate("window.world197TurnQA()");await q.frames((await q.call('state')).frame,3,90000);await q.shot('floor_'+floor+'_side');
  }
- rows.push(report);fs.writeFileSync('qa-results/performance206.json',JSON.stringify(rows,null,2));
+ rows.push(report);fs.writeFileSync('qa-results/performance207.json',JSON.stringify(rows,null,2));
  });
 }
 await run(false);await run(true);
@@ -239,14 +262,15 @@ const [ref,test]=rows;
 assert.deepEqual(test.signature,ref.signature);
 visualAudit();
 const avg=r=>r.rooms.reduce((n,v)=>n+v.frames,0)/r.rooms.reduce((t,v)=>t+v.frames/v.fps,0);
-const result={baselineFPS:avg(ref),candidateFPS:avg(test),improvement:avg(test)/avg(ref)-1,baselineLoad:ref.loadMs,candidateLoad:test.loadMs};fs.writeFileSync('qa-results/average206.json',JSON.stringify(result,null,2));console.log("WORLD206 ACTIVE PLAY AVERAGE",JSON.stringify(result));
+const result={baselineFPS:avg(ref),candidateFPS:avg(test),improvement:avg(test)/avg(ref)-1,baselineLoad:ref.loadMs,candidateLoad:test.loadMs};fs.writeFileSync('qa-results/average207.json',JSON.stringify(result,null,2));console.log("WORLD207 ACTIVE PLAY AVERAGE",JSON.stringify(result));
 
 assert.ok(test.loadMs<=ref.loadMs*1.03,'full load regression');
 for(let i=0;i<2;i++){const a=ref.rooms[i],b=test.rooms[i];assert.deepEqual(b.begin.route,a.begin.route,"route changed");assert.equal(a.ratio,b.ratio,'render resolution changed');assert.deepEqual(a.begin.surfaces,b.begin.surfaces,"collision inventory changed");assert.deepEqual(a.fixed,b.fixed,"fixed camera anchor changed");assert.ok(b.fps>=a.fps,'FPS regression floor '+a.floor);assert.ok(b.p95<=a.p95*1.03,'frame spike regression floor '+a.floor)}
 // Stage206: compare actual moving frames against the current public Stage205.
 assert.ok(result.improvement>=.05,"active-play average FPS improvement is below 5 percent");assert.ok(test.rooms.every((v,i)=>v.calls<=ref.rooms[i].calls*1.01&&v.panels?.frameSaved>0),"panel rendering not active or draw calls regressed");assert.ok(test.rooms[0].occlusion.frames>0,"1F safe atlas did not run");assert.ok(test.rooms[0].meshlets.draws>0&&test.rooms[0].meshlets.saved>0,"no meshlets omitted");assert.ok(test.rooms[1].occlusion.solids>0&&test.rooms[1].occlusion.rejected>0,"no proven hidden geometry rejected");assert.ok(test.rooms.every((v,i)=>v.triangles<=ref.rooms[i].triangles*1.01),"render triangle regression");assert.ok(test.rooms.some((v,i)=>v.triangles<=ref.rooms[i].triangles*.92||v.calls<=ref.rooms[i].calls*.92),"insufficient actual GPU workload reduction");assert.ok(test.rooms[0].world206?.doubleMeshes>0&&test.rooms[0].world206?.doubleSaved>0,"double-sided exact culling did not execute");
+assert.ok(test.rooms[0].world207?.fineFrames>0&&test.rooms[0].world207?.tests>0&&test.rooms[0].world207?.rejected>0,"camera-space exact occlusion not executed");
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html','-mobile.js.gz'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
 for(const [name,hash] of Object.entries(JSON.parse(fs.readFileSync('world191-protected.json','utf8'))))assert.equal(createHash('sha256').update(fs.readFileSync('_site/'+name)).digest('hex'),hash);
-console.log('STAGE206_RELEASE_QA_PASSED');
+console.log('STAGE207_RELEASE_QA_PASSED');
 """)
-print("Stage206 candidate applied — expanded static decor and conservative double-sided outdoor culling")
+print("Stage207 candidate applied — exact camera-space OBB and fine 1F atlas; no collision or resolution changes")
