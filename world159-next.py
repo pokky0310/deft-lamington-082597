@@ -1,7 +1,7 @@
 from pathlib import Path
 import gzip,json,hashlib,base64
 BASE_RUN=51460012654
-LABEL="WORLD159 Stage208 — compact furniture vertices and spatially pre-baked static residence batches"
+LABEL="WORLD159 Stage209 — screen-space bounded distant scenery LOD and static residence batches"
 QA="movement"
 site=Path("_site")
 def once(s,old,new):
@@ -91,8 +91,84 @@ sub=once(sub,"for(const x of group.items){const offset=x.r.offset,ix=x.ix;for(le
 sub=once(sub,"world203Stats.frameBatches++;world203Stats.frameSaved+=","if(batch.first.renderProxy){world208Stats.proxyDraws++;world208Stats.proxyItems+=group.items.length;world208Stats.frameProxyDraws++}world203Stats.frameBatches++;world203Stats.frameSaved+=")
 mobile=mobile[:a]+sub+mobile[b:]
 
+
+# Stage209: reduce the remaining GPU workload, not just draw calls. Build
+# bounded-error render-only LODs for known static exterior scenery after boot.
+# Unknown geometry, material, near scenery and outside-residence cameras fail open.
+mobile=once(mobile,"const world208Stats=","""
+const world209Stats={scheduled:false,ready:false,eligible:0,prepared:0,levels:0,sourceTriangles:0,proxyTriangles:0,failures:0,draws:0,saved:0,frameDraws:0,frameSaved:0,peakPixelBound:0,bytes:0,budgetSkips:0};window.world209Stats=world209Stats;
+const world209Records=new WeakMap;
+function world209Material(m){return (world200Material(m)||world206Double(m))&&!m.map&&!m.normalMap&&!m.bumpMap&&!m.roughnessMap&&!m.metalnessMap&&!m.aoMap&&!m.lightMap&&!m.emissiveMap&&!m.alphaMap&&!m.displacementMap&&!m.envMap&&m.depthTest&&m.depthWrite&&m.opacity===1}
+function world209Level(g,div){
+ const p=g.attributes.position,n=p.count,src=g.index?.array,ixCount=src?.length??n,box=g.boundingBox,
+ lo=box.min.toArray(),hi=box.max.toArray(),step=Math.max(...hi.map((x,i)=>x-lo[i]))/div;
+ if(!(step>0))return null;
+ const remap=new Uint32Array(n),seen=new Map,rep=[],pos=p.array,norm=g.attributes.normal,col=g.attributes.color;
+ let error=0;
+ for(let i=0;i<n;i++){
+  const j=i*3,x=pos[j],y=pos[j+1],z=pos[j+2];if(!Number.isFinite(x+y+z))return null;
+  const key=[Math.floor((x-lo[0])/step),Math.floor((y-lo[1])/step),Math.floor((z-lo[2])/step)];
+  // Avoid merging across visible color and normal creases.
+  if(norm){key.push(Math.round(norm.getX(i)*8),Math.round(norm.getY(i)*8),Math.round(norm.getZ(i)*8))}
+  if(col){key.push(Math.round(col.getX(i)*24),Math.round(col.getY(i)*24),Math.round(col.getZ(i)*24));if(col.itemSize===4)key.push(Math.round(col.getW(i)*24))}
+  const k=key.join('/');let id=seen.get(k);
+  if(id===undefined){id=rep.length;rep.push(i);seen.set(k,id)}
+  else{const q=rep[id]*3;error=Math.max(error,Math.hypot(x-pos[q],y-pos[q+1],z-pos[q+2]))}
+  remap[i]=id
+ }
+ const indices=new (rep.length<=65536?Uint16Array:Uint32Array)(ixCount);let w=0;
+ for(let i=0;i<ixCount;i+=3){
+  const x=src?src[i]:i,y=src?src[i+1]:i+1,z=src?src[i+2]:i+2;
+  if(x>=n||y>=n||z>=n)return null;
+  const a=remap[x],b=remap[y],c=remap[z];if(a!==b&&b!==c&&a!==c){indices[w++]=a;indices[w++]=b;indices[w++]=c}
+ }
+ if(w<3||w>ixCount*.82||!Number.isFinite(error))return null;
+ const geo=new A.BufferGeometry;
+ for(const [k,a] of Object.entries(g.attributes)){const s=a.itemSize,arr=new a.array.constructor(rep.length*s);for(let j=0;j<rep.length;j++)for(let t=0;t<s;t++)arr[j*s+t]=a.array[rep[j]*s+t];geo.setAttribute(k,new A.BufferAttribute(arr,s,a.normalized))}
+ geo.setIndex(new A.BufferAttribute(indices.slice(0,w),1));geo.boundingBox=g.boundingBox.clone();geo.boundingSphere=g.boundingSphere.clone();return {geo,error,triangles:w/3}
+}
+function world209Schedule(){
+ if(world209Stats.scheduled)return;world209Stats.scheduled=true;
+ const start=()=>{if(!window.boot47?.state?.done){setTimeout(start,250);return}
+  try{const list=[],seen=new Map;
+   for(const root of c.children.filter(x=>/^(World29_GroupedCompactMountains|WORLD118 city distance geometry|WORLD136 layered coastal woodland|WORLD134 coastal groves and paving)$/.test(x.name)))root.traverse(o=>{
+    if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.morphTargetInfluences||!o.frustumCulled||!world209Material(o.material))return;
+    const g=o.geometry,p=g?.attributes.position,count=g?.index?.count??p?.count??0;
+    if(!p||p.itemSize!==3||p.normalized||!(p.array instanceof Float32Array)||count<4500||count>1200000||count%3||g.groups.length>1||g.drawRange.start!==0||g.drawRange.count<count||Object.keys(g.morphAttributes).length||!Object.entries(g.attributes).every(([k,a])=>/^(position|normal|color|uv)$/.test(k)&&!a.isInterleavedBufferAttribute&&!a.isInstancedBufferAttribute&&a.count===p.count))return;
+    if(!g.boundingBox)g.computeBoundingBox();if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingBox||!g.boundingSphere)return;
+    let record=seen.get(g);if(!record){record={g,p,index:g.index,indexVersion:g.index?.version,attrs:Object.entries(g.attributes).map(([k,a])=>[k,a,a.version]),count,objects:[],levels:[]};seen.set(g,record);list.push(record)}record.objects.push(o);world209Stats.eligible++;
+   });
+   let cursor=0,sourceBudget=0;list.sort((a,b)=>b.count-a.count);const step=()=>{if(cursor>=list.length){world209Stats.ready=true;return}const r=list[cursor++];try{
+     if(sourceBudget+r.count>4500000||world209Stats.bytes>=20*1024*1024){world209Stats.budgetSkips++;setTimeout(step,0);return}sourceBudget+=r.count;for(const div of [24,48,96]){const level=world209Level(r.g,div);if(level){const bytes=level.geo.index.array.byteLength+Object.values(level.geo.attributes).reduce((sum,a)=>sum+a.array.byteLength,0);if(world209Stats.bytes+bytes<=20*1024*1024){r.levels.push(level);world209Stats.bytes+=bytes}else{level.geo.dispose();world209Stats.budgetSkips++}}}
+     if(r.levels.length){r.levels.sort((a,b)=>a.triangles-b.triangles);for(const o of r.objects)world209Records.set(o,r);world209Stats.prepared+=r.objects.length;world209Stats.levels+=r.levels.length;world209Stats.sourceTriangles+=r.count/3*r.objects.length;world209Stats.proxyTriangles+=r.levels[0].triangles*r.objects.length}
+    }catch(_){world209Stats.failures++}setTimeout(step,0)};step()
+  }catch(_){world209Stats.failures++;world209Stats.ready=true}
+ };setTimeout(start,300)
+}
+function world209Choose(o,camera,current,manager){
+ const r=world209Records.get(o);if(!r||!current||current.drawRange.start!==0||!camera?.isPerspectiveCamera||!camera.userData.world159Residence65||o.geometry!==r.g||r.g.index!==r.index||r.index?.version!==r.indexVersion||r.attrs.some(([k,a,v])=>r.g.attributes[k]!==a||a.version!==v)||!world209Material(o.material))return current;
+ const e=o.matrixWorld.elements,view=camera.matrixWorldInverse.elements,bb=r.g.boundingSphere;
+ const scale=Math.hypot(e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10]);if(!Number.isFinite(scale)||scale<=0)return current;
+ const x=e[0]*bb.center.x+e[4]*bb.center.y+e[8]*bb.center.z+e[12],y=e[1]*bb.center.x+e[5]*bb.center.y+e[9]*bb.center.z+e[13],z=e[2]*bb.center.x+e[6]*bb.center.y+e[10]*bb.center.z+e[14];
+ const vx=view[0]*x+view[4]*y+view[8]*z+view[12],vy=view[1]*x+view[5]*y+view[9]*z+view[13],vz=-(view[2]*x+view[6]*y+view[10]*z+view[14]),radius=bb.radius*scale,near=vz-radius;
+ if(!(near>Math.max(25,camera.near))||!Number.isFinite(vx+vy+near))return current;
+ const pr=camera.projectionMatrix.elements,focal=Math.max(Math.abs(pr[0])*n.domElement.width,Math.abs(pr[5])*n.domElement.height)*.5,
+ currentTriangles=Math.min(current.drawRange.count??Infinity,current.index?.count??current.attributes.position.count)/3;
+ for(const level of r.levels){
+  const err=level.error*scale,depth=near-err;
+  if(depth<=camera.near||level.triangles>=currentTriangles*.88)continue;
+  const px=focal*err*(1+(Math.max(Math.abs(vx),Math.abs(vy))+radius)/near)/depth;
+  if(px<=1.0){world209Stats.draws++;world209Stats.saved+=currentTriangles-level.triangles;world209Stats.frameDraws++;world209Stats.frameSaved+=currentTriangles-level.triangles;world209Stats.peakPixelBound=Math.max(world209Stats.peakPixelBound,px);return world205Update(o,level.geo,manager)}
+ }
+ return current
+}
+const world208Stats=""")
+mobile=once(mobile,"s.loaded=!0,world204Schedule(D.scene),world200Schedule(P,D.scene),world203Schedule(P,D.scene),","s.loaded=!0,world204Schedule(D.scene),world200Schedule(P,D.scene),world203Schedule(P,D.scene),world209Schedule(),")
+mobile=once(mobile,"world200Budget=0;world206Stats.frames++;","world200Budget=0;world209Stats.frameDraws=0;world209Stats.frameSaved=0;world206Stats.frames++;")
+mobile=once(mobile,"const g=world204Geometry(o),output=world200Render(o,cam,manager);","const g=world204Geometry(o),output=world209Choose(o,cam,world200Render(o,cam,manager),manager);")
+
 desktop=base
-html=once(html,"world159-game-mobile.js.gz?v=207","world159-game-mobile.js.gz?v=208")
+html=once(html,"world159-game-mobile.js.gz?v=207","world159-game-mobile.js.gz?v=209")
 (site/"world159-game-mobile.js.gz").write_bytes(gzip.compress(mobile.encode(),compresslevel=6,mtime=0))
 (site/"world159-preview.html").write_text(html)
 protected={n:hashlib.sha256((site/n).read_bytes()).hexdigest() for n in ["world159-assets.js","assets/world184-partitions-mobile.bin.gz","assets/world184-partitions-desktop.bin.gz","assets/CLIFF_HOUSE_V84_WORLD_mobile50.glb.gz"]}
@@ -210,7 +286,7 @@ function visualAudit(){
   let sum=0,big=0;for(let i=0;i<a.w*a.h;i++){let max=0;for(let k=0;k<3;k++){const d=Math.abs(a.out[i*a.channels+k]-b.out[i*b.channels+k]);sum+=d;max=Math.max(max,d)}if(max>35)big++}
   results.push({name,mean:sum/(a.w*a.h*3),changed:big/(a.w*a.h)});
  }
- fs.writeFileSync('qa-results/visual208.json',JSON.stringify(results,null,2));console.log('WORLD208 VISUAL',JSON.stringify(results));
+ fs.writeFileSync('qa-results/visual209.json',JSON.stringify(results,null,2));console.log('WORLD209 VISUAL',JSON.stringify(results));
  assert.ok(results.every(v=>v.mean<=.65&&v.changed<=.003),'interior appearance changed beyond the allowed subtle floor redesign');
 }
 
@@ -227,7 +303,7 @@ async function run(candidate){
  const report={variant,loadMs:full.fullMs,signature:full.signature,marks:full.marks,rooms:[]};
  {const limit=Date.now()+90000;while(!(await q.evaluate("window.world200Stats.ready"))&&Date.now()<limit)await new Promise(r=>setTimeout(r,500));report.meshlets=await q.evaluate("window.world200Stats");console.log("WORLD200 MESHLET INVENTORY",JSON.stringify(report.meshlets));assert.ok(report.meshlets.ready&&report.meshlets.prepared>0,"meshlet preparation failed")}
  {const limit=Date.now()+90000;while(!(await q.evaluate("window.world203Stats.ready"))&&Date.now()<limit)await new Promise(r=>setTimeout(r,350));report.batch=await q.evaluate("window.world203Stats");console.log("WORLD203 BATCH INVENTORY",JSON.stringify(report.batch));assert.ok(report.batch.ready&&report.batch.meshes>100&&report.batch.groups>5,"batch preparation failed")}
- if(candidate){const limit=Date.now()+90000;while(!(await q.evaluate("window.world204Stats.ready"))&&Date.now()<limit)await new Promise(r=>setTimeout(r,350));report.panels=await q.evaluate("window.world204Stats");console.log("WORLD206 PANELS",JSON.stringify(report.panels));assert.ok(report.panels.ready&&report.panels.prepared>=130&&report.panels.furniture>=80&&report.panels.failures===0&&report.panels.sourceTriangles-report.panels.proxyTriangles>1200000,"panel proxy preparation failed")}
+ if(candidate){const lodLimit=Date.now()+90000;while(!(await q.evaluate("window.world209Stats.ready"))&&Date.now()<lodLimit)await new Promise(r=>setTimeout(r,350));report.lod=await q.evaluate("window.world209Stats");console.log("WORLD209 LOD INVENTORY",JSON.stringify(report.lod));assert.ok(report.lod.ready&&report.lod.prepared>0,"bounded exterior LOD preparation failed");const limit=Date.now()+90000;while(!(await q.evaluate("window.world204Stats.ready"))&&Date.now()<limit)await new Promise(r=>setTimeout(r,350));report.panels=await q.evaluate("window.world204Stats");console.log("WORLD206 PANELS",JSON.stringify(report.panels));assert.ok(report.panels.ready&&report.panels.prepared>=130&&report.panels.furniture>=80&&report.panels.failures===0&&report.panels.sourceTriangles-report.panels.proxyTriangles>1200000,"panel proxy preparation failed")}
  for(const floor of [0,4]){
    const spawn=await q.evaluate("window.world191HouseQA("+floor+")");assert.equal(spawn.active,true,JSON.stringify(spawn));
    await q.frames((await q.call('state')).frame,5,90000);
@@ -245,10 +321,10 @@ async function run(candidate){
    const movement=Math.hypot(...end.foot.map((v,i)=>v-begin.foot[i]));assert.ok(movement>.1,'no actual movement '+JSON.stringify({begin,end}));
    const gaps=after.perf.gaps,cpu=after.perf.cpu;
    const room={floor,fps:1000/(gaps.reduce((a,b)=>a+b,0)/gaps.length),p50:pct(gaps,.5),p95:pct(gaps,.95),cpuP50:pct(cpu,.5),cpuP95:pct(cpu,.95),frames:gaps.length,movement,begin,end,ratio:after.ratio,calls:after.calls,triangles:after.triangles,profile:prof.profile};
-   {room.occlusion=await q.evaluate('window.world197Stats');room.meshlets=await q.evaluate('window.world200Stats');room.extra=await q.evaluate('window.world202Stats??null');room.batch=await q.evaluate('window.world203Stats??null');room.panels=await q.evaluate('window.world204Stats??null')}if(candidate){room.world206=await q.evaluate("window.world206Stats");room.world207=await q.evaluate("window.world207Stats");room.world208=await q.evaluate("window.world208Stats")};report.rooms.push(room);await q.frames((await q.call('state')).frame,4,90000);await q.shot('floor_'+floor+'_moving');await q.evaluate('window.world191HouseQA('+floor+',0.75)');await q.frames((await q.call('state')).frame,7,90000);const fixed=await q.evaluate('window.world191HouseQA()');room.fixed=fixed.foot;await q.shot('floor_'+floor+'_fixed');console.log("WORLD191 ROOM",JSON.stringify(room));
+   {room.occlusion=await q.evaluate('window.world197Stats');room.meshlets=await q.evaluate('window.world200Stats');room.extra=await q.evaluate('window.world202Stats??null');room.batch=await q.evaluate('window.world203Stats??null');room.panels=await q.evaluate('window.world204Stats??null')}if(candidate){room.world206=await q.evaluate("window.world206Stats");room.world207=await q.evaluate("window.world207Stats");room.world208=await q.evaluate("window.world208Stats");room.world209=await q.evaluate("window.world209Stats")};report.rooms.push(room);await q.frames((await q.call('state')).frame,4,90000);await q.shot('floor_'+floor+'_moving');await q.evaluate('window.world191HouseQA('+floor+',0.75)');await q.frames((await q.call('state')).frame,7,90000);const fixed=await q.evaluate('window.world191HouseQA()');room.fixed=fixed.foot;await q.shot('floor_'+floor+'_fixed');console.log("WORLD191 ROOM",JSON.stringify(room));
    await q.evaluate("window.world197TurnQA()");await q.frames((await q.call('state')).frame,3,90000);await q.shot('floor_'+floor+'_side');
  }
- rows.push(report);fs.writeFileSync('qa-results/performance208.json',JSON.stringify(rows,null,2));
+ rows.push(report);fs.writeFileSync('qa-results/performance209.json',JSON.stringify(rows,null,2));
  });
 }
 await run(false);await run(true);
@@ -256,16 +332,17 @@ const [ref,test]=rows;
 assert.deepEqual(test.signature,ref.signature);
 visualAudit();
 const avg=r=>r.rooms.reduce((n,v)=>n+v.frames,0)/r.rooms.reduce((t,v)=>t+v.frames/v.fps,0);
-const result={baselineFPS:avg(ref),candidateFPS:avg(test),improvement:avg(test)/avg(ref)-1,baselineLoad:ref.loadMs,candidateLoad:test.loadMs};fs.writeFileSync('qa-results/average208.json',JSON.stringify(result,null,2));console.log("WORLD208 ACTIVE PLAY AVERAGE",JSON.stringify(result));
+const result={baselineFPS:avg(ref),candidateFPS:avg(test),improvement:avg(test)/avg(ref)-1,baselineLoad:ref.loadMs,candidateLoad:test.loadMs};fs.writeFileSync('qa-results/average209.json',JSON.stringify(result,null,2));console.log("WORLD209 ACTIVE PLAY AVERAGE",JSON.stringify(result));
 
 assert.ok(test.loadMs<=ref.loadMs*1.03,'full load regression');
 for(let i=0;i<2;i++){const a=ref.rooms[i],b=test.rooms[i];assert.deepEqual(b.begin.route,a.begin.route,"route changed");assert.equal(a.ratio,b.ratio,'render resolution changed');assert.deepEqual(a.begin.surfaces,b.begin.surfaces,"collision inventory changed");assert.deepEqual(a.fixed,b.fixed,"fixed camera anchor changed");assert.ok(b.fps>=a.fps,'FPS regression floor '+a.floor);assert.ok(b.p95<=a.p95*1.03,'frame spike regression floor '+a.floor)}
-// Stage208: compare actual moving frames against the current public Stage207.
+// Stage209: compare actual moving frames against the current public Stage207.
 assert.ok(result.improvement>=.05,"active-play average FPS improvement is below 5 percent");assert.ok(test.rooms.every((v,i)=>v.calls<=ref.rooms[i].calls*1.01&&v.panels?.frameSaved>0),"panel rendering not active or draw calls regressed");assert.ok(test.rooms[0].occlusion.frames>0,"1F safe atlas did not run");assert.ok(test.rooms[0].meshlets.draws>0&&test.rooms[0].meshlets.saved>0,"no meshlets omitted");assert.ok(test.rooms[1].occlusion.solids>0&&test.rooms[1].occlusion.rejected>0,"no proven hidden geometry rejected");assert.ok(test.rooms.every((v,i)=>v.triangles<=ref.rooms[i].triangles*1.01),"render triangle regression");assert.ok(test.rooms.some((v,i)=>v.triangles<=ref.rooms[i].triangles*.92||v.calls<=ref.rooms[i].calls*.92),"insufficient actual GPU workload reduction");assert.ok(test.rooms[0].world206?.doubleMeshes>0&&test.rooms[0].world206?.doubleSaved>0,"double-sided exact culling did not execute");
+assert.ok(test.rooms.some(v=>v.world209?.draws>0&&v.world209?.saved>0),"screen-space bounded outside scenery LOD did not execute");
 assert.ok(test.rooms[0].world208?.compactedMeshes>0&&test.rooms[0].world208?.removedVertices>0&&test.rooms[0].world208?.proxyGroups>0&&test.rooms[0].world208?.fastIndexCopies>0,"static proxy preparation/index baking did not execute");assert.ok(test.rooms.some(v=>v.world208?.proxyDraws>0),"spatial proxy batching did not execute");
 assert.ok(test.rooms[0].world207?.fineFrames>0&&test.rooms[0].world207?.tests>0&&test.rooms[0].world207?.rejected>0,"camera-space exact occlusion not executed");
 for(const variant of ['baseline','qa'])for(const suffix of ['.js','.js.gz','.html','-mobile.js.gz'])fs.rmSync('_site/world159-'+variant+suffix,{force:true});
 for(const [name,hash] of Object.entries(JSON.parse(fs.readFileSync('world191-protected.json','utf8'))))assert.equal(createHash('sha256').update(fs.readFileSync('_site/'+name)).digest('hex'),hash);
-console.log('STAGE208_RELEASE_QA_PASSED');
+console.log('STAGE209_RELEASE_QA_PASSED');
 """)
-print("Stage208 candidate applied — compact proxy vertices, spatial batches and pre-baked static indices")
+print("Stage209 candidate applied — bounded visual-error exterior LOD, static residence batching")
