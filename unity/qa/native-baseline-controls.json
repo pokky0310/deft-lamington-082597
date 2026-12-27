@@ -1,0 +1,424 @@
+{
+  "baseline": "WORLD159 Stage207",
+  "html_sha256": "0486d478bb8c1bb72651fd2d7c1e74ac0be26cdf7cf2dadb8900c663ec60e86d",
+  "control_count": 91,
+  "controls": [
+    {
+      "id": "hudRestore41",
+      "kind": "button",
+      "aria-label": "HUDを再表示",
+      "type": "button"
+    },
+    {
+      "id": "quickCapture60",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "mapFallback60",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "miniMap59",
+      "kind": "button",
+      "aria-label": "全体マップを開く",
+      "type": "button"
+    },
+    {
+      "id": "closeMap59",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "mapDestination59",
+      "kind": "select"
+    },
+    {
+      "id": "captureCancel59",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "captureZip59",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "captureClose59",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "garageEnter56",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "labReset159",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "labMinus159",
+      "kind": "button",
+      "aria-label": "縮小",
+      "type": "button"
+    },
+    {
+      "id": "labPlus159",
+      "kind": "button",
+      "aria-label": "拡大",
+      "type": "button"
+    },
+    {
+      "id": "vehicle58",
+      "kind": "select"
+    },
+    {
+      "id": "garageCategory56",
+      "kind": "select"
+    },
+    {
+      "id": "garagePaint56",
+      "kind": "select",
+      "aria-label": "車体カラー"
+    },
+    {
+      "id": "body58",
+      "kind": "select"
+    },
+    {
+      "id": "wing58",
+      "kind": "select"
+    },
+    {
+      "id": "wingColor58",
+      "kind": "select"
+    },
+    {
+      "id": "modePreview58",
+      "kind": "select"
+    },
+    {
+      "id": "preset58_land",
+      "kind": "select"
+    },
+    {
+      "id": "preset58_air",
+      "kind": "select"
+    },
+    {
+      "id": "preset58_sea",
+      "kind": "select"
+    },
+    {
+      "id": "preset58_dive",
+      "kind": "select"
+    },
+    {
+      "id": "studioView61",
+      "kind": "select"
+    },
+    {
+      "id": "compareShoot61",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "garageLeft56",
+      "kind": "button",
+      "aria-label": "左に回転"
+    },
+    {
+      "id": "garageRight56",
+      "kind": "button",
+      "aria-label": "右に回転"
+    },
+    {
+      "id": "historyGarage118",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "garageExit56",
+      "kind": "button"
+    },
+    {
+      "id": "historyMenu118",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "activitySelect62",
+      "kind": "select",
+      "aria-label": "レース・ミッション"
+    },
+    {
+      "id": "activityStart62",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "activityStop62",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "police62",
+      "kind": "input",
+      "type": "checkbox"
+    },
+    {
+      "id": "buildingCollision118",
+      "kind": "input",
+      "type": "checkbox"
+    },
+    {
+      "id": "shipCount62",
+      "kind": "input",
+      "type": "range"
+    },
+    {
+      "id": "debugToggle62",
+      "kind": "input",
+      "type": "checkbox"
+    },
+    {
+      "id": "captureStart59",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "testCapture60",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "compareSettings61",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "mapCorner60",
+      "kind": "select"
+    },
+    {
+      "id": "mapSize60",
+      "kind": "select"
+    },
+    {
+      "id": "sensitivity",
+      "kind": "input",
+      "type": "range"
+    },
+    {
+      "id": "cameraX83",
+      "kind": "input",
+      "type": "checkbox"
+    },
+    {
+      "id": "cameraY83",
+      "kind": "input",
+      "type": "checkbox"
+    },
+    {
+      "id": "quality",
+      "kind": "select"
+    },
+    {
+      "id": "shadowMode47",
+      "kind": "select"
+    },
+    {
+      "id": "autoCam",
+      "kind": "input",
+      "type": "checkbox"
+    },
+    {
+      "id": "viewSteering117",
+      "kind": "input",
+      "type": "checkbox"
+    },
+    {
+      "id": "pitchSense118",
+      "kind": "input",
+      "type": "range"
+    },
+    {
+      "id": "pitchDead118",
+      "kind": "input",
+      "type": "range"
+    },
+    {
+      "id": "roof117",
+      "kind": "button"
+    },
+    {
+      "id": "reset117",
+      "kind": "button"
+    },
+    {
+      "id": "hud117",
+      "kind": "button"
+    },
+    {
+      "id": "photo117",
+      "kind": "button"
+    },
+    {
+      "id": "trafficCount55",
+      "kind": "input",
+      "type": "range"
+    },
+    {
+      "id": "worldQuality58",
+      "kind": "select"
+    },
+    {
+      "id": "planes58",
+      "kind": "input",
+      "type": "range"
+    },
+    {
+      "id": "fish58",
+      "kind": "input",
+      "type": "range"
+    },
+    {
+      "id": "telemetryToggle59",
+      "kind": "input",
+      "type": "checkbox"
+    },
+    {
+      "id": "trafficDebug55",
+      "kind": "input",
+      "type": "checkbox"
+    },
+    {
+      "id": "lightweight55",
+      "kind": "input",
+      "type": "checkbox"
+    },
+    {
+      "id": "transform",
+      "kind": "button",
+      "aria-label": "変形"
+    },
+    {
+      "id": "roof",
+      "kind": "button"
+    },
+    {
+      "id": "marine",
+      "kind": "button"
+    },
+    {
+      "id": "camera",
+      "kind": "button",
+      "aria-label": "視点切替"
+    },
+    {
+      "id": "settingsToggle",
+      "kind": "button"
+    },
+    {
+      "id": "bike108",
+      "kind": "button",
+      "aria-label": "バイク変形"
+    },
+    {
+      "id": "dive117",
+      "kind": "button"
+    },
+    {
+      "id": "mode118",
+      "kind": "button",
+      "type": "button"
+    },
+    {
+      "id": "reset",
+      "kind": "button"
+    },
+    {
+      "id": "hud",
+      "kind": "button"
+    },
+    {
+      "id": "mobileTransform",
+      "kind": "button"
+    },
+    {
+      "id": "mobileRoof",
+      "kind": "button"
+    },
+    {
+      "id": "mobileMarine",
+      "kind": "button"
+    },
+    {
+      "id": "brake",
+      "kind": "button"
+    },
+    {
+      "id": "mobileSettings",
+      "kind": "button"
+    },
+    {
+      "id": "up",
+      "kind": "button"
+    },
+    {
+      "id": "down",
+      "kind": "button"
+    },
+    {
+      "id": "lamp52",
+      "kind": "button"
+    },
+    {
+      "id": "view52",
+      "kind": "button"
+    },
+    {
+      "id": "modeAir118",
+      "kind": "button"
+    },
+    {
+      "id": "modeSea118",
+      "kind": "button"
+    },
+    {
+      "id": "modeDive118",
+      "kind": "button"
+    },
+    {
+      "id": "modeLand118",
+      "kind": "button"
+    },
+    {
+      "id": "ocean118",
+      "kind": "button"
+    },
+    {
+      "id": "realm118",
+      "kind": "button"
+    },
+    {
+      "id": "historyFrame118",
+      "kind": "button",
+      "aria-label": "次の写真",
+      "type": "button"
+    },
+    {
+      "id": "retry47",
+      "kind": "button"
+    },
+    {
+      "id": "historyPlay118",
+      "kind": "button",
+      "type": "button"
+    }
+  ],
+  "verification": "Original HTML control inventory only. Visibility, dynamic controls, behaviour and coordinates require original runtime capture and Unity comparison."
+}
