@@ -1,0 +1,55 @@
+name: WORLD159 Unity U01 Data QA (no Unity license)
+on:
+  push:
+    branches: [world159-unity-u01]
+    paths:
+      - 'unity/**'
+      - '.github/workflows/world159-unity-u01-data.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world159-unity-u01-data
+  cancel-in-progress: false
+jobs:
+  data-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Rebuild from verified Stage207 sources and compare every vertex and animation frame
+        run: |
+          set -euo pipefail
+          mkdir -p unity/qa
+          python -m pip install numpy tree-sitter tree-sitter-c-sharp
+          OPENBLAS_NUM_THREADS=1 python unity/tools/prepare_from_public.py | tee unity/qa/asset_conversion.log
+          python - <<'PY'
+          from pathlib import Path
+          from tree_sitter import Language,Parser
+          import tree_sitter_c_sharp
+          parser=Parser(Language(tree_sitter_c_sharp.language()))
+          for p in Path('unity/Assets').rglob('*.cs'):
+              root=parser.parse(p.read_bytes()).root_node
+              assert not root.has_error, str(p)
+              print('CSHARP_SYNTAX_OK',p)
+          PY
+      - name: Compile and exercise the same C# runtime binary reader, without Unity APIs
+        run: |
+          set -euo pipefail
+          dotnet run --project unity/tools/dotnet/World159DataQA.csproj -c Release -- unity/Assets/Resources/World159 | tee unity/qa/csharp_data_qa.log
+          grep -q U01_CSHARP_DATA_PASS unity/qa/csharp_data_qa.log
+      - name: Save reports (Unity Editor and device remain unverified; no deployment)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: world159-unity-u01-data-qa
+          path: |
+            unity/qa
+            unity/Assets/Resources/World159/migration_inventory.json
+          if-no-files-found: warn
