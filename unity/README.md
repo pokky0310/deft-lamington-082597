@@ -1,30 +1,29 @@
-# TRANSFORMING WORLD — WORLD159 Unity U01
+# TRANSFORMING WORLD — WORLD159 Unity U02
 
-独立したUnityネイティブ版の引き継ぎ。対象: Unity 6.0 (6000.0.60f1), Built-in Render Pipeline, iPhone/Android向け。ブラウザ版Stage207、Godot N01のどちらも変更しません。
+Unity 6.0 (6000.0.60f1), Built-in Render Pipeline、iPhone/Android向け。U01を独立して引き継いだ住宅パイロット。ブラウザStage207、Godot N01、Unity U01はそのまま保存。
 
-## 開く順番
-1. Unity HubでUnity 6.0の指定バージョン、iOS Build Support（iPhone用）またはAndroid Build Supportを準備。
-2. ZIPを展開し、Unity Hubの「Add / Add project from disk」で `WORLD159_UNITY_U01` フォルダそのものを指定する。GitHubソースだけを取得した場合は先に `python tools/prepare_from_public.py`（Python 3 + numpy）。素材のStage207識別情報・SHA-256が変われば中断します。
-3. 初回Editorインポート完了後、メニュー `WORLD159 > Configure Mobile Pilot` を実行（Input設定変更で再起動を求められたら再起動）。`WORLD159 > Validate Imported Assets` を実行してから `WORLD159 > Open Native Pilot`、Play。
-4. PCはWASD・Shift・Space・C・V・右ドラッグ・1/2（テスト階ボタン）、G（男女切替）。スマホは画面左移動、右ドラッグ視点、右ボタン。左右自然・上下反転。1F/2Fボタンは開発用の直接配置で、移動用エレベーターではありません。
+## 開き方
+1. ZIPを解凍し、Unity Hub > Add project from disk > WORLD159_UNITY_U02 フォルダを指定。
+2. Unity 6.0の指定バージョンを使い、初回インポート完了後、WORLD159 > Configure Mobile Pilot（必要であればエディタ再起動）> Validate Imported Assets > Open Native Pilot > Play。
+3. PC: WASD・Shift・Space・C・V・右ドラッグ・1/2（開発用階移動）・G（男女切替）・L（LOD切替）。スマホ: 左移動・右視点・画面ボタン。上下反転、左右自然。LOD OFFはU02近距離モデルのみ。
+4. FPSと住宅モデルの現在選択中の三角形合計を表示。これは実際の画面内提出三角形数ではない。
 
-## Unityへ実際に引き継いだ内容
-- Stage207住宅の到達可能な4,038元メッシュ／2,825,291三角形を、N01の260区画としてEditorでネイティブMeshアセットへインポート。WebView/Three.js不使用。静的頂点照明近似・透明材質2種類。6区画のみ32bit index、その他16bit。元形状・色を保持した座標変換。
-- N01床/壁メッシュと122家具AABBをMeshCollider/BoxColliderへ変換。移動・走行・ジャンプ・しゃがみ・視点切替・カメラ押し戻し・タッチUIのUnity実装。全衝突一致や螺旋階段の連続昇降はまだUnityで未検証。
-- 元男性Dreyar（14,238三角形）・元女性Eve（27,207三角形）。元UV、JPEG、7クリップずつ（合計352フレーム）を保持。UVシームを保持しつつ、元の面頂点の重複を削減。頂点フレームは16bit量子化（最大誤差0.000019m程度）。元Catmull-Rom補間、足元の接地補正、30Hz頂点更新、再利用バッファ。男女は選択時のみ読み込む。しゃがみは暫定縦変形、元の姿勢別補正・乗車・着座は未移植。
-- 独自の軽量Built-in ShaderLabシェーダーを用意。住宅は静的頂点照明、人物は元のテクスチャによるアンリット描画。URP/Metal実機での性能・視覚一致は未測定。照明、ガラス描画やカメラ動線はN01から差が出る可能性があります。
+## U02：描画負荷改善
+- U01 2,825,291三角形から、近距離1,410,409三角形（50.1%減）、全遠距離選択時858,775（69.6%減）。
+- 元の4,038元メッシュの境界を越えず、VTK 9.3.1のDecimateProで辺とトポロジーの保持を優先する。元頂点・元頂点色のペアを検査。透明5,068三角形は未変更。近距離8mm、遠距離35mmの双方向サンプル表面距離を品質ゲートとし、不合格は元モデルを保持。有限サンプルなので連続表面の最大誤差は保証しない。
+- 260区画のうち40区画に遠距離メッシュを追加。カメラから両メッシュの合成AABBまでの距離、画面縦解像度、FOV、ヒステリシス（投影誤差1.5px以下で遠距離、2.0px超で近距離）で0.15秒ごとに切替。単一RendererのsharedMeshを差し替え、フレーム毎の新規Mesh生成なし。近距離と遠距離両方の静的メッシュをロードするので、実際のメモリと切替時のGPU負荷は要測定。
+- U01の衝突バイナリを完全に保持（2メッシュ+122箱）、男女アバターの原データもバイト一致。
+- 住宅バイナリ60,355,562バイト→44,569,950バイト（26.2%減、遠距離メッシュ40個も含む）。Unityビルド容量・起動時間・実機FPSの測定値ではない。
+- EGL/GLES3ソフトウェアレンダラーによる同一カメラの元モデル/近距離/遠距離の実描画比較は qa/render_proxy。Unityの描画結果ではない。1F/2F/外観近距離の画素最大RGB差8以下の割合は99.44%, 98.18%, 99.84%。遠距離を近くで強制表示した画像も含むが、ゲームは距離に応じ切替。
 
-## テスト（重要）
-Unity Editorが利用できない開発環境でデータ変換を検証しました。Unity EditorでのC# APIコンパイル、インポート、Play Mode、実機FPSは未確認です。過去のGodot試験結果はUnityの合格とは見なしません。Unityの実検証は `WORLD159 > Validate Imported Assets` を実行し、Main sceneのWORLD159 Unity U01オブジェクトの `Run Qa On Play` を有効にしてPlay（テスト用）。スタンドアロンの起動引数 `--world159-qa` でも試験でき、各階の歩行や入力・衝突をJSONに記録し、グラフィック環境で実撮影します。実測結果は `Application.persistentDataPath`。
+## 検証
+qa/mobile_qa.json: Pythonで近/遠データ・衝突payload・アバターの同一性検査済み。qa/u01_baseline_data_qa.json はU01の原データ検証記録。
+Unity実行環境・ライセンスがないため、Unity Editor APIコンパイル・インポート・Play・モバイルFPS・ロード時間は未実測。
+UnityのMainシーンで Run Qa On Play を有効にしてPlay、または起動引数 --world159-qa で自動QA。1F/2F歩行・ジャンプ・しゃがみ・視点・衝突・男女切替・LOD強制遠距離/近距離・スクリーンショットを試験し、画面ありの場合90フレームずつ平均FPS/中央値/P95フレーム時間をJSONに書き出す。ロード計測はUnityのStartからシーン準備完了までで、アプリ起動全体を含まない。測定は Application.persistentDataPath/unity_u02_qa.json。
+Editor headless assets: Unity -batchmode -nographics -projectPath <PROJECT_PATH> -executeMethod World159.Editor.World159EditorTools.BatchValidate -logFile unity-validate.log 。成功は U02_EDITOR_VALIDATION_PASS。
 
-ライセンス認証済みEditorがあるPCのヘッドレス資産検証：
-`Unity -batchmode -nographics -projectPath <PROJECT_PATH> -executeMethod World159.Editor.World159EditorTools.BatchValidate -logFile unity-validate.log`
-`U01_EDITOR_VALIDATION_PASS` と終了コード0を確認してください。
+## ソースから生成
+Python 3.12、numpy、vtk==9.3.1（PillowとMesa EGL/GLES3は任意の画像比較時のみ）。python tools/prepare_from_public.py は固定Stage207素材を検証・U01から再構築・U02変換・照合。環境変数 WORLD159_RENDER_PROXY=1 で代替レンダラーによる比較も実行。GitHubのCIはライセンス不要のデータテストであり、Unity実行テストではない。素材が元のStage207から変わった場合、処理は停止。
 
-## スマホアプリとして開くには
-- iPhone: Unityの `WORLD159 > Build iOS Xcode Project` はXcodeプロジェクトまで。macOS/XcodeでApple Team ID・端末署名を設定し、実機ビルドまたはTestFlightへ。署名済みIPAやTestFlight配布はまだない。
-- Android: Android Build Supportを導入し、`WORLD159 > Build Android Debug APK` で開発ビルド。端末へのインストール・動作確認は別途。
-- 既成UnityライセンスやApple認証情報をチャットに送る必要はありません。本人のUnity Hub・Xcodeの正規サインインで行います。
-
-## 次の引継ぎ
-Unityの実動作検証→原版との差分（キャラクター姿勢・階段・玄関/リフト・ドア）→都市と車両のゾーン化→署名による実機比較。目標60FPSだが、現在はUnityでのFPS改善を確認していない。
+## 次
+Unity Editorでの実動作検証とiPhone実機速度計測、次に人物姿勢・螺旋階段/玄関/リフト/ドア、都市・車両の移植。iPhoneアプリ化にはUnity iOS Build Support、Mac/Xcodeでの正規署名が必要。IPA/APKはまだ未作成。目標60FPS・ロード10秒以内は未達成判定ではなく未測定。

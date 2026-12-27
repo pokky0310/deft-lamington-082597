@@ -1,0 +1,54 @@
+name: WORLD159 Unity U02 Data QA (no Unity license)
+on:
+  push:
+    branches: [world159-unity-u02]
+    paths:
+      - 'unity/**'
+      - '.github/workflows/world159-unity-u02-data.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world159-unity-u02-data
+  cancel-in-progress: false
+jobs:
+  data-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Reconstruct exact source and create topology-preserving mobile variants
+        run: |
+          set -euo pipefail
+          mkdir -p unity/qa
+          python -m pip install numpy==2.3.5 vtk==9.3.1 tree-sitter tree-sitter-c-sharp
+          OPENBLAS_NUM_THREADS=1 VTK_SMP_MAX_THREADS=2 python unity/tools/prepare_from_public.py | tee unity/qa/asset_conversion.log
+          python - <<'PY'
+          from pathlib import Path
+          from tree_sitter import Language,Parser
+          import tree_sitter_c_sharp
+          parser=Parser(Language(tree_sitter_c_sharp.language()))
+          for p in Path('unity/Assets').rglob('*.cs'):
+              assert not parser.parse(p.read_bytes()).root_node.has_error, str(p)
+              print('CSHARP_SYNTAX_OK',p)
+          PY
+      - name: Compile and exercise native binary reader and distance LOD policy without Unity
+        run: |
+          set -euo pipefail
+          dotnet run --project unity/tools/dotnet/World159DataQA.csproj -c Release -- unity/Assets/Resources/World159 | tee unity/qa/csharp_data_qa.log
+          grep -q U02_CSHARP_DATA_PASS unity/qa/csharp_data_qa.log
+      - name: Save reports (Unity Editor and device remain unverified; no deployment)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: world159-unity-u02-data-qa
+          path: |
+            unity/qa
+            unity/Assets/Resources/World159/mobile_inventory.json
+          if-no-files-found: warn

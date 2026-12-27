@@ -10,3 +10,7 @@ Assets/Resources/World159/*.w159house
 Assets/Resources/World159/migration_inventory.json
 qa/*.json
 qa/*.log
+
+Assets/Resources/World159/mobile_inventory.json
+qa/render_proxy/
+__pycache__/

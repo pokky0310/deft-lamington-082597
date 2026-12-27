@@ -6,7 +6,7 @@ using System.Text;
 namespace World159 {
     // The binary reader is independent of Unity, so the exact runtime parser is testable in .NET CI.
     public static class World159Data {
-        public sealed class Batch { public string Name; public int Material; public float[] Origin, Positions; public byte[] Colors; public int[] Indices; }
+        public sealed class Batch { public string Name; public int Material; public float[] Origin, Positions; public byte[] Colors; public int[] Indices; public Batch Far; }
         public sealed class Collision { public string Name; public float[] Positions; public int[] Indices; }
         public sealed class Box { public string Name; public float[] Min, Max; }
         public sealed class House { public Batch[] Batches; public Collision[] Collisions; public Box[] Boxes; }
@@ -33,10 +33,17 @@ namespace World159 {
         static void Done(BinaryReader r){Require(r.BaseStream.Position==r.BaseStream.Length,"Unexpected trailing bytes");}
         public static House ReadHouse(Stream stream) {
             using(var r=new BinaryReader(stream,Encoding.UTF8,true)) {
-                Header(r,"W159H001");int nb=Count(r,20000),nc=Count(r,64),nx=Count(r,20000);Require(nb>0&&nc>0,"Empty house");var house=new House{Batches=new Batch[nb],Collisions=new Collision[nc],Boxes=new Box[nx]};
+                string version=Encoding.ASCII.GetString(Bytes(r,8));Require(version=="W159H001"||version=="W159H002","Wrong house version");int nb=Count(r,20000),nc=Count(r,64),nx=Count(r,20000);Require(nb>0&&nc>0,"Empty house");var house=new House{Batches=new Batch[nb],Collisions=new Collision[nc],Boxes=new Box[nx]};
                 for(int i=0;i<nb;i++){var b=new Batch{Name=Name(r),Material=r.ReadByte()};Require(b.Material<=1,"Invalid material");int v=Count(r,5000000),n=Count(r,18000000);Require(v>0&&n>0&&n%3==0,"Invalid batch geometry");b.Origin=Floats(r,3);b.Positions=Floats(r,checked(v*3));b.Colors=Bytes(r,checked(v*4));b.Indices=Ids(r,n,v);house.Batches[i]=b;}
                 for(int i=0;i<nc;i++){var c=new Collision{Name=Name(r)};int v=Count(r,5000000),n=Count(r,18000000);Require(v>0&&n>0&&n%3==0,"Invalid collision geometry");c.Positions=Floats(r,checked(v*3));c.Indices=Ids(r,n,v);house.Collisions[i]=c;}
                 for(int i=0;i<nx;i++){var b=new Box{Name=Name(r),Min=Floats(r,3),Max=Floats(r,3)};for(int k=0;k<3;k++)Require(b.Max[k]>=b.Min[k],"Invalid box bounds");house.Boxes[i]=b;}
+                if(version=="W159H002"){
+                    int variants=Count(r,nb);for(int j=0;j<variants;j++){
+                        int index=Count(r,nb-1);var b=house.Batches[index];Require(b.Material==0&&b.Far==null,"Invalid/duplicate far variant");
+                        int nv=Count(r,5000000),ni=Count(r,18000000);Require(nv>0&&ni>0&&ni%3==0&&ni<b.Indices.Length,"Invalid far geometry");
+                        b.Far=new Batch{Name=b.Name+"_far",Material=b.Material,Origin=b.Origin,Positions=Floats(r,checked(nv*3)),Colors=Bytes(r,checked(nv*4)),Indices=Ids(r,ni,nv)};
+                    }
+                }
                 Done(r);return house;
             }
         }

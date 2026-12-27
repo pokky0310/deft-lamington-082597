@@ -15,3 +15,14 @@ with tempfile.TemporaryDirectory() as td:
  subprocess.run([sys.executable,str(ROOT/'tools/prepare_unity.py'),str(n),str(d),str(ROOT/'Assets/Resources/World159')],check=True,env={**os.environ,'OPENBLAS_NUM_THREADS':'1'})
 
  subprocess.run([sys.executable,str(ROOT/'tools/verify_migration.py'),str(n),str(d),str(ROOT/'Assets/Resources/World159'),str(ROOT/'qa/data_qa.json')],check=True,env={**os.environ,'OPENBLAS_NUM_THREADS':'1'})
+ original=d/'original';original.mkdir()
+ import shutil
+ resources=ROOT/'Assets/Resources/World159'
+ for name in ['house.w159house','avatar_male.bytes','avatar_female.bytes','avatar_male_tex.jpg','avatar_female_tex.jpg']:
+    shutil.copyfile(resources/name,original/name)
+ for variant,error in [('near','.008'),('far','.035')]:
+    subprocess.run([sys.executable,str(ROOT/'tools/prepare_house_mobile.py'),str(d/'house.gz'),str(d/variant),error],check=True,env={**os.environ,'OPENBLAS_NUM_THREADS':'1','VTK_SMP_MAX_THREADS':'2'})
+ subprocess.run([sys.executable,str(ROOT/'tools/pack_mobile_unity.py'),str(d/'near'),str(d/'far'),str(original/'house.w159house'),str(resources)],check=True)
+ subprocess.run([sys.executable,str(ROOT/'tools/verify_mobile.py'),str(d/'near'),str(d/'far'),str(original),str(resources),str(ROOT/'qa/mobile_qa.json')],check=True)
+ if os.environ.get('WORLD159_RENDER_PROXY')=='1':
+    subprocess.run([sys.executable,str(ROOT/'tools/render_proxy.py'),str(n),str(d/'near'),str(d/'far'),str(ROOT/'qa/render_proxy')],check=True,env={**os.environ,'OPENBLAS_NUM_THREADS':'1'})
