@@ -11,13 +11,30 @@ permissions:
   contents: read
 concurrency:
   group: world159-native-ios
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   pipeline-check:
     runs-on: macos-15
     timeout-minutes: 12
+    outputs:
+      requested: ${{ steps.request.outputs.requested }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Detect a new export request in the exact pushed commit
+        id: request
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && -f ios-tools/build-request.json ]] && git diff --name-only HEAD^ HEAD | grep -Fxq ios-tools/build-request.json; then
+            echo requested=true >> "$GITHUB_OUTPUT"
+          else
+            echo requested=false >> "$GITHUB_OUTPUT"
+          fi
+      - name: Test archive and request verification
+        run: python3 ios-tools/test_ipa_tools.py
       - name: Check native ARM64 iOS SDK and unsigned IPA packaging
         shell: bash
         run: |
@@ -33,11 +50,16 @@ jobs:
           retention-days: 3
   native-game:
     needs: pipeline-check
-    if: github.event_name == 'push' && (contains(github.event.head_commit.added, 'ios-tools/build-request.json') || contains(github.event.head_commit.modified, 'ios-tools/build-request.json'))
+    if: needs.pipeline-check.outputs.requested == 'true'
+    # Draft releases require repository write access; expose the token only in the retrieval step.
+    permissions:
+      contents: write
     runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Obtain verified Xcode project from the explicitly requested draft export
         shell: bash
         env:
