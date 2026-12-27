@@ -1,0 +1,10 @@
+.godot/
+*.tmp
+build/
+qa/*.png
+qa/report.json
+assets/house_batched.glb
+assets/house_batched.glb.import
+assets/*.bin
+assets/*.json
+assets/README.md
