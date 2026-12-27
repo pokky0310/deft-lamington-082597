@@ -1,0 +1,42 @@
+name: WORLD159 U02 Browser Playtest QA
+on:
+  push:
+    branches: [world159-web-u02-playtest]
+    paths:
+      - 'web-pilot/**'
+      - '.github/workflows/world159-web-u02-test.yml'
+permissions:
+  contents: read
+jobs:
+  playtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild and verify exact U02 source assets
+        run: |
+          python -m pip install numpy==2.3.5 vtk==9.3.1
+          OPENBLAS_NUM_THREADS=1 python unity/tools/prepare_from_public.py
+          OPENBLAS_NUM_THREADS=1 python web-pilot/pack_u02.py unity/Assets/Resources/World159
+          node --check web-pilot/dist/game.js
+      - name: Run actual WebGL game using Chromium and mobile pointer input
+        working-directory: web-pilot
+        run: |
+          npm install playwright
+          npx playwright install chromium --with-deps
+          python -m http.server 8765 --directory dist >/tmp/world159-web-server.log 2>&1 &
+          node qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world159-web-u02-playtest
+          path: |
+            web-pilot/qa-results
+            web-pilot/dist/assets/inventory.json
+          if-no-files-found: warn
