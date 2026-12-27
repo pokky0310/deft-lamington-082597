@@ -1,0 +1,17 @@
+{
+  "baseline": "WORLD159 Stage207",
+  "fullGameVerified": false,
+  "status": "BLOCKED: U02 is a house pilot, not an equivalent full game",
+  "checks": {
+    "same_city_and_terrain_layout": "not_migrated",
+    "house_geometry_and_collision": "data_verified_only",
+    "house_interior_exterior_seamless_and_lifts": "not_verified",
+    "garage_B1_B4_and_vehicles": "not_migrated",
+    "character_animations_and_camera": "partial_unity_not_executed",
+    "same_mobile_HUD_and_settings": "not_migrated",
+    "traffic_aircraft_boats_and_missions": "not_migrated",
+    "Unity_editor_play_and_original_comparison": "not_run",
+    "iPhone_install_and_play": "not_run",
+    "iPhone_fps_and_startup": "not_run"
+  }
+}
