@@ -142,3 +142,20 @@ GitHub Actionsの実ブラウザ。headless Chrome / ANGLE SwiftShader、モバ�
 - 住宅1F/2Fの正常描画復帰を撮影。各階KeyW移動1.160m、WebGL context lossなし。診断ログの完了マーカー後、公開ゲートを意図的に失敗させStage207維持。
 - 実行 https://github.com/pokky0310/deft-lamington-082597/actions/runs/52097373221 artifact 17970374709。
 - Stage211では静的ルート内の非金属・高粗度・不透明材質に限定して直接光のBRDFを軽量化する。元の材質は維持、対象だけ別材質を用い、厳格な画素差・実歩行FPS・ロード・衝突ゲートで判定。
+
+
+## 2026-12-27 — Stage211 未公開候補
+同一run、Stage207公開版 vs Stage211。モバイル844×390、比率0.52固定、headless SwiftShader、実歩行20フレーム/階。
+
+| 指標 | Stage207 | Stage211 |
+|---|---:|---:|
+| 合算FPS | 1.69163 | 1.67932 |
+| 1F FPS | 1.56185 | 1.54744 |
+| 2F FPS | 1.84493 | 1.83577 |
+| 1F calls / triangles | 1402 / 1000079 | 1402 / 1000079 |
+| 2F calls / triangles | 1265 / 569726 | 1265 / 569726 |
+| full load | 21.175s | 21.029s |
+- 静的高粗度の非金属材質への軽量な直接光反射近似。42材質、47プログラムcompile、16,741累積draw、compile失敗0。画像6枚の最大平均画素差0.007393/255、35以上差の最大割合0.00304%。
+- 合算FPS -0.73%、1F・2F退行、1F p95 662.5→705.1ms。画像差は十分小さいが改善にならず不公開。Stage207維持。
+- 実行 https://github.com/pokky0310/deft-lamington-082597/actions/runs/52098227029 artifact 17971552656。
+- 次は高頻度の静的照明計算を頂点/事前計算へ移し、より広い材質に適用する方式を検討。個別候補の比較と画素差・実歩行ゲートを継続。
