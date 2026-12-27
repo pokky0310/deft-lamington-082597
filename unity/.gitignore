@@ -1,0 +1,12 @@
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+UserSettings/
+Build*/
+Assets/Resources/World159/*.bytes
+Assets/Resources/World159/*.jpg
+Assets/Resources/World159/*.w159house
+Assets/Resources/World159/migration_inventory.json
+qa/*.json
+qa/*.log
