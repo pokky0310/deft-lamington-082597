@@ -16,9 +16,11 @@ xcodebuild -project "$PROJECT/Unity-iPhone.xcodeproj" \
   -scheme Unity-iPhone -configuration Release -sdk iphoneos \
   -destination 'generic/platform=iOS' -derivedDataPath "$DERIVED" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-  IPHONEOS_DEPLOYMENT_TARGET=15.0 ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
   build | tee "$OUT/xcode-build.log"
-APP="$DERIVED/Build/Products/Release-iphoneos/Unity-iPhone.app"
-[[ -d "$APP" ]] || { echo 'Unity-iPhone.app missing'; exit 1; }
+shopt -s nullglob
+APPS=("$DERIVED/Build/Products/Release-iphoneos/"*.app)
+[[ "${#APPS[@]}" == 1 ]] || { echo "Expected one device app; found ${#APPS[@]}"; exit 1; }
+APP="${APPS[0]}"
 bash "$SCRIPT/package_ipa.sh" "$APP" "$OUT/WORLD159_UNSIGNED.ipa" unity | tee "$OUT/ipa-qa.log"
 shasum -a 256 "$OUT/WORLD159_UNSIGNED.ipa" > "$OUT/WORLD159_UNSIGNED.sha256"
