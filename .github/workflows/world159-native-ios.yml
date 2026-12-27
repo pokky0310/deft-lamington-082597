@@ -1,0 +1,64 @@
+name: WORLD159 native iOS build transport (no paid signing)
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'ios-tools/**'
+      - '.github/workflows/world159-native-ios.yml'
+      - 'unity/Assets/Editor/World159NativeIOSExport.cs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world159-native-ios
+  cancel-in-progress: false
+jobs:
+  pipeline-check:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check native ARM64 iOS SDK and unsigned IPA packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build-check
+          bash ios-tools/smoke_mac.sh build-check 2>&1 | tee build-check/native-pipeline.log
+          grep -q MACOS_ARM64_IPA_PIPELINE_PASS build-check/native-pipeline.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ios-build-check-report
+          path: build-check/native-pipeline.log
+          retention-days: 3
+  native-game:
+    needs: pipeline-check
+    if: github.event_name == 'push' && (contains(github.event.head_commit.added, 'ios-tools/build-request.json') || contains(github.event.head_commit.modified, 'ios-tools/build-request.json'))
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Obtain verified Xcode project from the explicitly requested draft export
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 ios-tools/ipa_tools.py request ios-tools/build-request.json > "$RUNNER_TEMP/request"
+          TAG="$(sed -n '1p' "$RUNNER_TEMP/request")"
+          HASH="$(sed -n '2p' "$RUNNER_TEMP/request")"
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" = true
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern world159-xcode.zip --output "$RUNNER_TEMP/world159-xcode.zip"
+          PROJECT="$(python3 ios-tools/ipa_tools.py extract "$RUNNER_TEMP/world159-xcode.zip" "$RUNNER_TEMP/world159-xcode" "$HASH")"
+          printf 'IOS_PROJECT=%s\n' "$PROJECT" >> "$GITHUB_ENV"
+      - name: Compile actual Unity app for iPhone without Apple signing credentials
+        shell: bash
+        run: bash ios-tools/build_ipa.sh "$IOS_PROJECT" build-ios
+      - name: Save unsigned actual game IPA and build results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-native-ios-unsigned
+          path: build-ios/
+          if-no-files-found: warn
+          retention-days: 2
