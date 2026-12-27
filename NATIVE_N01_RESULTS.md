@@ -1,0 +1,10 @@
+# WORLD159 Native N01 — 2026-12-27
+Separate branch world159-native-n01; main and published Stage207 HTML marker verified unchanged after work. Godot 4.8 GL Compatibility, native prototype (not WebView). Source asset gzip SHA256 3ece61cc7a1546cb1bcfd8663fe15dd167bbcb202aea454ce9fa8c2864461828. Base Stage207 HTML SHA256 0486d478bb8c1bb72651fd2d7c1e74ac0be26cdf7cf2dadb8900c663ec60e86d.
+
+- Reachable primitives 4,038 -> 260 render batches (-93.56% batch count), exact reachable triangle count 2,825,291 retained. GLB file inventory includes additional unreachable meshes (4,061 / 3,437,556 triangles). Static approximate vertex lighting, two shared unlit materials. Original source GLB unchanged.
+- Native collision proxy inventory 76 walkable source meshes, 165 wall meshes, 122 AABB furniture boxes. Original JS runtime modifications and full collision parity not yet migrated.
+- Headless and rendered QA passed 1F 1.900m / 2F 1.901m grounded walks; jump peak 0.713m; crouch, collision, inverted look, touch joystick input/release all pass.
+- Actual native graphics run: X11 + Mesa llvmpipe (software), 960x540, fixed views, 12 rendered frame gaps each. 1F 4.140 FPS, p95 243.17ms, 207 draw calls, 1,353,229 primitives. 2F 4.896 FPS, p95 209.058ms, 128 draw calls, 1,577,085 primitives. Not comparable to prior SwiftShader WebGL benchmarks; not a smartphone measurement. ALSA output device unavailable on CI; Godot fell back to dummy audio (audio is not implemented).
+- Actions run https://github.com/pokky0310/deft-lamington-082597/actions/runs/52111459383, artifact 17977211779, four actual screenshots and report.
+- Pilot uses temporary capsule avatar, approximate lighting/collision, floor buttons for QA. Cars, world exterior, elevator, doors, original character and full gameplay not yet migrated. iOS/Android export presets are starting configurations, unsigned and untested on devices; no IPA/APK released.
+- Next: migrate original player/animations, restore runtime residence layout changes and continuous stairs/entrance, verify collision/visual parity, then actual signed device build and measure actual FPS before city expansion.
