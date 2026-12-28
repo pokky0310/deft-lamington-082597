@@ -1396,14 +1396,14 @@
     },
     {
       "filename": "OriginalStartupGarage.glb",
-      "nodes": 1896,
+      "nodes": 1815,
       "sourceVisibleNodes": 1809,
       "originalNodes": 2592,
       "originalBytes": 138670252,
-      "bytes": 97358388,
-      "sha256": "b58bf57ac9cfc3d88c53891a84b0fdc3aedfa398aa0aeb41428b9fa46ca54ea2",
-      "bindingSha256": "0642877201750b05a91780bab640948eb385a35712197bacad9c344352ea07e2",
-      "instances": 7095,
+      "bytes": 97091928,
+      "sha256": "8124ab95484f139fcf46c4f9a81a889549613b3fcfe420cab377586f893596c4",
+      "bindingSha256": "15d20ebb1865bb5aa3034c36a4f55ded02adae1bea97a52f39abd490d5c1b966",
+      "instances": 1852,
       "warnings": 4,
       "scope": "Exact source startup visibility; hidden alternatives remain in full archive."
     }
@@ -1411,5 +1411,49 @@
   "startupCarAsset": "OriginalStartupCar.glb",
   "startupGarageAsset": "OriginalStartupGarage.glb",
   "startupCarNodes": 170,
-  "startupGarageNodes": 1896
+  "startupGarageNodes": 1815,
+  "deferredDeckAssets": [
+    {
+      "filename": "OriginalGarageB2.glb",
+      "nodes": 27,
+      "sourceVisibleNodes": 0,
+      "originalNodes": 27,
+      "bytes": 96508,
+      "sha256": "23b91c8b4259acf36b2695c2e7b8410e85efb3de1fcffbc7faaaa95ae47fa217",
+      "bindingSha256": "35ce51d809204ce653be4ed60841b2cc4d6e6fa930101c2e0b7715e057dc63d0",
+      "instances": 1761,
+      "warnings": 0,
+      "scope": "Original hidden storage-deck source subtree; load and activate only for the selected floor.",
+      "level": -12,
+      "sourceRoot": "7bdb8458-4087-41fd-b812-29d906643027"
+    },
+    {
+      "filename": "OriginalGarageB3.glb",
+      "nodes": 27,
+      "sourceVisibleNodes": 0,
+      "originalNodes": 27,
+      "bytes": 96508,
+      "sha256": "a544c8a68398c27afec3bade755d2eff6a32981ab023c25205189cff9113c5be",
+      "bindingSha256": "ec21f5c4b9164ae6398503288dcc6d7fc25254319b8c0aeda54c92d215748c33",
+      "instances": 1761,
+      "warnings": 0,
+      "scope": "Original hidden storage-deck source subtree; load and activate only for the selected floor.",
+      "level": -20,
+      "sourceRoot": "5febafdc-df43-45b0-ab10-891921838b39"
+    },
+    {
+      "filename": "OriginalGarageB4.glb",
+      "nodes": 27,
+      "sourceVisibleNodes": 0,
+      "originalNodes": 27,
+      "bytes": 94908,
+      "sha256": "9da458e63173f513a3f32f18d255fb9040894f2dff4a8f4896c5c3921b2831b9",
+      "bindingSha256": "242e43a1ed33746b9cce37c34e9cd52b790fd04676c0a0704e253c3ebe337d9b",
+      "instances": 1721,
+      "warnings": 0,
+      "scope": "Original hidden storage-deck source subtree; load and activate only for the selected floor.",
+      "level": -28,
+      "sourceRoot": "e4aca7b8-b7fc-41c1-b986-83053c0d1b5a"
+    }
+  ]
 }

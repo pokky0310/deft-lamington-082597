@@ -43,7 +43,8 @@ namespace World159.U04 {
             public Lamp[] lighting;public string[] assets;
         }
         public string schema,baseline,carAsset,startupCarAsset,startupGarageAsset;public int capturedNodes,representedNodes,sceneCount,startupCarNodes,startupGarageNodes;
-        public SceneRow[] scenes;
+        [Serializable] public sealed class DeckAsset { public string filename,sourceRoot;public int nodes,level; }
+        public SceneRow[] scenes;public DeckAsset[] deferredDeckAssets;
         public static NativeSceneIndex Load(){
             var a=Resources.Load<TextAsset>("World159/U04/native-scene-index");
             if(a==null)throw new InvalidOperationException("Original scene index not staged");

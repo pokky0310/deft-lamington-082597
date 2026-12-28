@@ -18,10 +18,11 @@ r=json.loads((q.u03/"native-export-report.json").read_text())
 index=json.loads((q.extra/"native-scene-index.json").read_text())
 assert index["representedNodes"]==index["capturedNodes"]==29298
 dest=q.unity/"Assets/Models/World159/Captured"
-for rows,base in [(r,q.u03),(index["additionalAssets"]+index["startupAssets"],q.extra)]:
+for rows,base in [(r,q.u03),(index["additionalAssets"]+index["startupAssets"]+index["deferredDeckAssets"],q.extra)]:
     for x in rows:
         p=base/x["filename"];b=p.with_suffix(".binding.json")
         copy(p,dest/p.name,x["sha256"]);copy(b,dest/b.name,x["bindingSha256"])
+assert sha(q.mechanics)=="668f54cf816d73c45c7f8cf0edb2ea439abe0b1fce67ab43256861bdefbb15e3", "Mechanics must be the exact verified owner checkpoint"
 m=json.loads(q.mechanics.read_text())
 assert m["schema"]=="W159_ORIGINAL_MECHANICS_1" and m["stats"]=={"surfaces":78,"basementSteps":22,"walls":534,"dynamic":10}
 for x in m["walls"]+m["dynamic"]:x.setdefault("meshIndex",-1)
@@ -36,4 +37,4 @@ def write_json(t,data):
     if t.exists():assert t.read_bytes()==b,("Different asset; preserve existing",str(t))
     else:t.write_bytes(b)
 write_json(resources/"mechanics.json",m);copy(q.extra/"native-scene-index.json",resources/"native-scene-index.json")
-print("STAGED",len(r)+len(index["additionalAssets"])+len(index["startupAssets"]),"GLB and bindings;",index["representedNodes"],"nodes; garage origin",origin, "floor/obstacles",m["stats"])
+print("STAGED",len(r)+len(index["additionalAssets"])+len(index["startupAssets"])+len(index["deferredDeckAssets"]),"GLB and bindings;",index["representedNodes"],"nodes; garage origin",origin, "floor/obstacles",m["stats"])

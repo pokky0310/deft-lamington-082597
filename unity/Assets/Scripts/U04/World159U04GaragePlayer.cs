@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 namespace World159.U04 {
@@ -11,7 +12,7 @@ namespace World159.U04 {
         public Transform cabin;
         [Serializable] public sealed class Door {public Transform node;public int sign,end;public float level;public bool landing;}
         public Door[] doors;
-        public GameObject deckB2,deckB3;
+        readonly Dictionary<int,GameObject> deckRoots=new Dictionary<int,GameObject>();readonly HashSet<int> deckLoading=new HashSet<int>();
         public Camera view;
         public Light[] garageLights,residenceLights;
         MechanicsData source;readonly GarageState state=new GarageState();World159Avatar avatar;
@@ -26,7 +27,7 @@ namespace World159.U04 {
             try{
                 source=MechanicsData.Load();origin=source.GarageOrigin;feet=source.Spawn;
                 if(garageRoot==null||cabin==null||carRoot==null||view==null)throw new InvalidOperationException("Missing source assembly references");
-                garageRoot.SetActive(true);SceneManager.sceneLoaded+=ResidenceLoaded;
+                garageRoot.SetActive(true);SceneManager.sceneLoaded+=SceneLoaded;
                 if(residenceRoot)residenceRoot.SetActive(false);if(physicsRoot)physicsRoot.SetActive(true);
                 garageRoot.transform.position=origin;
                 carRoot.transform.SetPositionAndRotation(source.CarSpawn,source.CarRotation);
@@ -76,6 +77,22 @@ namespace World159.U04 {
             try{residenceLoading=true;var op=SceneManager.LoadSceneAsync(residenceScene,LoadSceneMode.Additive);if(op==null)throw new InvalidOperationException("Residence scene was not included in build settings");}
             catch(Exception e){residenceLoading=false;pendingDestination=null;Notice("住宅データの読み込みが必要です");Debug.LogException(e);}
         }
+        void SceneLoaded(Scene scene,LoadSceneMode mode){
+            if(scene.name==residenceScene){ResidenceLoaded(scene,mode);return;}
+            foreach(var root in scene.GetRootGameObjects()){
+                var deck=root.GetComponent<World159U04StorageAnchor>();if(deck==null)continue;
+                deckRoots[deck.level]=deck.sourceRoot;deckLoading.Remove(deck.level);deck.sourceRoot.SetActive(false);
+                if(pendingDestination.HasValue&&Math.Abs(pendingDestination.Value-deck.level)<.01){var dest=pendingDestination.Value;pendingDestination=null;SelectFloor(dest);}
+                return;
+            }
+        }
+        void EnsureDeck(int level){
+            if(deckRoots.ContainsKey(level)||deckLoading.Contains(level))return;
+            string name=level==-12?"GarageB2":"GarageB3";
+            var scene=SceneManager.GetSceneByName(name);if(scene.IsValid()&&scene.isLoaded){SceneLoaded(scene,LoadSceneMode.Additive);return;}
+            try{deckLoading.Add(level);var op=SceneManager.LoadSceneAsync(name,LoadSceneMode.Additive);if(op==null)throw new InvalidOperationException("Storage deck scene not included");}
+            catch(Exception e){deckLoading.Remove(level);pendingDestination=null;Notice("地下フロアの読み込みが必要です");Debug.LogException(e);}
+        }
         void ResidenceLoaded(Scene scene,LoadSceneMode mode){
             if(scene.name!=residenceScene)return;
             var anchor=Array.Find(scene.GetRootGameObjects(),g=>g.GetComponent<World159U04ResidenceAnchor>()!=null);
@@ -85,6 +102,7 @@ namespace World159.U04 {
             residenceLoading=false;if(pendingDestination.HasValue){double floor=pendingDestination.Value;pendingDestination=null;SelectFloor(floor);}
         }
         void SelectFloor(double level){
+            if((level==-12||level==-20)&&state.InPassenger&&!deckRoots.ContainsKey((int)level)){pendingDestination=level;EnsureDeck((int)level);Notice("地下フロアを読み込み中");return;}
             if(level==GarageRules.HouseLevel&&state.InPassenger&&!residenceRoot){pendingDestination=level;EnsureResidence();Notice("住宅を読み込み中");return;}
             if(GarageRules.RequestLift(state,level)){velocity=Vector3.zero;jumpTime=-1;Notice("エレベーター移動中");}else Notice("エレベーター内で階を選択");
         }
@@ -98,8 +116,7 @@ namespace World159.U04 {
             bool house=state.AtHouse||state.InPassenger&&state.PassengerY>3.0;
             // Pre-enable residence during ascent; source garage remains visible for the connected cabin.
             if(residenceRoot&&residenceRoot.activeSelf!=house){residenceRoot.SetActive(house);SetAreaLighting(house);}
-            if(deckB2)deckB2.SetActive(!state.AtHouse&&(state.InPassenger?Math.Abs(state.PassengerY+12)<2:state.WalkFloor==-12));
-            if(deckB3)deckB3.SetActive(!state.AtHouse&&(state.InPassenger?Math.Abs(state.PassengerY+20)<2:state.WalkFloor==-20));
+            foreach(var d in deckRoots)d.Value.SetActive(!state.AtHouse&&(state.InPassenger?Math.Abs(state.PassengerY-d.Key)<2:state.WalkFloor==d.Key));
         }
         void Update(){
             if(!ready)return;
@@ -179,6 +196,6 @@ namespace World159.U04 {
             GUI.DrawTexture(new Rect(Screen.width*.5f-2,Screen.height*.5f-2,4,4),pixel);
         }
         void OnApplicationFocus(bool focused){if(!focused){moveFinger=lookFinger=runFinger=-1;move=stick=Vector2.zero;run=false;velocity=Vector3.zero;}}
-        void OnDestroy(){SceneManager.sceneLoaded-=ResidenceLoaded;avatar?.Dispose();if(pixel)Destroy(pixel);}
+        void OnDestroy(){SceneManager.sceneLoaded-=SceneLoaded;avatar?.Dispose();if(pixel)Destroy(pixel);}
     }
 }

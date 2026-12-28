@@ -22,8 +22,8 @@ assets, traffic/mission logic and Unity runtime parity remain unverified.
   The separately rendered garage is placed at the origin offset, not at (0,0,0).
 - Original startup vehicle: 170 actually visible source nodes, 417,464 bytes;
   full 5,422-node, 185,449,148-byte variant collection is preserved separately.
-  The native startup garage has all 1,809 visible source nodes plus 87 required
-  hidden source elevator/storage nodes, 97,358,388 bytes (full capture 138,670,252).
+  The native startup garage has all 1,809 visible source nodes plus 6 required
+  hidden source elevator mechanism nodes, 97,091,928 bytes (full capture 138,670,252).
   These are actual asset file reductions, **not** measured runtime RAM/FPS.
 
 ## Rebuild/stage from the pinned owner checkpoints
@@ -39,7 +39,7 @@ python original-mechanics/verify_mechanics.py MECHANICS/mechanics.json
 python original-mechanics/stage_unity.py U03_ASSETS U04_ASSETS MECHANICS/mechanics.json unity
 ```
 Staging verifies every GLB and binding SHA-256, preserves different existing
-files and includes the full asset set plus lightweight startup variants.
+files and includes the full asset set plus lightweight startup variants and separate original B2/B3/B4 storage decks.
 The exact capture indices/reports are committed, not the large binary archives.
 
 ## Native assembly (developer stage, do not release yet)
@@ -48,7 +48,7 @@ The existing U02 scenes remain intact. In actual Unity 6000.0.60f1 with glTFast
 6.22.0, WORLD159 > U04 > Assemble original garage and residence imports and
 validates the original GLB bindings and creates separate GarageResidence and
 Residence scenes. Residence is streamed additively when approaching the lift,
-not part of initial resources. The assembler uses the actual original source
+not part of initial resources. The original B2/B3/B4 deck assets also stay separate; B2/B3 load before passenger lift movement, while B4 is reserved for the later parking system. The initial garage instance transformations drop from 7,095 to 1,852 (5,243 deferred). The assembler uses the actual original source
 elevator cabin and ten door-leaf pivots; floor selection uses 1F/B1/B2/B3 and
 the original closing/moving/opening timings. The native motor ports the original
 walking dead zone, 1.85/5.0 m/s speeds, 7.5 cm movement substeps, 1.05 m jump

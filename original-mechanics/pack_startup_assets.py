@@ -29,7 +29,15 @@ def create(root,name,reset,keep_hidden,original):
  b=target.with_suffix('.binding.json');assert {v['uuid'] for v in json.loads(b.read_text())['nodes']}==kept
  return {'filename':target.name,'nodes':len(kept),'sourceVisibleNodes':len(actual_visible(root)),'originalNodes':len(json.loads(original.with_suffix('.binding.json').read_text())['nodes']),'originalBytes':original.stat().st_size,'bytes':target.stat().st_size,'sha256':sha(target),'bindingSha256':sha(b),'instances':p.instance_count,'warnings':len(p.warn),'scope':'Exact source startup visibility; hidden alternatives remain in full archive.'}
 assets.append(create(source['carRoot'],'OriginalStartupCar',True,set(),q.u03/'OriginalRuntimeVehicles.glb'))
-assets.append(create(source['scenes'][4]['root'],'OriginalStartupGarage',False,{'B2 storage deck','B3 storage deck','B4 storage deck','Passenger lift / 1F B1 B2 B3','Suspended elevator cradle / stays in shaft','Grating lift and shuttle'},q.extra/'OriginalGarageScene.glb'))
+assets.append(create(source['scenes'][4]['root'],'OriginalStartupGarage',False,{'Passenger lift / 1F B1 B2 B3','Suspended elevator cradle / stays in shaft','Grating lift and shuttle'},q.extra/'OriginalGarageScene.glb'))
+deferred=[]
+garage_root=source['scenes'][4]['root']
+for floor,level in (('B2',-12),('B3',-20),('B4',-28)):
+    ids=[x for x in n[garage_root]['children'] if n[x]['name']==floor+' storage deck']
+    assert len(ids)==1
+    d=create(ids[0],'OriginalGarage'+floor,False,{floor+' storage deck'},q.extra/'OriginalGarageScene.glb')
+    d['level']=level;d['sourceRoot']=ids[0];d['originalNodes']=d['nodes'];d.pop('originalBytes',None);d['scope']='Original hidden storage-deck source subtree; load and activate only for the selected floor.';deferred.append(d)
+index['deferredDeckAssets']=deferred
 index['startupAssets']=assets;index['startupCarAsset']=assets[0]['filename'];index['startupGarageAsset']=assets[1]['filename'];index['startupCarNodes']=assets[0]['nodes'];index['startupGarageNodes']=assets[1]['nodes']
 (q.extra/'native-scene-index.json').write_text(json.dumps(index,ensure_ascii=False,indent=2)+'\n')
-print(json.dumps(assets,indent=2))
+print(json.dumps({"startup":assets,"deferred":deferred},indent=2))

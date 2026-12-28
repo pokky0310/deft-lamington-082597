@@ -1,0 +1,10 @@
+{
+  "workflowRun": 52263898840,
+  "sourceGroundCases": 14400,
+  "sourcePredicatesPerCase": 2,
+  "liftFrames": 1561,
+  "pureCSharpRuleParity": "passed",
+  "syntaxFiles": 8,
+  "unityEngineCompilation": false,
+  "unityPlayMode": false
+}
