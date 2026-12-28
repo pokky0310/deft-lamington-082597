@@ -1,0 +1,34 @@
+name: WORLD159 U04 original collision and spawn capture
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-mechanics/**'
+      - '.github/workflows/world159-mechanics-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world159-original-mechanics
+  cancel-in-progress: true
+jobs:
+  original-mechanics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated renderer
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Capture original collision and spawn state
+        run: node original-mechanics/run_mechanics.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-original-mechanics-capture
+          path: original-mechanics-results/
+          retention-days: 3
