@@ -1,0 +1,33 @@
+name: WORLD159 U13 environment source behavior evidence
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - '.github/workflows/world159-u13-environment-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-environment-evidence:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: WORLD159-original-linked-environment-functions
+          run-id: 52350380127
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: evidence
+      - name: Verify and expose original source behavior fragments
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          d=json.load(open('evidence/functions.json'))
+          for row in d['env']:
+           source=row['text']
+           assert hashlib.sha256(source.encode()).hexdigest()==row['sha256']
+           print('ENV_SOURCE_META',row['url'],len(source),row['sha256'])
+           if row['url'].startswith('pinned-inline-'):
+            for i in range(0,len(source),3500):
+             print('ENV_SOURCE_FRAGMENT',json.dumps({'url':row['url'],'offset':i,'source':source[i:i+3500]},ensure_ascii=False))
+          PY
