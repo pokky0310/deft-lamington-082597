@@ -26,6 +26,7 @@ namespace World159.U08 {
         public ActivityPoint Target=>run.Target;
         public int RequestedAirCount=>airCount;public int RequestedShipCount=>shipCount;public bool PoliceEnabled=>police.Enabled;
         public string SelectedActivity=>Ready?data.catalog[selected].id:"urban";
+        public string DebugSummary {get{if(!Ready)return "飛行機 -- / 船 --";string plane="--",ship="--";if(EffectiveAircraftCount>0){var p=air.Plane(0,clock);plane=p.phase+" "+p.x.ToString("0.0")+","+p.z.ToString("0.0");}if(EffectiveShipCount>0&&data.routes.Length>0){var p=AircraftRoutes.Ship(data.routes[0],clock,data.shipSurface);ship=p.x.ToString("0.0")+","+p.z.ToString("0.0");}return "飛行機1 "+plane+" · 船1 "+ship;}}
         public int EffectiveAircraftCount=>Math.Min(airCount,quality==0?4:12);public int EffectiveShipCount=>Math.Min(shipCount,quality==0?2:6);
         public void SetRequestedCounts(int air,int ships,int budget){airCount=Mathf.Clamp(air,0,12);shipCount=Mathf.Clamp(ships,0,6);quality=Mathf.Clamp(budget,0,2);accumulator=1;}
         public void SetPolice(bool value){police.Enable(value);if(!value&&traffic&&traffic.Simulation!=null)traffic.Simulation.PoliceTargetId=-1;}

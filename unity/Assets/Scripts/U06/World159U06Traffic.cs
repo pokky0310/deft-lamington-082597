@@ -31,7 +31,9 @@ namespace World159.U06 {
         public int MapCorner=>map!=null?map.Corner:mapCorner;public int MapSize=>map!=null?map.Size:mapSize;
         public void SetMapLayout(int corner,int size){mapCorner=Mathf.Clamp(corner,0,3);mapSize=Mathf.Clamp(size,0,2);if(map!=null)map.SetLayout(mapCorner,mapSize);}
         public void SetTrafficCount(int requested){requested=Mathf.Clamp(requested,0,150);if(sim!=null&&count!=requested)ChangeCount(requested);}
-        public int VisibleTrafficCount=>visible.Count;
+        public int VisibleTrafficCount=>Math.Min(visible.Count,renderLimit);
+        public string DebugSummary {get{if(sim==null||sim.cars.Length==0)return "CPU車両 --";var a=sim.cars[0];return "CPU1 "+a.pose.x.ToString("0.0")+","+a.pose.z.ToString("0.0")+" 速度 "+a.v.ToString("0.0")+" · 表示 "+VisibleTrafficCount+"/"+sim.cars.Length;}}
+        public string SignalDebugSummary {get{if(sim==null||sim.data.approaches.Length==0)return "信号 --";var a=sim.data.approaches[0];return "信号 "+a.id+" "+sim.SignalPhase(a)+" · 警戒対象 "+(sim.PoliceTargetId<0?"--":sim.PoliceTargetId.ToString());}}
         public bool ConsumeMapTouch(Vector2 p)=>driver&&driver.Outdoor&&map!=null&&map.Consume(p);
         static Pose Source(Vector3 p,double yaw=0)=>new Pose(p.x,-p.z,yaw);
         static Quaternion Rot(double yaw)=>Quaternion.Euler(0,(float)(180-yaw*Mathf.Rad2Deg),0);

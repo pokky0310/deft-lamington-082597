@@ -133,15 +133,17 @@ namespace World159.U12 {
             if(Mathf.Abs(next-scaleApplied)>.001f){scaleApplied=next;ScalableBufferManager.ResizeBuffers(next,next);}
         }
         void ApplyAll(){
-            ApplyGraphics();ApplyTraffic();ApplyMap();ApplyActivities();ApplyMarine();AudioListener.volume=model.Number("p4-volume");
+            ApplyGraphics();ApplyTraffic();ApplyMap();ApplyActivities();ApplyMarine();ApplyBuildingCollision();AudioListener.volume=model.Number("p4-volume");
         }
         void ApplyTraffic(){if(player.driver&&player.driver.traffic)player.driver.traffic.SetTrafficCount(Mathf.RoundToInt(model.Number("trafficCount55")));}
         void ApplyMap(){if(player.driver&&player.driver.traffic)player.driver.traffic.SetMapLayout(Array.IndexOf(CornerValues,model.Get("mapCorner60")),Array.IndexOf(SizeValues,model.Get("mapSize60")));}
         void ApplyActivities(){if(player.activities){player.activities.SetRequestedCounts(Mathf.RoundToInt(model.Number("planes58")),Mathf.RoundToInt(model.Number("shipCount62")),GraphicsBudget);player.activities.SetPolice(model.Bool("police62"));player.activities.SelectActivity(model.Get("activitySelect62"));}}
         void ApplyMarine(){if(player.marine)player.marine.SetFishBudget(Mathf.RoundToInt(model.Number("fish58")));}
+        void ApplyBuildingCollision(){if(player.driver)player.driver.SetBuildingCollision(model.Bool("buildingCollision118"));}
         void Apply(SourceControl spec){
             switch(spec.adapter){
-              case "graphics":ApplyGraphics();ApplyActivities();break;
+              case "graphics":if(spec.id=="p4-auto")model.Set("quality",model.Bool("p4-auto")?"auto":"standard");else if(spec.id=="quality")model.Set("p4-auto",model.Get("quality")=="auto"?"true":"false");ApplyGraphics();ApplyActivities();break;
+              case "collision":ApplyBuildingCollision();break;
               case "traffic":ApplyTraffic();break;
               case "map":ApplyMap();break;
               case "activity":ApplyActivities();break;
@@ -347,6 +349,7 @@ namespace World159.U12 {
             if(!Ready||captureFrame||Event.current.type!=EventType.Repaint)return;Style();GUI.depth=-250;
             if(layoutOpen){DrawLayout();return;}
             if(Open)DrawPanel();else if(!(player.parking&&(player.parking.MenuOpen||player.parking.Following)||player.activities&&player.activities.MenuOpen||player.driver&&player.driver.traffic&&player.driver.traffic.MapOpen))Bar(Actual("settingsButton",Driving),"設定",false,true,Opacity("settingsButton",Driving));
+            if(!hudHidden&&!Open&&(model.Bool("debugToggle62")||model.Bool("trafficDebug55"))){var area=Safe();var d=player.driver;var t=d?d.traffic:null;var a=player.activities;var r=new Rect(area.x+10*K,area.y+79*K,370*K,95*K);Fill(r,new Color(.04f,.08f,.11f,.83f));string info="";if(model.Bool("debugToggle62")){info="接触 "+(d?d.CollisionHits:0)+" · "+(d?d.LastCollision:"なし");if(t)info+="\n"+t.DebugSummary;if(a)info+="\n"+a.DebugSummary;}if(model.Bool("trafficDebug55")&&t)info+="\n"+t.SignalDebugSummary;var debugStyle=new GUIStyle(small){wordWrap=true,alignment=TextAnchor.UpperLeft};GUI.Label(new Rect(r.x+6*K,r.y+4*K,r.width-12*K,r.height-8*K),info,debugStyle);}
             if(!hudHidden&&!Open&&model.Bool("telemetryToggle59")){var s=Safe();var p=player.driver&&player.driver.Mounted?player.carRoot.transform.position:player.Feet;GUI.Label(new Rect(s.x+10*K,s.y+45*K,420*K,30*K),"X "+p.x.ToString("0.0")+"  Y "+p.y.ToString("0.0")+"  Z "+(-p.z).ToString("0.0")+"  方位 "+player.CameraYaw.ToString("0.0"),small);}
             if(Time.unscaledTime<noticeUntil){var s=Safe();var r=new Rect(s.center.x-190*K,s.yMax-48*K,380*K,36*K);Bar(r,notice);}
         }

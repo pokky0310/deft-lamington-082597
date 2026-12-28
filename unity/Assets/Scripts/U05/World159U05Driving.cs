@@ -19,6 +19,8 @@ namespace World159.U05 {
         
         public DrivePhase Phase{get;private set;}
         public bool Mounted{get;private set;}
+        public bool BuildingCollision{get;private set;}=true;public int CollisionHits{get;private set;}public string LastCollision{get;private set;}="なし";
+        public void SetBuildingCollision(bool enabled){BuildingCollision=enabled;if(morph)morph.BuildingCollision=enabled;}
         public bool Outdoor=>Phase==DrivePhase.Outside;
         public bool Transferring=>Phase!=DrivePhase.Garage&&Phase!=DrivePhase.Outside;
         public bool WantsResidence=>Mounted||Phase!=DrivePhase.Garage;
@@ -122,9 +124,11 @@ namespace World159.U05 {
         }
         bool Obstacle(Vector3 from,Vector3 to,Quaternion rot){
             Vector3 d=to-from;float distance=d.magnitude;
-            if(traffic&&traffic.Blocks(from,to,rot))return true;
+            if(traffic&&traffic.Blocks(from,to,rot)){LastCollision="CPU車両";return true;}
             if(distance<.0001f)return false;
-            return Physics.BoxCast(from+Vector3.up*.05f,new Vector3(1.09f,.62f,2.275f),d/distance,rot,distance,World159U05World.ObstacleMask|ResidencePhysics.ObstacleMask,QueryTriggerInteraction.Ignore);
+            int mask=ResidencePhysics.ObstacleMask|(BuildingCollision?World159U05World.ObstacleMask:0);
+            float halfW=fleet?Mathf.Clamp(fleet.VehicleWidth*.5f,.4f,4):1.09f,halfL=fleet?Mathf.Clamp(fleet.VehicleLength*.5f,.7f,8):2.275f;
+            if(Physics.BoxCast(from+Vector3.up*.05f,new Vector3(halfW,.62f,halfL),d/distance,rot,out var hit,distance,mask,QueryTriggerInteraction.Ignore)){LastCollision=hit.collider?hit.collider.name:"障害物";return true;}return false;
         }
         void Drive(float dt,Vector2 move,bool brake){
             int n=Mathf.Max(1,Mathf.CeilToInt(dt/(1f/60f)));float step=dt/n;
@@ -137,7 +141,7 @@ namespace World159.U05 {
                     Speed=0;Status="走行可能な元の路面範囲に戻ってください";break;
                 }
                 target.y=Mathf.Lerp(target.y,avg,1-Mathf.Exp(-12*step));
-                if(Obstacle(car.transform.position,target,rotation)){if(Math.Abs(Speed)>.5)LandCollision?.Invoke();Speed=0;Status="障害物";break;}
+                if(Obstacle(car.transform.position,target,rotation)){if(Math.Abs(Speed)>.5){CollisionHits++;LandCollision?.Invoke();}Speed=0;Status="障害物";break;}
                 yaw=nextYaw;car.transform.SetPositionAndRotation(target,rotation*Quaternion.Euler(Mathf.Clamp(.16f*(rear-front),-.18f,.18f)*Mathf.Rad2Deg,0,-Mathf.Clamp(.11f*(left-right),-.14f,.14f)*Mathf.Rad2Deg));
                 double distance=Math.Sqrt((next.X-upper.X)*(next.X-upper.X)+(next.Z-upper.Z)*(next.Z-upper.Z));
                 if(distance>6.5)armed=true;

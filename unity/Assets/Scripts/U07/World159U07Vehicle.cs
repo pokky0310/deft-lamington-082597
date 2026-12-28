@@ -10,7 +10,7 @@ namespace World159.U07 {
         double flight,flightStart,flightEnd,vertical,clock,landingY,landingStartY,roll,pitch;
         bool landing,seaLaunch,surfacing; float liftInput;
         readonly RaycastHit[] hits=new RaycastHit[64];
-        public bool Ready{get;private set;}
+        public bool Ready{get;private set;}public bool BuildingCollision=true;
         public bool Special=>Ready&&(target!=NexusMode.Land||landing||rig.State.Progress<1);
         public bool Transforming=>Ready&&rig.State.Progress<.999999;
         public NexusMode Mode=>target;
@@ -49,7 +49,7 @@ namespace World159.U07 {
         bool Blocked(Vector3 before,Vector3 after,double yaw,bool aerial){
             Vector3 d=after-before;float len=d.magnitude;if(len<.0001f)return false;
             var half=aerial?new Vector3(2.4f,.72f,2.4f):new Vector3(2.51f,.7f,2.51f);
-            return Physics.BoxCast(before+Vector3.up*.55f,half,d/len,Rotation(yaw),len,World159U05World.ObstacleMask|ResidencePhysics.ObstacleMask,QueryTriggerInteraction.Ignore);
+            return Physics.BoxCast(before+Vector3.up*.55f,half,d/len,Rotation(yaw),len,(BuildingCollision?World159U05World.ObstacleMask:0)|ResidencePhysics.ObstacleMask,QueryTriggerInteraction.Ignore);
         }
         public bool FlightToggle(double speed,double yaw){
             if(!Ready||Transforming||landing){Status="変形完了までお待ちください";return false;}
