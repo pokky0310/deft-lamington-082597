@@ -1,14 +1,14 @@
 {
   "baseline": "WORLD159 Stage207",
   "sourceSha256": "e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",
-  "nativeStage": "U10",
+  "nativeStage": "U11-source-visual-rig",
   "fullGameVerified": false,
-  "status": "BLOCKED: U10 source parking/land fleet implemented; complete original feature inventory, non-NEXUS morphs, editor and device QA remain unverified",
+  "status": "INCOMPLETE: U11 original source mode capture and native sampled visual rig authored; actual Unity import, integration of all vehicle movement modes, original HUD/settings, whole-game and device testing remain outstanding",
   "checks": {
     "same_city_and_terrain_layout": "original_assets_captured_and_native_streaming_implemented_editor_not_run",
     "house_geometry_and_collision": "source_data_and_rule_tests_pass_editor_not_run",
     "house_interior_exterior_seamless_and_lifts": "native_U04_U05_implemented_editor_not_run",
-    "garage_B1_B4_and_vehicles": "U10 original 26 parking IDs, 27 separately staged land assets, B4 source storage, B1 six-slot layout and source vehicle pose; dynamic mechanism detail, full morphs/customization, Unity Play Mode and device not verified",
+    "garage_B1_B4_and_vehicles": "U10 land fleet + U11 original visual union data (27 cars, 951 samples), source pose player and editor QA authored; mode physics and full integration not verified",
     "character_animations_and_camera": "native_player_controls_and_source_camera_adapted_editor_not_run",
     "same_mobile_HUD_and_settings": "partial_native_touch_HUD_minimap_and_activity_menu_not_full_parity",
     "traffic_aircraft_boats_and_missions": "U06_U08_source_motion_and_activity_rule_tests_pass_editor_not_run",
@@ -37,6 +37,11 @@
     "U10_source_visible_nodes": 5102,
     "U10_fleet_assets": 27,
     "U10_original_parking_plans": 104,
-    "U10_original_parking_poses": 2704
+    "U10_original_parking_poses": 2704,
+    "U11_original_mode_fleet": 27,
+    "U11_source_union_nodes": 6949,
+    "U11_source_visual_frames": 951,
+    "U11_source_dynamic_vertex_bytes": 90720,
+    "U11_timeline_bracket_tests": 50000
   }
 }

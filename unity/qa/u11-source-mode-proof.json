@@ -1,0 +1,836 @@
+{
+  "schema": "W159_U11_CAPTURE_PROOF_1",
+  "sourceSha": "e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",
+  "sourceCaptureRun": 52343051900,
+  "sourceCaptureArtifact": 18070561814,
+  "unionCaptureRun": 52344404102,
+  "unionSourceEvidenceArtifact": 18069634919,
+  "unionNativeAssetsArtifact": 18071965294,
+  "sourceModeRows": [
+    {
+      "id": "manta",
+      "frames": 34,
+      "unionNodes": 263,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 28155536,
+      "sha256": "706ebed87cd74205112caef19d8b8d7ca72c85c6f0894aa6d6eeb16ed167c7ad"
+    },
+    {
+      "id": "manta-classic",
+      "frames": 34,
+      "unionNodes": 108,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 6460144,
+      "sha256": "c4a49637c3e477c3d8a3ad5db881fe4bcd8e3c297bc678abb74b3248ae15dc9c"
+    },
+    {
+      "id": "morphis01",
+      "frames": 45,
+      "unionNodes": 420,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 31385016,
+      "sha256": "a8df50cdc472be02afa30e4817323f28f26ad2739ecbb73e512beeedcb92efde"
+    },
+    {
+      "id": "aconcept95",
+      "frames": 45,
+      "unionNodes": 1187,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 19301808,
+      "sha256": "57289cf852ca3877d0f840bd0cbea91a0de2e864e957cd62a7b4329acbcd7275"
+    },
+    {
+      "id": "fractal01",
+      "frames": 45,
+      "unionNodes": 1063,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 5940916,
+      "sha256": "1ee222b1208717ac07a202b7370aad668d6612af681f485072249838183ed3c9"
+    },
+    {
+      "id": "prism03",
+      "frames": 34,
+      "unionNodes": 57,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 50800,
+      "sha256": "01c6d6e2290236271b1b79b6057e2a2f0be55cc105b2532bdad43ecb6f5350fa"
+    },
+    {
+      "id": "nexus01",
+      "frames": 34,
+      "unionNodes": 182,
+      "dynamicBytes": 90720,
+      "omitted": 0,
+      "rawGeometryBytes": 321448,
+      "sha256": "ffa76f38838b058b488b2fb624e1f41a16e67613bc9634446dab74149c9b2396"
+    },
+    {
+      "id": "concept",
+      "frames": 34,
+      "unionNodes": 144,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 9415770,
+      "sha256": "a1ba2bca23c5bbfbd3aed06cabfcfddeca69f4f1482b3cf1113e42ec9f56531c"
+    },
+    {
+      "id": "arc",
+      "frames": 34,
+      "unionNodes": 259,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 1222084,
+      "sha256": "d4769497418ae57c6275c4f8d223cf429bceeeac0559f3f0c329775c7ad48671"
+    },
+    {
+      "id": "rill",
+      "frames": 34,
+      "unionNodes": 175,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3716728,
+      "sha256": "5c80d79960f8a0820ec55efdc484feda00871ae2d72ff20ac0adbfcd20ad49db"
+    },
+    {
+      "id": "forge",
+      "frames": 34,
+      "unionNodes": 180,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3800912,
+      "sha256": "7636c2eb38c02d82e2d19cd2b2f17e61b50c07d2b2d32d5ab63f90293db8bf98"
+    },
+    {
+      "id": "harbor",
+      "frames": 34,
+      "unionNodes": 179,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3756008,
+      "sha256": "6a3682555c53c772950758127daf8e0ade9ed3afb47ff0d101efb7de7a67ca30"
+    },
+    {
+      "id": "kumo",
+      "frames": 34,
+      "unionNodes": 177,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3749528,
+      "sha256": "5927eb00e5cd7e4f1da5e22d3bc8d172eb48953a89da0d31811de4e9c16e10de"
+    },
+    {
+      "id": "sprint",
+      "frames": 34,
+      "unionNodes": 187,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3772040,
+      "sha256": "d5d393ccec6f0fdb4ed2ec620ef1b6253a938a209bb78f3c89ea2e8cd023811a"
+    },
+    {
+      "id": "halo",
+      "frames": 34,
+      "unionNodes": 197,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3745976,
+      "sha256": "9c8af9913f0c50bf71745989c9650dd78b7a61b36ec309b7060d5713fe8318fa"
+    },
+    {
+      "id": "ridge",
+      "frames": 34,
+      "unionNodes": 179,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3756008,
+      "sha256": "ffae6da87390bcf5f18919c53c38bf25d4b910412c36df17317b87877ba718f5"
+    },
+    {
+      "id": "parcel",
+      "frames": 34,
+      "unionNodes": 179,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3756008,
+      "sha256": "7c18a715110861c42d37a80cc234003222ab60c188107ac2a45d4ad1a4c0e6d3"
+    },
+    {
+      "id": "triad",
+      "frames": 34,
+      "unionNodes": 170,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3756008,
+      "sha256": "2db18b050f8324e7c63caab8044579158e24a5f96e1043de93736ecaf5b85c19"
+    },
+    {
+      "id": "aureole",
+      "frames": 34,
+      "unionNodes": 197,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3745976,
+      "sha256": "c1bc0201732d1d4d369b1a3639506a0b0bcd08f4d324095ec1d3c1696c1a670e"
+    },
+    {
+      "id": "kestrel",
+      "frames": 34,
+      "unionNodes": 187,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3772040,
+      "sha256": "5a7481e93e567c952852d13fbadc9153645c3ced776eb3b7e98e93271d908c1d"
+    },
+    {
+      "id": "tundra",
+      "frames": 34,
+      "unionNodes": 179,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3756008,
+      "sha256": "f149cf30f0a26ab4e6a4b0757b007d467f080ff0fee5ae11d6f79f92c07cedc9"
+    },
+    {
+      "id": "prism",
+      "frames": 34,
+      "unionNodes": 179,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3756008,
+      "sha256": "20b2b4fd6fc690ac38b6facb2fe9ae0fea124521060e48de999142c85ada1f53"
+    },
+    {
+      "id": "surge",
+      "frames": 34,
+      "unionNodes": 175,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3716728,
+      "sha256": "dcaedca42c4c9a9ab63c1734fbe1962f398c611672b80cef7093bc13861cd56c"
+    },
+    {
+      "id": "atlas",
+      "frames": 34,
+      "unionNodes": 197,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3745976,
+      "sha256": "2458d34a22d675db8eb09bf371322ba74a9e70af5bdbdb4a18aac94d3d2aa071"
+    },
+    {
+      "id": "quartz",
+      "frames": 34,
+      "unionNodes": 179,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3756008,
+      "sha256": "737b4d715e47a10f7788dcb75fbad385a0b549d4a6791acffcba7eda00409660"
+    },
+    {
+      "id": "helix",
+      "frames": 34,
+      "unionNodes": 170,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3756008,
+      "sha256": "8ac3064ccf35339cf22a69661e2d68082969d4260fab56611925557f4a89db47"
+    },
+    {
+      "id": "ore",
+      "frames": 34,
+      "unionNodes": 180,
+      "dynamicBytes": 0,
+      "omitted": 0,
+      "rawGeometryBytes": 3800912,
+      "sha256": "4cee676733eda7ed63da16c529f8b721c4d5c2e7001fd51221999f422808fb29"
+    }
+  ],
+  "nativePackRows": [
+    {
+      "id": "manta",
+      "nodes": 263,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 448150,
+      "glbSha": "5e64d3f9df96eda40ea30586603eca18b1f71f94b0a421c02d1092d7a547de0f",
+      "bindingSha": "9dc03956f0d848b964f4dfb41a9b83d218d9793511cdf057f85a5e466f289100",
+      "rigSha": "e6b21d311ffa42c07b720933550c877a6bfe95bfcbf247e0413ecac01f484386",
+      "bytes": 29099912,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 15,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "manta-classic",
+      "nodes": 108,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 269864,
+      "glbSha": "2cdb7787e5fdcbc86165e57697f4e244588af418389a63bb4e1f53ccd7ce45a6",
+      "bindingSha": "9ed6647a51676ad2e1a8617610cf1aa11cc9d62cc73ae14b54e3b39350b1a9ce",
+      "rigSha": "f9d8832ec4ed8a8d6a75c973623a50a882ab1fb7bc9ea5f8cf104501d9333a6e",
+      "bytes": 7254028,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "morphis01",
+      "nodes": 420,
+      "frames": 45,
+      "modes": 9,
+      "triangles": 1616328,
+      "glbSha": "aa71f024e84b3931bd3b4bb9982c1c8a50edf29a8983ede8fadc0ee5ff65bb73",
+      "bindingSha": "68f7e3ff389c11574eb39c3f58937ba4df5ddcce8965475db86743a5de79a28e",
+      "rigSha": "4619b36f31e66c5a6b1a5e112afd2eaf586192cb3bbc569efc05b0b5495b82ac",
+      "bytes": 31673060,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 1,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 3
+      }
+    },
+    {
+      "id": "aconcept95",
+      "nodes": 1187,
+      "frames": 45,
+      "modes": 9,
+      "triangles": 296264,
+      "glbSha": "a365e817810ed6e2b428ede763e40f92c845bb2e120eeb499cc50eba1e4aeabc",
+      "bindingSha": "469efc3f655ad69508cbc4e0a661bc059784625ce22dfb60c3f51693e605ecf1",
+      "rigSha": "29c6b198397a55d62308372143a98dcc06b852444cf30d554c288b8a9fc37224",
+      "bytes": 22630320,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "fractal01",
+      "nodes": 1063,
+      "frames": 45,
+      "modes": 9,
+      "triangles": 183762,
+      "glbSha": "82dfde6e077a4ebd058c9f453b176662636e20abb8331b24dcee24ba8e52f6da",
+      "bindingSha": "e99f7a01eda6ee5671b8903cfde5960b6d57e8a5a7b96e356fcb060cc86580a0",
+      "rigSha": "985a0f55e3fd20166f27f31856dd6d6ba987dbb0632e4df83beb65eb37d4d69f",
+      "bytes": 7052544,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "prism03",
+      "nodes": 57,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 1328,
+      "glbSha": "527e6163167ce9277b51e090420f1799bd9dd389ccf796e864a346b5e3563fd1",
+      "bindingSha": "432185c6d668f752e2d589ea1b4e4f4c52fbdcc24a145ef5463874df5fc5505c",
+      "rigSha": "d1924d33da989e6568b8b47ecb8a6494c7ee92e8702d4d8957043075287f9840",
+      "bytes": 87348,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "nexus01",
+      "nodes": 182,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 12988,
+      "glbSha": "3cdab83d61a281f007c33f6280f7d9459c729ea97d16b422ae605d64bd7222c9",
+      "bindingSha": "4d896d7c25f9e3782ce0a33129299a1c51644645b7175a73ab04e0ad66943fd7",
+      "rigSha": "902423a586f35ebe6ece7cc257586828fafc3982537d34df250e6df4254605c9",
+      "bytes": 481840,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "concept",
+      "nodes": 144,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 218147,
+      "glbSha": "7634ccf14bca739320365bd8fdb5acda53a74665fc9c78a214798d4ef1a0c90b",
+      "bindingSha": "758e5313cd0ed7093ef4d8454132462311ee72db6d75e989e4b235e6e6c6d0b2",
+      "rigSha": "d2bc9d281f71ccbecfc7627f030779c1c2477a00327d1b4cbbd6b215d1b3174a",
+      "bytes": 73058656,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "arc",
+      "nodes": 259,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 50642,
+      "glbSha": "553ae2f324971a00d5d9c56021b12c5b0680780614a4d6237f4e5b6065d33d47",
+      "bindingSha": "7792fc84d746c78d1884d116024e5145bc2add72db64fa75607dac44a8754df8",
+      "rigSha": "912331a331cbac173a86c6a54cfe4ab73b58ed0ccc8b40b55c890ac27df9acdc",
+      "bytes": 1403840,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "rill",
+      "nodes": 175,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 104984,
+      "glbSha": "6455b88cfe958d1ebd193675b58d3e2d248b9a124c4b333aa0791f8ee0698348",
+      "bindingSha": "f94db443d981d68e128f859b320756bfa1024d0cee09bb20b63ccce256913992",
+      "rigSha": "5500c1f4f308d73751a09ea869de3f77727d8cca4f00125a3c1db6fee84751f6",
+      "bytes": 50968804,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "forge",
+      "nodes": 180,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 109620,
+      "glbSha": "6e81ca9542f88f150a094495ade02664d41c5c38dd7e5ee5c367f63be489b929",
+      "bindingSha": "d03e37e0e42be509479cd70d1a85a19c928f2bcab9b3e92fd0cbc2a5dab88496",
+      "rigSha": "3effef7ce61f7a91205fb915bed2b16f62555c9154dc307828b40a7ea18c0459",
+      "bytes": 51057944,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "harbor",
+      "nodes": 179,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 107128,
+      "glbSha": "3a1a9f864312435d850a0b3a8b88f39cfffabd851b4e47db72bbc8e66139e4e5",
+      "bindingSha": "8d645f48e29bc6eb4fa5c85ac3135fa81ffa64c6e9bd9c2cbb0b4586ee72a368",
+      "rigSha": "f78accafb4796b80ed6ef696a238b455cfa8a278b36b62904308039e23a57e17",
+      "bytes": 51012292,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "kumo",
+      "nodes": 177,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 106848,
+      "glbSha": "01df4105dfabece4a4e0bb8e0ed3d3cff939ca6a7e60857a33154ecba0ea870d",
+      "bindingSha": "55e88121f7039739be0cfe70f97633698d911a4ce308e4e3ba979a43d2f95ab6",
+      "rigSha": "e417e0e818284449a71737dbcad5f710424a8b6ed2e3896d8ad2585178417a46",
+      "bytes": 51003656,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "sprint",
+      "nodes": 187,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 107688,
+      "glbSha": "6425e928452e78be13c10116d40bb1275629db43b115ff2fda086984246d6eec",
+      "bindingSha": "3b41a71829b51a78cae6f17951b5c459bc98055bca3ddd417ef13e1dbd5b233e",
+      "rigSha": "101d805b1ff4a9ea1d8923f2794e2c6a31d813b05f35137d3ba4be310cd75074",
+      "bytes": 51034340,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "halo",
+      "nodes": 197,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 106736,
+      "glbSha": "a7060c7c418b8d772ddf2584d84bfa89453e48b895a905025f398dcde2308ca0",
+      "bindingSha": "be4c81ac492707de5165d7fb0035f522c70d08bdeb92645f76c946c426dc3b21",
+      "rigSha": "28aaf5cb374f71fc8b31f6cfe965ea47e184f35820d086d4d7ee64ec5b482671",
+      "bytes": 51007340,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "ridge",
+      "nodes": 179,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 107128,
+      "glbSha": "dcb6661893ea46e63d98cabc48337e0ff9567deebed781ef37ab21d32e37a87a",
+      "bindingSha": "758979e92087969bdd710850c03f0cb47c74a2fdc847d1c0dc84d7ce1e9f3770",
+      "rigSha": "4d543769b5e7a88cd780a9cd75709030633d819738eeab01e50ae4e4fe7aa21d",
+      "bytes": 51012176,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "parcel",
+      "nodes": 179,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 107128,
+      "glbSha": "8052978136e0065c3e69f8d0a52fe18bc8027cc7043466746485f79c9f3af80a",
+      "bindingSha": "8609cfd30d148bcfa63318de665b6f050587a403e1e98a4c940053b1ef33ca50",
+      "rigSha": "9a385a978e99369fcf209aa514fd2232d0f0fc16dc6b0fbec65c0777d5006f7e",
+      "bytes": 51012364,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "triad",
+      "nodes": 170,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 107128,
+      "glbSha": "bef2fb5b32cbf6471bd43cd585957b091ca357b2f44ce3b2c7ca3c3035d87245",
+      "bindingSha": "dd1a5712b1c0513e8679b2fb2d7c47e7314ad25dc6dd641f5e378b76e89bb00b",
+      "rigSha": "ea6c338fb0a18392325b90aa760970b6bf9c2242c92cc2be29b755bdc9024787",
+      "bytes": 51009492,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "aureole",
+      "nodes": 197,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 106736,
+      "glbSha": "b6a9f12bf9551637edf1777a15cf7e5ad5e9bf6630c15246d0b96c10005b2455",
+      "bindingSha": "d6ba488944545e0fdf2f78767b358331d165e863ac6ee22f9f2b42f4607f1401",
+      "rigSha": "0d342d81ab854c426f5b57a8fb698bf3e0cc4e78fae40a1e9b3ad8fec250f979",
+      "bytes": 51007312,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "kestrel",
+      "nodes": 187,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 107688,
+      "glbSha": "5881a88e162791479e1506ae4ccf06ade5a5f646e5a512ecb081e6d5da74b6a7",
+      "bindingSha": "4a9067b4fb75c0134f7ef4b6529e7b17d6c0389c4b65094af46f2d3e4db30fbf",
+      "rigSha": "0340c81f7dd7db4b92c80395cf615b64df6050e4d6fbdfdafea837a0367a2bfc",
+      "bytes": 51033964,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "tundra",
+      "nodes": 179,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 107128,
+      "glbSha": "b30ba764373156cce50dc454c0084a2a61a4bdc41b3861208ffa7335295f3118",
+      "bindingSha": "31d8e4bd34220a3f3250d2d5a7de1a46934822ee3e498b0184db52a086ad71ce",
+      "rigSha": "0131dc8bcfe6a592c22ae1eb71a0a0ee8acd1bf2b67787d5f25d9f17e882dfba",
+      "bytes": 51012172,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "prism",
+      "nodes": 179,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 107128,
+      "glbSha": "abe39fb424aad48a5bd8ed7bf79c0995149b7ce9e5ce59049a5f1f8e85671b69",
+      "bindingSha": "537fbb15e5cd7e5757c1b2b04ba0d4d223e2a0d63069a2a9a6d09217ac1401b1",
+      "rigSha": "8850215d4a2e5d5ae389352048267a8e2b3f91adf97e9be8d2b901357ac7c09f",
+      "bytes": 51012636,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "surge",
+      "nodes": 175,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 104984,
+      "glbSha": "e58d3480bce29026a16231d308690c5e2a08901f5840a9922bef758eca0a6dae",
+      "bindingSha": "87b652899052687ff98c6bc5e5ab78c8aa910efafa3e4023b1943ef67ed25103",
+      "rigSha": "e1e96c10ed560730d66ee6f72fdc69d9c246de0d58c0623b0a368c05461f30b6",
+      "bytes": 50968708,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "atlas",
+      "nodes": 197,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 106736,
+      "glbSha": "3be34eb62a9494f2d03438b3582fd9f6eb340dc94640b86948528f7a3cfce23f",
+      "bindingSha": "7ca130a69b7fe09903e53efd0e877b871ca33bda0c2c58255a84700adec4f794",
+      "rigSha": "5c7d1365c66873a1cd5d68862c5b95b893d85980ca2323ecda243aecf2e49e16",
+      "bytes": 51007100,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "quartz",
+      "nodes": 179,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 107128,
+      "glbSha": "54d7eda647842de2b962e52c98832c16b02d4ee3d66ea3536983dd315976c046",
+      "bindingSha": "deb77c60e8f1a7cc0fd12006a74ab4e5fca07b9ddcfa1e8c16bd1eedffc1a043",
+      "rigSha": "95a4daeb5ae5d967814d1710edb6053e2154a6b94241f5f384c2753c3ae86548",
+      "bytes": 51012348,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "helix",
+      "nodes": 170,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 107128,
+      "glbSha": "a84c9820ef16b0aeba14d31885e1d66714996abbda1100e8d80a8364dd7e19b9",
+      "bindingSha": "6e28c9c7b53b491bfc81d042451d787b4978dc121e61e3a1ff10c70df99a38bf",
+      "rigSha": "3cc5bd03941cc34468c6df7639924a777c66ec572f155dda71008e4511deaa00",
+      "bytes": 51009172,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    },
+    {
+      "id": "ore",
+      "nodes": 180,
+      "frames": 34,
+      "modes": 7,
+      "triangles": 109620,
+      "glbSha": "5bbbdafbd236bae2c59b12cd97bd8679867928a8c8f54c028cdb84fc8863d305",
+      "bindingSha": "6c34acf4f409cd1bc8d4746d5041c588f889999a697d7c70afea43396a7de4ad",
+      "rigSha": "a90df478c52051fcf419de968537edeef3d89a3a278a1ca0af54f39ef9143a24",
+      "bytes": 51058164,
+      "checks": {
+        "parentChanges": 0,
+        "geometryVariants": 0,
+        "morphWeightChanges": 0,
+        "appearanceChanges": 0,
+        "instanceCountChanges": 0,
+        "dynamicMissing": 0,
+        "omittedDynamic": 0,
+        "packerWarnings": 2
+      }
+    }
+  ],
+  "timelineQA": {
+    "run": 52345454993,
+    "randomBracketSamples": 50000,
+    "result": "PASS"
+  },
+  "actualUnityEditorImport": false,
+  "actualPlayMode": false,
+  "actualDevice": false,
+  "notes": [
+    "951 captured source mode frames and 6949 UUID-bound union nodes across 27 original car IDs; source clone proliferation on fractal01 and Morphis1 return samples requires visual comparison and source bug review.",
+    "Native sampled visual rig and isolated editor validation added; existing U10 scene not replaced. Source physics, return trajectories, dynamic geometry, per-mode instancing and rendering fidelity are not yet validated.",
+    "Source artifact temporary; reproducible via pinned source capture code, original game unchanged."
+  ]
+}
