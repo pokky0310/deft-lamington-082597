@@ -1,14 +1,14 @@
 {
   "baseline": "WORLD159 Stage207",
   "sourceSha256": "e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",
-  "nativeStage": "U09",
+  "nativeStage": "U10",
   "fullGameVerified": false,
-  "status": "BLOCKED: U09 native marine implementation, source comparison, Unity Editor Play Mode, feature completion, iOS device QA and native export remain separate gates",
+  "status": "BLOCKED: U10 source parking/land fleet implemented; complete original feature inventory, non-NEXUS morphs, editor and device QA remain unverified",
   "checks": {
     "same_city_and_terrain_layout": "original_assets_captured_and_native_streaming_implemented_editor_not_run",
     "house_geometry_and_collision": "source_data_and_rule_tests_pass_editor_not_run",
     "house_interior_exterior_seamless_and_lifts": "native_U04_U05_implemented_editor_not_run",
-    "garage_B1_B4_and_vehicles": "B1_B2_B3_native_and_NEXUS_U07_implemented_full_collection_B4_not_verified",
+    "garage_B1_B4_and_vehicles": "U10 original 26 parking IDs, 27 separately staged land assets, B4 source storage, B1 six-slot layout and source vehicle pose; dynamic mechanism detail, full morphs/customization, Unity Play Mode and device not verified",
     "character_animations_and_camera": "native_player_controls_and_source_camera_adapted_editor_not_run",
     "same_mobile_HUD_and_settings": "partial_native_touch_HUD_minimap_and_activity_menu_not_full_parity",
     "traffic_aircraft_boats_and_missions": "U06_U08_source_motion_and_activity_rule_tests_pass_editor_not_run",
@@ -31,6 +31,12 @@
     "U09_original_water_cells": 1175252,
     "U09_source_mesh_vertices": 1939,
     "U09_source_mesh_triangles": 2796,
-    "U09_decor_instances": 120
+    "U09_decor_instances": 120,
+    "U10_source_catalog": 27,
+    "U10_parking_catalog": 26,
+    "U10_source_visible_nodes": 5102,
+    "U10_fleet_assets": 27,
+    "U10_original_parking_plans": 104,
+    "U10_original_parking_poses": 2704
   }
 }

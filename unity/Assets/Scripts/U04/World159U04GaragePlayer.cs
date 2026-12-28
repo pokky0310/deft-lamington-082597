@@ -8,7 +8,7 @@ namespace World159.U04 {
     // Optional U05 adapter extends the stage without replacing U04 scenes.
     public sealed class World159U04GaragePlayer : MonoBehaviour {
         public GameObject garageRoot,residenceRoot,carRoot,physicsRoot;
-        public World159U05Driving driver;public World159.U08.World159U08Activities activities;public World159.U09.World159U09Marine marine;int brakeFinger=-1;bool brakeHeld,modalInput;int lightMode=-1;NativeSceneIndex nativeLighting;
+        public World159U05Driving driver;public World159.U10.World159U10Fleet parking;public World159.U08.World159U08Activities activities;public World159.U09.World159U09Marine marine;int brakeFinger=-1;bool brakeHeld,modalInput;int lightMode=-1;NativeSceneIndex nativeLighting;
         public string residenceScene="Residence";
         bool residenceLoading;double? pendingDestination;
         public Transform cabin;
@@ -24,7 +24,7 @@ namespace World159.U04 {
         Vector2 move,stickStart,stick;int moveFinger=-1,lookFinger=-1,runFinger=-1,upFinger=-1,downFinger=-1;
         string message="";float messageTime,fpsTime;int frameCount;float fps;
         GUIStyle label,button;Texture2D pixel;
-        public Vector3 Feet=>feet;public GarageState State=>state;
+        public Vector3 Feet=>feet;public Vector3 GarageOrigin=>origin;public GarageState State=>state;
         void Start(){
             try{
                 source=MechanicsData.Load();origin=source.GarageOrigin;feet=source.Spawn;
@@ -101,9 +101,10 @@ namespace World159.U04 {
                 return;
             }
         }
+        public bool EnsureParkingDeck(int level){if(level!=-12&&level!=-20&&level!=-28)return false;EnsureDeck(level);return deckRoots.ContainsKey(level);}
         void EnsureDeck(int level){
             if(deckRoots.ContainsKey(level)||deckLoading.Contains(level))return;
-            string name=level==-12?"GarageB2":"GarageB3";
+            string name=level==-12?"GarageB2":level==-20?"GarageB3":"GarageB4";
             var scene=SceneManager.GetSceneByName(name);if(scene.IsValid()&&scene.isLoaded){SceneLoaded(scene,LoadSceneMode.Additive);return;}
             try{deckLoading.Add(level);var op=SceneManager.LoadSceneAsync(name,LoadSceneMode.Additive);if(op==null)throw new InvalidOperationException("Storage deck scene not included");}
             catch(Exception e){deckLoading.Remove(level);pendingDestination=null;Notice("地下フロアの読み込みが必要です");Debug.LogException(e);}
@@ -132,12 +133,12 @@ namespace World159.U04 {
             bool house=state.AtHouse||state.InPassenger&&state.PassengerY>3.0;
             // Pre-enable residence during ascent; source garage remains visible for the connected cabin.
             if(residenceRoot&&residenceRoot.activeSelf!=house){residenceRoot.SetActive(house);SetAreaLighting(house);}
-            foreach(var d in deckRoots)d.Value.SetActive(!state.AtHouse&&(state.InPassenger?Math.Abs(state.PassengerY-d.Key)<2:state.WalkFloor==d.Key));
+            foreach(var d in deckRoots)d.Value.SetActive(!state.AtHouse&&(state.InPassenger?Math.Abs(state.PassengerY-d.Key)<2:state.WalkFloor==d.Key)||parking&&parking.ShowDeck(d.Key));
         }
         void Update(){
             if(!ready)return;
             float dt=Mathf.Min(Time.deltaTime,.1f);
-            if((driver&&driver.traffic&&driver.traffic.MapOpen)||(activities&&activities.MenuOpen)){modalInput=true;if(activities&&activities.MenuOpen)activities.HandleMenuInput();move=stick=Vector2.zero;moveFinger=lookFinger=runFinger=brakeFinger=upFinger=downFinger=-1;driver.LiftInput(0);run=false;brakeHeld=true;velocity=Vector3.zero;}else{if(modalInput){modalInput=false;brakeHeld=false;brakeFinger=-1;}ReadInput();}if(!residenceRoot&&(Local(feet).z>35||driver&&driver.WantsResidence))EnsureResidence();messageTime=Mathf.Max(0,messageTime-dt);
+            if((driver&&driver.traffic&&driver.traffic.MapOpen)||(activities&&activities.MenuOpen)||(parking&&(parking.MenuOpen||parking.Following))){modalInput=true;if(parking&&(parking.MenuOpen||parking.Following))parking.HandleMenuInput();if(activities&&activities.MenuOpen)activities.HandleMenuInput();move=stick=Vector2.zero;moveFinger=lookFinger=runFinger=brakeFinger=upFinger=downFinger=-1;driver.LiftInput(0);run=false;brakeHeld=true;velocity=Vector3.zero;}else{if(modalInput){modalInput=false;brakeHeld=false;brakeFinger=-1;}ReadInput();}if(!residenceRoot&&(Local(feet).z>35||driver&&driver.WantsResidence))EnsureResidence();messageTime=Mathf.Max(0,messageTime-dt);
             if(driver){
                 driver.Tick(dt,move,brakeHeld||Input.GetKey(KeyCode.Space),feet);
                 if(driver.Mounted){
@@ -173,7 +174,7 @@ namespace World159.U04 {
         }
         void UpdateFps(){frameCount++;fpsTime+=Time.unscaledDeltaTime;if(fpsTime>.5f){fps=frameCount/fpsTime;fpsTime=0;frameCount=0;}}
         void LateUpdate(){
-            if(!ready)return;if(driver&&driver.Mounted){driver.CameraPose(view,pitch,viewMode);return;}float jump=jumpTime>=0?(float)GarageRules.JumpHeight(jumpTime):0;
+            if(!ready)return;if(parking&&parking.CameraPose(view))return;if(driver&&driver.Mounted){driver.CameraPose(view,pitch,viewMode);return;}float jump=jumpTime>=0?(float)GarageRules.JumpHeight(jumpTime):0;
             Quaternion rot=Quaternion.Euler(pitch,yaw+(viewMode==2?180:0),0);
             if(viewMode==1){view.transform.SetPositionAndRotation(feet+Vector3.up*(Mathf.Max(.32f,1.57f-.45f*crouch-1.12f*prone)+jump),rot);return;}
             Vector3 focus=feet+Vector3.up*(1.73f-.42f*crouch-1.02f*prone+jump*.65f)-Quaternion.Euler(0,yaw,0)*Vector3.right*.52f;
@@ -186,7 +187,7 @@ namespace World159.U04 {
         Rect ButtonRect(int i){Rect s=Safe();float k=Mathf.Max(.65f,Mathf.Min(s.width/844f,s.height/390f));float x=s.xMax-68*k,y=Screen.height-s.yMin-70*k;return new Rect(x-(i%2)*76*k,y-(i/2)*58*k,68*k,50*k);}
         Rect FloorRect(int i){Rect s=Safe();float k=Mathf.Max(.7f,Mathf.Min(s.width/844f,s.height/390f));return new Rect(s.xMax-60*k-i*58*k,Screen.height-s.yMax+12*k,52*k,42*k);}
         void ToggleRide(){
-            if(!driver)return;
+            if(!driver||parking&&!parking.CanRide)return;
             if(driver.Toggle(feet,state,out var exit)){
                 if(!driver.Mounted){feet=exit;player.position=feet;velocity=Vector3.zero;avatar.Visible=true;}
                 move=stick=Vector2.zero;moveFinger=lookFinger=brakeFinger=-1;brakeHeld=false;
@@ -196,6 +197,7 @@ namespace World159.U04 {
         Rect RideRect(){Rect s=Safe();float k=Mathf.Max(.65f,Mathf.Min(s.width/844f,s.height/390f));return new Rect(s.xMax-162*k,Screen.height-s.yMin-254*k,150*k,42*k);}
         Rect AltRect(int sign){Rect s=Safe();float k=Mathf.Max(.65f,Mathf.Min(s.width/844f,s.height/390f));return new Rect(s.x+154*k,Screen.height-s.yMin-(sign>0?168:110)*k,72*k,48*k);}
         bool ButtonDown(Vector2 p,int finger){
+            if(parking&&parking.Consume(p))return true;
             if(activities&&activities.Consume(p))return true;
             if(marine&&marine.Consume(p))return true;
             if(driver&&RideRect().Contains(p)){ToggleRide();return true;}
@@ -238,7 +240,7 @@ namespace World159.U04 {
             move=Vector2.ClampMagnitude(move,1);
         }
         void OnGUI(){
-            if(!ready)return;
+            if(!ready||parking&&parking.MenuOpen)return;
             if(label==null){label=new GUIStyle(GUI.skin.label){fontSize=18,normal={textColor=Color.white}};button=new GUIStyle(GUI.skin.box){fontSize=15,alignment=TextAnchor.MiddleCenter,normal={textColor=Color.white}};pixel=new Texture2D(1,1);pixel.SetPixel(0,0,Color.white);pixel.Apply();}
             GUI.color=new Color(.08f,.15f,.2f,.85f);GUI.DrawTexture(new Rect(Safe().x+12,Screen.height-Safe().yMax+12,228,40),pixel);GUI.color=Color.white;
             GUI.Label(new Rect(Safe().x+20,Screen.height-Safe().yMax+20,220,32),(driver&&driver.Outdoor?(driver.MorphAvailable?driver.morph.ModeLabel:"市街地"):driver&&driver.Transferring?"車両移動":state.AtHouse?"住宅":state.InPassenger?"エレベーター":state.WalkFloor==0?"B1 ガレージ":state.WalkFloor==-12?"B2":"B3")+"  FPS "+fps.ToString("0"),label);

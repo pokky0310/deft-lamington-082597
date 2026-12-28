@@ -1,0 +1,29 @@
+name: WORLD159 U10 original parking parity
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/U10/**'
+      - 'unity/Assets/Editor/World159U10SceneBuilder.cs'
+      - 'unity/Assets/Resources/World159/U10/**'
+      - 'original-parking/tests/**'
+      - '.github/workflows/world159-u10-parking.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-parking:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Execute pinned original JS parking math
+        run: node original-parking/tests/make-oracle.mjs /tmp/parking-oracle.json
+      - name: Compare native rules
+        working-directory: original-parking/tests
+        run: dotnet run --project ParkingQA.csproj -- /tmp/parking-oracle.json ../../unity/Assets/Scripts/U10/*.cs ../../unity/Assets/Editor/World159U10SceneBuilder.cs ../../unity/Assets/Scripts/U04/World159U04GaragePlayer.cs ../../unity/Assets/Scripts/U05/World159U05Driving.cs

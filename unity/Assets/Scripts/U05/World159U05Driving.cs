@@ -9,9 +9,9 @@ namespace World159.U05 {
         public enum DrivePhase {Garage,LinkOut,Ascending,Outside,Capture,Descending,LinkIn}
         public World159U05World world;public GameObject car;
         public World159.U06.World159U06Traffic traffic;
-        public World159.U07.World159U07Vehicle morph;
-        public bool LandDriving=>!morph||!morph.Special;
-        public bool MorphAvailable=>morph&&morph.Ready;
+        public World159.U07.World159U07Vehicle morph;public World159.U10.World159U10Fleet fleet;
+        public bool LandDriving=>!MorphAvailable||!morph.Special;
+        public bool MorphAvailable=>morph&&morph.Ready&&(!fleet||fleet.IsNexus);
         public void LiftInput(float v){if(morph)morph.SetLift(v);}
         public void ToggleFlight(){if(!Mounted||!Outdoor||!MorphAvailable){Status="地上へ出庫後に変形できます";return;}morph.FlightToggle(Speed,yaw);Status=morph.Status;}
         public void ToggleSea(){if(!Mounted||!Outdoor||!MorphAvailable){Status="地上へ出庫後に変形できます";return;}morph.SeaToggle(Speed,yaw);Status=morph.Status;}
@@ -52,7 +52,7 @@ namespace World159.U05 {
             var parts=names.Select(n=>binding.entries.Single(e=>e.originalName==n).node).ToArray();transfer.BindLift(parts);transfer.Lift(activeLift);
         }
         public bool Toggle(Vector3 feet,GarageState garage,out Vector3 exit){
-            exit=feet;if(!initialized||Transferring)return false;
+            exit=feet;if(!initialized||Transferring||fleet&&!fleet.CanRide)return false;
             if(Mounted){
                 if(!LandDriving){Status="陸上モードに戻してから下車してください";return false;}
                 if(!DrivingRules.CanExit(Speed)){Status="停止してから下車してください";return false;}
@@ -72,6 +72,7 @@ namespace World159.U05 {
             if(Phase==DrivePhase.Garage){world.RequestCore();heading=yaw;Status="出庫ルートを準備中";}
             return true;
         }
+        public void ResetGaragePose(){if(Phase!=DrivePhase.Garage||Mounted||!initialized)return;Speed=0;yaw=heading=-Math.PI/2;car.transform.SetPositionAndRotation(mechanics.CarSpawn,mechanics.CarRotation);}
         public bool Depart(){
             if(!Mounted||Phase!=DrivePhase.Garage)return false;
             if(!ReadyToDepart){Status=world.Error??"出庫ルートを読み込み中";return false;}
@@ -153,10 +154,10 @@ namespace World159.U05 {
         }
         public void Tick(float dt,Vector2 move,bool brake,Vector3 player){
             if(!initialized)return;world.Tick(Mounted?car.transform.position:player,dt,ExteriorVisible);world.Visible(ExteriorVisible);
-            if(morph&&morph.Ready)morph.Visual(dt,!Outdoor);
+            if(MorphAvailable)morph.Visual(dt,!Outdoor);
             if(!Mounted)return;if(Transferring)Transfer(dt);
             else if(Outdoor){
-                if(morph&&morph.Special){double speed=Speed;morph.Move(dt,move,brake,ref speed,ref yaw);Speed=speed;Status=morph.Status;}
+                if(MorphAvailable&&morph.Special){double speed=Speed;morph.Move(dt,move,brake,ref speed,ref yaw);Speed=speed;Status=morph.Status;}
                 else Drive(dt,move,brake);
             }
         }

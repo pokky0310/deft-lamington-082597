@@ -1,0 +1,17 @@
+{
+  "artifactSha256": "06c6d2152128f92812afd03129638f0c4e4619384bed57e80beae7c685709143",
+  "artifactId": 18067573605,
+  "workflowRun": 52340154585,
+  "sourceSha256": "e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",
+  "originalRawCaptureSha256": "9f0b20516876b207112271991f375256501e395357cd5b979bdbae161e4cfdbb",
+  "landSnapshotSha256": "c6336edc5e0c2b8c646dfba986c25f324fd2be5f76ad7e36b115aaaf9fec5b49",
+  "landSnapshotCompressedSha256": "7e7137dea08f52e5230a373dce88e7763c33abccbfeb91e37882282afea4713f",
+  "catalog": 27,
+  "parkingCatalog": 26,
+  "sourceVisibleNodesExcludingRepeatedRoot": 5102,
+  "modelAssets": 27,
+  "allPathGeometryCardinalityMatches": true,
+  "glbBytesBeforeTexturePool": 1050148592,
+  "glbBytesAfterSharedTexturePool": 144010374,
+  "sharedTextureCount": 16
+}
