@@ -1,0 +1,34 @@
+name: WORLD159 U11 original fleet-mode source capture
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-fleet-modes/run_capture.mjs'
+      - '.github/workflows/world159-u11-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world159-original-fleet-modes
+  cancel-in-progress: true
+jobs:
+  original-fleet-modes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated renderer
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Capture original vehicle transformation source states
+        run: node original-fleet-modes/run_capture.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-original-fleet-modes-capture
+          path: original-fleet-modes-results/
+          retention-days: 30
