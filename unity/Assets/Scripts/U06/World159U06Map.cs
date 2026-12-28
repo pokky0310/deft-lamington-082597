@@ -48,10 +48,11 @@ namespace World159.U06 {
                 small[y*N+x]=c;}mini.SetPixels32(small);mini.Apply(false,false);
         }
         static void Dot(float x,float y,float size,Color color){GUI.color=color;GUI.DrawTexture(new Rect(x-size*.5f,y-size*.5f,size,size),Texture2D.whiteTexture);GUI.color=Color.white;}
-        public void Draw(Pose player,TrafficSimulation sim,Action<int> changeCount){
+        public void Draw(Pose player,TrafficSimulation sim,Action<int> changeCount,Pose? activityTarget=null){
             UpdateMini(player);Rect r=MiniRect();GUI.depth=-80;
             if(!Open){
                 GUI.DrawTexture(r,mini);foreach(var c in sim.cars){double x=(c.pose.x-mx)/430,z=(c.pose.z-mz)/430;if(x*x+z*z<.22)Dot(r.center.x+(float)x*r.width,r.center.y+(float)z*r.height,3,new Color(1,.75f,.28f));}
+                if(activityTarget.HasValue){var a=activityTarget.Value;double ax=(a.x-mx)/430,az=(a.z-mz)/430,dist=Math.Sqrt(ax*ax+az*az);if(dist>.45){ax*=.45/dist;az*=.45/dist;}Dot(r.center.x+(float)ax*r.width,r.center.y+(float)az*r.height,8,new Color(.25f,1,.64f));}
                 Dot(r.center.x,r.center.y,6,Color.cyan);GUI.Label(new Rect(r.center.x-8,r.y+1,25,22),"N");return;
             }
             Rect safe=Screen.safeArea;GUI.color=new Color(.04f,.09f,.12f,.97f);GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);GUI.color=Color.white;
@@ -59,7 +60,7 @@ namespace World159.U06 {
             float scale=Math.Min(view.width/W,view.height/H);Rect map=new Rect(view.center.x-W*scale/2,view.center.y-H*scale/2,W*scale,H*scale);
             GUI.DrawTexture(map,atlas);
             Vector2 Project(double x,double z)=>new Vector2(map.x+(float)((x-minX)/(maxX-minX))*map.width,map.y+(float)((z-minZ)/(maxZ-minZ))*map.height);
-            var p=Project(player.x,player.z);Dot(p.x,p.y,8,Color.cyan);
+            var p=Project(player.x,player.z);Dot(p.x,p.y,8,Color.cyan);if(activityTarget.HasValue){var a=activityTarget.Value;var q=Project(a.x,a.z);if(map.Contains(q))Dot(q.x,q.y,11,new Color(.25f,1,.64f));}
             foreach(var a in sim.data.signals){var q=Project(a.x,a.z);Dot(q.x,q.y,4,new Color(1,.36f,.2f));}
             var markers=data.markers??Array.Empty<Marker>();for(int i=0;i<markers.Length;i++){var m=markers[i];var q=Project(m.x,m.z);if(!map.Contains(q))continue;if(GUI.Button(new Rect(q.x-11,q.y-11,22,22),string.IsNullOrEmpty(m.label)?"•":m.label))selected=i;}
             GUI.Label(new Rect(safe.x+14,Screen.height-safe.yMax+8,200,30),"WORLD159 マップ");

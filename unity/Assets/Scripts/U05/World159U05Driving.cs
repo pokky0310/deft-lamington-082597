@@ -24,6 +24,7 @@ namespace World159.U05 {
         public bool WantsResidence=>Mounted||Phase!=DrivePhase.Garage;
         public bool ExteriorVisible=>Phase==DrivePhase.Ascending||Phase==DrivePhase.Outside||Phase==DrivePhase.Capture||Phase==DrivePhase.Descending;
         public double Speed{get;private set;}
+        public double SourceYaw=>yaw; public event Action LandCollision;
         public string Status{get;private set;}="";
         public bool ReadyToDepart=>world&&world.CoreReady&&transfer!=null&&transfer.liftParts!=null;
         double yaw,heading,age,activeLift=DrivingRules.LowerLevel;
@@ -135,7 +136,7 @@ namespace World159.U05 {
                     Speed=0;Status="走行可能な元の路面範囲に戻ってください";break;
                 }
                 target.y=Mathf.Lerp(target.y,avg,1-Mathf.Exp(-12*step));
-                if(Obstacle(car.transform.position,target,rotation)){Speed=0;Status="障害物";break;}
+                if(Obstacle(car.transform.position,target,rotation)){if(Math.Abs(Speed)>.5)LandCollision?.Invoke();Speed=0;Status="障害物";break;}
                 yaw=nextYaw;car.transform.SetPositionAndRotation(target,rotation*Quaternion.Euler(Mathf.Clamp(.16f*(rear-front),-.18f,.18f)*Mathf.Rad2Deg,0,-Mathf.Clamp(.11f*(left-right),-.14f,.14f)*Mathf.Rad2Deg));
                 double distance=Math.Sqrt((next.X-upper.X)*(next.X-upper.X)+(next.Z-upper.Z)*(next.Z-upper.Z));
                 if(distance>6.5)armed=true;

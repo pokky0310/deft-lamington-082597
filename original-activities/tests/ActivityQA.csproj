@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+<ItemGroup><Compile Include="../../unity/Assets/Scripts/U08/World159ActivityRules.cs" Link="World159ActivityRules.cs"/><Compile Include="../../unity/Assets/Scripts/U06/World159TrafficRules.cs" Link="World159TrafficRules.cs"/><Compile Include="../../unity/Assets/Scripts/U07/World159NexusRules.cs" Link="World159NexusRules.cs"/></ItemGroup>
+<ItemGroup><Reference Include="Microsoft.CodeAnalysis"><HintPath>$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.dll</HintPath></Reference><Reference Include="Microsoft.CodeAnalysis.CSharp"><HintPath>$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll</HintPath></Reference></ItemGroup>
+</Project>

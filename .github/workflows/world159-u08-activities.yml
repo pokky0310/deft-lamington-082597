@@ -1,0 +1,33 @@
+name: WORLD159 U08 source activities parity
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/U08/**'
+      - 'unity/Assets/Scripts/U04/World159U04GaragePlayer.cs'
+      - 'unity/Assets/Scripts/U05/World159U05Driving.cs'
+      - 'unity/Assets/Scripts/U06/**'
+      - 'unity/Assets/Scripts/U07/World159U07Vehicle.cs'
+      - 'unity/Assets/Editor/World159U08SceneBuilder.cs'
+      - 'unity/Assets/Resources/World159/U08/**'
+      - 'original-activities/tests/**'
+      - '.github/workflows/world159-u08-activities.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  activities:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run source activity and police oracle
+        run: node original-activities/tests/activity-oracle.mjs unity/Assets/Resources/World159/U08/activities.json unity/Assets/Resources/World159/U06/traffic.json /tmp/u08-activity.json
+      - name: Compare independent original source results
+        working-directory: original-activities/tests
+        run: dotnet run --project ActivityQA.csproj -- ../../unity/Assets source-oracle.json.gz /tmp/u08-activity.json

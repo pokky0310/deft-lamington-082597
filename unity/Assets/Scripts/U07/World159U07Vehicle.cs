@@ -14,6 +14,7 @@ namespace World159.U07 {
         public bool Special=>Ready&&(target!=NexusMode.Land||landing||rig.State.Progress<1);
         public bool Transforming=>Ready&&rig.State.Progress<.999999;
         public NexusMode Mode=>target;
+        public double FlightFraction=>flight;
         public string ModeLabel=>Transforming?"変形 "+Mathf.RoundToInt((float)rig.State.Progress*100)+"%":target==NexusMode.Air?"飛行":target==NexusMode.Sea?"海上":target==NexusMode.Dive?"潜航":"陸上";
         public string Status{get;private set;}="";
         public bool VerticalControl=>Ready&&(target==NexusMode.Air||target==NexusMode.Dive);

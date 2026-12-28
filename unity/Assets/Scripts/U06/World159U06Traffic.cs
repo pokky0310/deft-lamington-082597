@@ -12,6 +12,8 @@ namespace World159.U06 {
         public World159U04GaragePlayer player;
         public Mesh box;
         public Material[] materials;
+        public Material policeMaterial; public TrafficSimulation Simulation=>sim; public Pose? ActivityTarget;
+        readonly Matrix4x4[] policeBody=new Matrix4x4[1];
         public int count=18;
         public float step=.16f,simulationRadius=175f,renderRadius=115f,detailRadius=32f;
         public int renderLimit=14;
@@ -63,19 +65,19 @@ namespace World159.U06 {
             if(bindPending)Bind();Lights();if(map==null){try{map=new World159U06Map(sim.data.map);}catch(Exception e){Debug.LogException(e);enabled=false;return;}}
             Vector3 focus=driver.Mounted?driver.car.transform.position:player.Feet;var center=Source(focus);Pose? obstacle=driver.Mounted&&driver.LandDriving&&focus.y<2.4f?center:(Pose?)null;
             accumulator+=dt;while(accumulator>=step){sim.Step(step,center,simulationRadius,obstacle);accumulator-=step;}
-            Array.Clear(bodyCounts,0,bodyCounts.Length);int cabin=0,wheel=0;
+            Array.Clear(bodyCounts,0,bodyCounts.Length);int cabin=0,wheel=0,policeCount=0;
             visible.Clear();sortCenter=center;foreach(var c in sim.cars)if(TrafficSimulation.Distance(center,c.pose)<renderRadius)visible.Add(c);visible.Sort(CompareDistance);
             for(int n=0;n<Math.Min(visible.Count,renderLimit);n++){var c=visible[n];double dist=TrafficSimulation.Distance(center,c.pose);
                 double a=step>0?Mathf.Clamp01(accumulator/step):1;var p=new Pose(c.previous.x+(c.pose.x-c.previous.x)*a,c.previous.z+(c.pose.z-c.previous.z)*a,c.pose.yaw);
-                double s=Math.Cos(p.yaw),q=Math.Sin(p.yaw);int index=c.id%6;bodies[index][bodyCounts[index]++]=Box(p.x,.745f,p.z,p.yaw,1.64f,.77f,3.58f+c.id%4*.13f);
+                double s=Math.Cos(p.yaw),q=Math.Sin(p.yaw);int index=c.id%6;var body=Box(p.x,.745f,p.z,p.yaw,1.64f,.77f,3.58f+c.id%4*.13f);if(c.id==sim.PoliceTargetId&&policeMaterial){policeBody[0]=body;policeCount=1;}else bodies[index][bodyCounts[index]++]=body;
                 if(dist>detailRadius)continue;cabins[cabin++]=Box(p.x-.15*q,1.295f,p.z-.15*s,p.yaw,1.39f,.48f,1.76f);
                 for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2){double x=i*.79,z=j*1.14;wheels[wheel++]=Box(p.x+x*s+z*q,.445f,p.z-x*q+z*s,p.yaw,.21f,.52f,.55f);}
             }
-            for(int i=0;i<6;i++)Draw(materials[i],bodies[i],bodyCounts[i]);Draw(materials[6],cabins,cabin);Draw(materials[7],wheels,wheel);
+            for(int i=0;i<6;i++)Draw(materials[i],bodies[i],bodyCounts[i]);Draw(policeMaterial,policeBody,policeCount);Draw(materials[6],cabins,cabin);Draw(materials[7],wheels,wheel);
         }
         void Draw(Material m,Matrix4x4[] matrices,int n){if(n>0&&m)Graphics.DrawMeshInstanced(box,0,m,matrices,n,null,ShadowCastingMode.Off,true,gameObject.layer,null,LightProbeUsage.Off);}
         void ChangeCount(int n){if(sim==null)return;var replacement=new TrafficSimulation(sim.data,n,driver.Mounted?Source(driver.car.transform.position):(Pose?)null);replacement.AdvanceClock(sim.Time);sim=replacement;count=n;accumulator=0;}
-        void OnGUI(){if(map==null||!driver||!driver.Outdoor)return;map.Draw(Source(driver.Mounted?driver.car.transform.position:player.Feet),sim,ChangeCount);}
+        void OnGUI(){if(map==null||!driver||!driver.Outdoor)return;map.Draw(Source(driver.Mounted?driver.car.transform.position:player.Feet),sim,ChangeCount,ActivityTarget);}
         void OnDestroy(){SceneManager.sceneLoaded-=SceneLoaded;SceneManager.sceneUnloaded-=SceneUnloaded;map?.Dispose();}
     }
 }

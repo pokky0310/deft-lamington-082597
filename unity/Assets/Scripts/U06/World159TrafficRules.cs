@@ -26,6 +26,7 @@ namespace World159.U06 {
         public readonly TrafficData data;
         public readonly Agent[] cars;
         public double Time {get;private set;}
+        public int PoliceTargetId=-1;
         readonly List<Snapshot>[] groups;
         readonly List<Agent> active=new List<Agent>(150);
         readonly Dictionary<long,List<Spatial>> grid=new Dictionary<long,List<Spatial>>();
@@ -89,7 +90,7 @@ namespace World159.U06 {
                     else {if(color==Phase.Yellow)c.yellowStop=stop;gap=Math.Min(gap,distance);}
                 }
                 if(player.HasValue){var p=player.Value;double x=p.x-c.pose.x,z=p.z-c.pose.z,s=Math.Sin(c.pose.yaw),t=Math.Cos(c.pose.yaw),front=x*s+z*t,side=x*t-z*s;if(front>0&&Math.Abs(side)<2.6)gap=Math.Min(gap,Math.Max(0,front-5.2));}
-                c.v=Clamp(Math.Min(9,Math.Sqrt(8.8*gap)),Math.Max(0,c.v-4.4*dt),c.v+2.1*dt);double move=Math.Min(gap,c.v*dt);Pose next=Sample(r,old+move);
+                c.v=Clamp(Math.Min(c.id==PoliceTargetId?12:9,Math.Sqrt(8.8*gap)),Math.Max(0,c.v-4.4*dt),c.v+2.1*dt);double move=Math.Min(gap,c.v*dt);Pose next=Sample(r,old+move);
                 bool blocked=false;int bx=Cell(next.x),bz=Cell(next.z);
                 for(int j=-1;j<=1&&!blocked;j++)for(int k=-1;k<=1&&!blocked;k++)if(grid.TryGetValue(Key(bx+k,bz+j),out var bucket))foreach(var a in bucket)if(a.car!=c&&Overlap(next,a.p)&&(!Overlap(c.pose,a.p)||Distance(next,a.p)<Distance(c.pose,a.p))){blocked=true;break;}
                 if(blocked||(player.HasValue&&Distance(next,player.Value)<4.2&&Distance(next,player.Value)<Distance(c.pose,player.Value))){move=0;next=c.pose;}
