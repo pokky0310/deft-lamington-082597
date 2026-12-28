@@ -1,0 +1,52 @@
+name: WORLD159 U11 original fleet-mode union assets
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-fleet-modes/run_union_capture.mjs'
+      - 'original-fleet-modes/capture_union_browser.js'
+      - 'original-fleet-modes/pack_mode_union.py'
+      - '.github/workflows/world159-u11-union.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world159-original-fleet-union
+  cancel-in-progress: true
+jobs:
+  original-fleet-union:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install source capture dependencies
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+          python -m pip install numpy pillow
+      - name: Capture original source-only mode union assets
+        run: W159_CAPTURE_OUT=original-fleet-union-results node original-fleet-modes/run_union_capture.mjs
+      - name: Pack and validate native mode rigs
+        run: python original-fleet-modes/pack_mode_union.py original-fleet-union-results packed-mode-union
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-original-fleet-union-evidence
+          path: |
+            original-fleet-union-results/*.json
+            original-fleet-union-results/*.json.gz
+            original-fleet-union-results/original-runtime.png
+            packed-mode-union/*.json
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: WORLD159-original-fleet-union-native-assets
+          path: packed-mode-union/
+          retention-days: 30
