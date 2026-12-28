@@ -10,7 +10,7 @@ namespace World159.U12 {
     // disabled instead of presenting an apparently working control. U12 is not a release build.
     [DefaultExecutionOrder(80)]
     public sealed class World159NativeSettings : MonoBehaviour {
-        public World159U04GaragePlayer player;
+        public World159U04GaragePlayer player;public World159.U13.World159U13Environment environment;
         public bool Ready{get;private set;}public bool Open{get;private set;}
         public bool SuppressGameHud=>Ready&&(Open||hudHidden||captureFrame);
         public bool ShouldCenterCamera=>Ready&&model.Bool("autoCam")&&Time.unscaledTime-lastLook>.65f;
@@ -133,8 +133,9 @@ namespace World159.U12 {
             if(Mathf.Abs(next-scaleApplied)>.001f){scaleApplied=next;ScalableBufferManager.ResizeBuffers(next,next);}
         }
         void ApplyAll(){
-            ApplyGraphics();ApplyTraffic();ApplyMap();ApplyActivities();ApplyMarine();ApplyBuildingCollision();AudioListener.volume=model.Number("p4-volume");
+            ApplyGraphics();ApplyTraffic();ApplyMap();ApplyActivities();ApplyMarine();ApplyBuildingCollision();ApplyEnvironment();AudioListener.volume=model.Number("p4-volume");
         }
+        void ApplyEnvironment(){if(environment&&environment.Ready)environment.Configure(model.Get("p4-weather"),model.Get("p4-time"),model.Get("p4-effects"),model.Get("p4-camera"),model.Get("quality"));}
         void ApplyTraffic(){if(player.driver&&player.driver.traffic)player.driver.traffic.SetTrafficCount(Mathf.RoundToInt(model.Number("trafficCount55")));}
         void ApplyMap(){if(player.driver&&player.driver.traffic)player.driver.traffic.SetMapLayout(Array.IndexOf(CornerValues,model.Get("mapCorner60")),Array.IndexOf(SizeValues,model.Get("mapSize60")));}
         void ApplyActivities(){if(player.activities){player.activities.SetRequestedCounts(Mathf.RoundToInt(model.Number("planes58")),Mathf.RoundToInt(model.Number("shipCount62")),GraphicsBudget);player.activities.SetPolice(model.Bool("police62"));player.activities.SelectActivity(model.Get("activitySelect62"));}}
@@ -142,13 +143,14 @@ namespace World159.U12 {
         void ApplyBuildingCollision(){if(player.driver)player.driver.SetBuildingCollision(model.Bool("buildingCollision118"));}
         void Apply(SourceControl spec){
             switch(spec.adapter){
-              case "graphics":if(spec.id=="p4-auto")model.Set("quality",model.Bool("p4-auto")?"auto":"standard");else if(spec.id=="quality")model.Set("p4-auto",model.Get("quality")=="auto"?"true":"false");ApplyGraphics();ApplyActivities();break;
+              case "graphics":if(spec.id=="p4-auto")model.Set("quality",model.Bool("p4-auto")?"auto":"standard");else if(spec.id=="quality")model.Set("p4-auto",model.Get("quality")=="auto"?"true":"false");ApplyGraphics();ApplyActivities();ApplyEnvironment();break;
               case "collision":ApplyBuildingCollision();break;
               case "traffic":ApplyTraffic();break;
               case "map":ApplyMap();break;
               case "activity":ApplyActivities();break;
               case "marine":ApplyMarine();break;
               case "audio":AudioListener.volume=model.Number("p4-volume");break;
+              case "pending":if(Available(spec))ApplyEnvironment();break;
             }
         }
         void SyncLive(){
@@ -170,9 +172,10 @@ namespace World159.U12 {
             }
             if(model.Set(s.id,v)){Apply(s);Save();}
         }
-        bool Available(SourceControl s)=>s.adapter!="pending";
+        bool Available(SourceControl s)=>s.adapter!="pending"||environment&&environment.Ready&&(s.id=="p4RaceStart"||s.id=="p4-weather"||s.id=="p4-time"||s.id=="p4-effects"||s.id=="p4-camera");
         void Action(SourceControl s){
             switch(s.id){
+              case "p4RaceStart":if(environment&&environment.ToggleRace())Close();break;
               case "layoutOpen43":OpenLayout();break;
               case "activityStart62":
                 if(player.activities&&player.activities.StartSelected())Close();else Notice("乗車して屋外へ出てから開始してください");break;

@@ -1,0 +1,43 @@
+name: WORLD159 U13 environment + performance rules QA
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/U13/**'
+      - 'unity/Assets/Scripts/Performance/**'
+      - 'unity/Assets/Resources/World159/U13/**'
+      - 'original-environment/**'
+      - '.github/workflows/world159-u13-native-environment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - name: Execute exact original hash-pinned environment and race with test harness
+        run: node original-environment/tests/oracle.mjs
+      - name: Compile and compare CSharp environment and time attack rules
+        run: |
+          set -euo pipefail
+          dotnet run --project original-environment/tests/EnvironmentQA.csproj -c Release | tee u13-qa.log
+          grep -q WORLD159_U13_CORE_QA_PASS u13-qa.log
+      - name: Re-run integrated independent performance module core QA
+        run: |
+          set -euo pipefail
+          dotnet run --project unity/tools/u10-qa/World159U10QA.csproj -c Release | tee performance-qa.log
+          grep -q U10_CORE_QA_PASS performance-qa.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-U13-environment-QA
+          path: |
+            original-environment/tests/oracle.json
+            u13-qa.log
+            performance-qa.log

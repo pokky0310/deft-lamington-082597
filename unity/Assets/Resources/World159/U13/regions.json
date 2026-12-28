@@ -1,0 +1,36 @@
+{
+  "schema": "W159_U13_REGIONS_1",
+  "source": "original U06 map marker registry Stage207",
+  "regions": [
+    {
+      "id": "neo-central",
+      "x": 1017,
+      "z": -206.5
+    },
+    {
+      "id": "blue-coast",
+      "x": -595,
+      "z": 600.21885782
+    },
+    {
+      "id": "abyss-9",
+      "x": -385,
+      "z": 799.21234598
+    },
+    {
+      "id": "red-wasteland",
+      "x": -707,
+      "z": -60.5
+    },
+    {
+      "id": "sky-archipelago",
+      "x": 479,
+      "z": 467
+    },
+    {
+      "id": "verdant-range",
+      "x": 481.9856453,
+      "z": -564
+    }
+  ]
+}
