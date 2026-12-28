@@ -67,7 +67,7 @@ namespace World159.U06 {
             if(sim==null||!driver||!player)return;
             float dt=Mathf.Min(Time.deltaTime,.1f);sim.AdvanceClock(dt);
             if(!driver.Outdoor){accumulator=0;map?.Close();return;}
-            if(bindPending)Bind();Lights();if(map==null){try{map=new World159U06Map(sim.data.map);map.SetLayout(mapCorner,mapSize);map.CustomRect=rect=>player&&player.settings?player.settings.MapRect(rect):rect;}catch(Exception e){Debug.LogException(e);enabled=false;return;}}
+            if(bindPending)Bind();Lights();if(map==null){try{map=new World159U06Map(sim.data.map);map.SetLayout(mapCorner,mapSize);map.CustomRect=rect=>player&&player.settings?player.settings.MapRect(rect):rect;map.CustomOpacity=()=>player&&player.settings?player.settings.MapOpacity:1;}catch(Exception e){Debug.LogException(e);enabled=false;return;}}
             Vector3 focus=driver.Mounted?driver.car.transform.position:player.Feet;var center=Source(focus);Pose? obstacle=driver.Mounted&&driver.LandDriving&&focus.y<2.4f?center:(Pose?)null;
             accumulator+=dt;while(accumulator>=step){sim.Step(step,center,simulationRadius,obstacle);accumulator-=step;}
             Array.Clear(bodyCounts,0,bodyCounts.Length);int cabin=0,wheel=0,policeCount=0;

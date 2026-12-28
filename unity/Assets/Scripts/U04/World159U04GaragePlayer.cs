@@ -242,7 +242,7 @@ namespace World159.U04 {
             move=Vector2.ClampMagnitude(move,1);
         }
         void OnGUI(){
-            if(!ready||parking&&parking.MenuOpen||settings&&settings.SuppressGameHud)return;
+            if(!ready||parking&&parking.MenuOpen||settings&&settings.SuppressGameHud||Event.current.type!=EventType.Repaint)return;
             if(label==null){label=new GUIStyle(GUI.skin.label){fontSize=18,normal={textColor=Color.white}};button=new GUIStyle(GUI.skin.box){fontSize=15,alignment=TextAnchor.MiddleCenter,normal={textColor=Color.white}};pixel=new Texture2D(1,1);pixel.SetPixel(0,0,Color.white);pixel.Apply();}
             GUI.color=new Color(.08f,.15f,.2f,.85f);GUI.DrawTexture(new Rect(Safe().x+12,Screen.height-Safe().yMax+12,228,40),pixel);GUI.color=Color.white;
             GUI.Label(new Rect(Safe().x+20,Screen.height-Safe().yMax+20,220,32),(driver&&driver.Outdoor?(driver.MorphAvailable?driver.morph.ModeLabel:"市街地"):driver&&driver.Transferring?"車両移動":state.AtHouse?"住宅":state.InPassenger?"エレベーター":state.WalkFloor==0?"B1 ガレージ":state.WalkFloor==-12?"B2":"B3")+"  FPS "+fps.ToString("0"),label);
@@ -250,7 +250,7 @@ namespace World159.U04 {
             string[] buttons=driver&&driver.Mounted?new[]{"ブレーキ",driver.Phase==World159U05Driving.DrivePhase.Garage?"出庫":transforms?(driver.morph.Mode==World159.U07.NexusMode.Air?"着陸":"飛行"):"",transforms?"海上/陸上":"", "視点",transforms&&(driver.morph.Mode==World159.U07.NexusMode.Sea||driver.morph.Mode==World159.U07.NexusMode.Dive)?(driver.morph.Mode==World159.U07.NexusMode.Dive?"浮上":"潜航"):""}:new[]{"ジャンプ","しゃがむ","伏せる","視点","走る"};for(int i=0;i<buttons.Length;i++){if(string.IsNullOrEmpty(buttons[i]))continue;GUI.color=new Color(.08f,.15f,.2f,.82f*(settings?settings.ControlOpacity(i,driver&&driver.Mounted):1));GUI.DrawTexture(ButtonRect(i),pixel);GUI.color=Color.white;if(settings)GUI.color=new Color(1,1,1,settings.ControlOpacity(i,driver&&driver.Mounted));GUI.Box(ButtonRect(i),buttons[i],button);GUI.color=Color.white;}
             if(transforms&&driver.Mounted&&driver.morph.VerticalControl){for(int i=0;i<2;i++){var rect=AltRect(i==0?1:-1);GUI.color=new Color(.08f,.15f,.2f,.85f);GUI.DrawTexture(rect,pixel);GUI.color=Color.white;GUI.Box(rect,i==0?"上昇":"降下",button);}}
             if(driver){
-                GUI.color=new Color(.08f,.15f,.2f,.85f);GUI.DrawTexture(RideRect(),pixel);GUI.color=Color.white;GUI.Box(RideRect(),driver.Mounted?"下車":"乗車",button);
+                float rideAlpha=settings?settings.RideOpacity:1;GUI.color=new Color(.08f,.15f,.2f,.85f*rideAlpha);GUI.DrawTexture(RideRect(),pixel);GUI.color=new Color(1,1,1,rideAlpha);GUI.Box(RideRect(),driver.Mounted?"下車":"乗車",button);GUI.color=Color.white;
                 if(driver.Mounted)GUI.Label(new Rect(Safe().x+15,60,360,32),Mathf.RoundToInt((float)Math.Abs(driver.Speed)*3.6f)+" km/h  "+(transforms&&!driver.LandDriving?driver.morph.Mode==World159.U07.NexusMode.Dive?"深度 "+driver.morph.Depth.ToString("0.0")+"m ":"高度 "+Mathf.Max(0,carRoot.transform.position.y-.05f).ToString("0.0")+"m ":"")+driver.Status,label);
             }
             if(state.InPassenger&&(!driver||!driver.Mounted))for(int i=0;i<4;i++){GUI.color=new Color(.08f,.15f,.2f,.85f);GUI.DrawTexture(FloorRect(i),pixel);GUI.color=Color.white;GUI.Box(FloorRect(i),new[]{"1F","B1","B2","B3"}[i],button);}

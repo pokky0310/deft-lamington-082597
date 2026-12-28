@@ -29,6 +29,7 @@ namespace World159.U12 {
         public string key,mode,orientation;public float x,y,scale=1,opacity=1;
         public LayoutOverride Copy()=>new LayoutOverride{key=key,mode=mode,orientation=orientation,x=x,y=y,scale=scale,opacity=opacity};
     }
+    public readonly struct LayoutPlacement {public readonly float x,y,scale,opacity;public LayoutPlacement(LayoutOverride r){x=r.x;y=r.y;scale=r.scale;opacity=r.opacity;}}
     [Serializable] public sealed class SettingsSave {public int version=1;public SavedValue[] values;public LayoutOverride[] layout; }
     public static class SettingsRules {
         public static float Clamp(float v,float min,float max)=>Math.Min(max,Math.Max(min,v));
@@ -66,7 +67,7 @@ namespace World159.U12 {
     public sealed class SettingsModel {
         readonly Dictionary<string,SourceControl> specs=new Dictionary<string,SourceControl>(StringComparer.Ordinal);
         readonly Dictionary<string,string> values=new Dictionary<string,string>(StringComparer.Ordinal);
-        readonly Dictionary<string,LayoutOverride> layout=new Dictionary<string,LayoutOverride>(StringComparer.Ordinal);
+        readonly Dictionary<(string key,string mode,string orientation),LayoutOverride> layout=new Dictionary<(string,string,string),LayoutOverride>();
         readonly HashSet<string> layoutKeys;
         public SettingsModel(SourceSettingsCatalog catalog,IEnumerable<string> supportedLayoutKeys){
             catalog.Validate();foreach(var r in catalog.controls){specs.Add(r.id,r);if(r.kind!="action")values.Add(r.id,SettingsRules.Normalize(r,r.defaultValue));}
@@ -80,12 +81,13 @@ namespace World159.U12 {
             if(!specs.TryGetValue(id,out var spec)||spec.kind=="action")return false;
             var x=SettingsRules.Normalize(spec,value);if(values[id]==x)return false;values[id]=x;return true;
         }
-        public LayoutOverride GetLayout(string key,string mode,string orientation)=>layout.TryGetValue(SettingsRules.LayoutId(key,mode,orientation),out var r)?r.Copy():null;
+        public LayoutOverride GetLayout(string key,string mode,string orientation)=>layout.TryGetValue((key,mode,orientation),out var r)?r.Copy():null;
+        public bool TryLayout(string key,string mode,string orientation,out LayoutPlacement placement){if(layout.TryGetValue((key,mode,orientation),out var r)){placement=new LayoutPlacement(r);return true;}placement=default;return false;}
         public bool SetLayout(LayoutOverride value){
             var r=SettingsRules.NormalizeLayout(value,layoutKeys);if(r==null)return false;
-            layout[SettingsRules.LayoutId(r.key,r.mode,r.orientation)]=r;return true;
+            layout[(r.key,r.mode,r.orientation)]=r;return true;
         }
-        public void ResetLayout(string mode,string orientation){var gone=new List<string>();foreach(var r in layout)if(r.Value.mode==mode&&r.Value.orientation==orientation)gone.Add(r.Key);foreach(var id in gone)layout.Remove(id);}
+        public void ResetLayout(string mode,string orientation){var gone=new List<(string key,string mode,string orientation)>();foreach(var r in layout)if(r.Value.mode==mode&&r.Value.orientation==orientation)gone.Add(r.Key);foreach(var id in gone)layout.Remove(id);}
         public void Restore(SettingsSave saved){
             if(saved==null||saved.version!=1)return;
             if(saved.values!=null)foreach(var r in saved.values)if(r!=null&&!string.IsNullOrEmpty(r.id))Set(r.id,r.value);

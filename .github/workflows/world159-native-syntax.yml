@@ -1,0 +1,21 @@
+name: WORLD159 native CSharp syntax gate
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/**'
+      - 'unity/Assets/Editor/**'
+      - 'unity-syntax-qa/**'
+      - '.github/workflows/world159-native-syntax.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-syntax:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project unity-syntax-qa/SyntaxQA.csproj --configuration Release -- unity/Assets

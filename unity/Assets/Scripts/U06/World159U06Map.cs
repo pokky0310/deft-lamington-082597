@@ -9,7 +9,7 @@ namespace World159.U06 {
         public bool Open{get;private set;}
         public int Corner{get;private set;}=1;
         public int Size{get;private set;}=1;
-        public Func<Rect,Rect> CustomRect;
+        public Func<Rect,Rect> CustomRect;public Func<float> CustomOpacity;
         public void SetLayout(int corner,int size){Corner=Mathf.Clamp(corner,0,3);Size=Mathf.Clamp(size,0,2);}
         int selected=-1;
         static Color32 R(int x,int y,int z)=>new Color32((byte)x,(byte)y,(byte)z,255);
@@ -53,7 +53,7 @@ namespace World159.U06 {
         public void Draw(Pose player,TrafficSimulation sim,Action<int> changeCount,Pose? activityTarget=null){
             UpdateMini(player);Rect r=MiniRect();GUI.depth=-80;
             if(!Open){
-                GUI.DrawTexture(r,mini);foreach(var c in sim.cars){double x=(c.pose.x-mx)/430,z=(c.pose.z-mz)/430;if(x*x+z*z<.22)Dot(r.center.x+(float)x*r.width,r.center.y+(float)z*r.height,3,new Color(1,.75f,.28f));}
+                GUI.color=new Color(1,1,1,CustomOpacity!=null?CustomOpacity():1);GUI.DrawTexture(r,mini);GUI.color=Color.white;foreach(var c in sim.cars){double x=(c.pose.x-mx)/430,z=(c.pose.z-mz)/430;if(x*x+z*z<.22)Dot(r.center.x+(float)x*r.width,r.center.y+(float)z*r.height,3,new Color(1,.75f,.28f));}
                 if(activityTarget.HasValue){var a=activityTarget.Value;double ax=(a.x-mx)/430,az=(a.z-mz)/430,dist=Math.Sqrt(ax*ax+az*az);if(dist>.45){ax*=.45/dist;az*=.45/dist;}Dot(r.center.x+(float)ax*r.width,r.center.y+(float)az*r.height,8,new Color(.25f,1,.64f));}
                 Dot(r.center.x,r.center.y,6,Color.cyan);GUI.Label(new Rect(r.center.x-8,r.y+1,25,22),"N");return;
             }

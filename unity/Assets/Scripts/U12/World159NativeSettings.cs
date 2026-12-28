@@ -14,7 +14,7 @@ namespace World159.U12 {
         public bool Ready{get;private set;}public bool Open{get;private set;}
         public bool SuppressGameHud=>Ready&&(Open||hudHidden||captureFrame);
         public bool ShouldCenterCamera=>Ready&&model.Bool("autoCam")&&Time.unscaledTime-lastLook>.65f;
-        public float MoveOpacity=>Opacity("move",Driving);
+        public float MoveOpacity=>Opacity("move",Driving);public float RideOpacity=>Opacity("quick",Driving);public float MapOpacity=>Opacity("map",Driving);
         const string Key="world159.native.settings.v1";
         static readonly string[] LayoutKeys={"move","jump","crouch","prone","quick","bottom","map","settingsButton","settingsPanel"};
         static readonly string[] CornerValues={"top-left","top-right","bottom-left","bottom-right"};
@@ -24,7 +24,7 @@ namespace World159.U12 {
         sealed class Row {public SourceControl spec;public string heading;public float y,h;}
         SourceControl picker,rangeDrag;bool layoutOpen,hudHidden,captureFrame,pointerDown,dragged,ignoreRelease;
         int pointerId=-99,layoutIndex;string layoutMode="walk",layoutOrientation="landscape";bool layoutMove,layoutScaleDrag,layoutOpacityDrag;
-        Vector2 down,last,layoutGrab;float scrollStart,lastLook,scaleRequested=.52f,scaleApplied=.52f,qualityClock;
+        Vector2 down,last,layoutGrab;float scrollStart,lastLook,scaleRequested=.52f,scaleApplied=.52f,qualityClock,startedAt;
         string notice="";float noticeUntil;
         GUIStyle title,label,small,button;float guiScale;Texture2D pixel;
         bool Driving=>player&&player.driver&&player.driver.Mounted;
@@ -61,13 +61,12 @@ namespace World159.U12 {
             throw new ArgumentException("Unknown native layout key "+key);
         }
         Rect Place(string key,Rect baseline,Rect area,bool driving,string orientation,SettingsModel source){
-            var p=source?.GetLayout(key,Mode(driving),orientation);
-            if(p==null)return ClampRect(baseline,area);
+            if(source==null||!source.TryLayout(key,Mode(driving),orientation,out var p))return ClampRect(baseline,area);
             float w=baseline.width*p.scale,h=baseline.height*p.scale;
             return ClampRect(new Rect(area.xMin+p.x*area.width-w*.5f,area.yMin+p.y*area.height-h*.5f,w,h),area);
         }
         Rect Actual(string key,bool driving)=>Place(key,BaseRect(key,Safe(),driving),Safe(),driving,Orientation,model);
-        float Opacity(string key,bool driving)=>Ready?model.GetLayout(key,Mode(driving),Orientation)?.opacity??1:1;
+        float Opacity(string key,bool driving)=>Ready&&model.TryLayout(key,Mode(driving),Orientation,out var p)?p.opacity:1;
         public Rect ControlRect(int index,bool driving){
             if(!driving){
                 if(index==0)return Actual("jump",false);if(index==1)return Actual("crouch",false);if(index==2)return Actual("prone",false);
@@ -83,7 +82,7 @@ namespace World159.U12 {
         public Rect RideRect(bool driving)=>Actual("quick",driving);
         public Rect MoveRect()=>Actual("move",Driving);
         public bool MoveTouch(Vector2 p){
-            var s=Safe();if(model.GetLayout("move",Mode(Driving),Orientation)==null)return p.x<s.xMin+s.width*.36f&&p.y>s.yMin+s.height*.40f;
+            var s=Safe();if(!model.TryLayout("move",Mode(Driving),Orientation,out _))return p.x<s.xMin+s.width*.36f&&p.y>s.yMin+s.height*.40f;
             var r=MoveRect();r.xMin-=16*K;r.xMax+=16*K;r.yMin-=16*K;r.yMax+=16*K;return r.Contains(p);
         }
         public Rect MapRect(Rect fallback)=>Ready?Actual("map",Driving):fallback;
@@ -103,7 +102,7 @@ namespace World159.U12 {
                     if(section!=spec.section){section=spec.section;rows.Add(new Row{heading=section,y=y,h=34});y+=34;}
                     rows.Add(new Row{spec=spec,y=y,h=64});y+=64;
                 }
-                contentHeight=y+18;Ready=true;ApplyAll();
+                contentHeight=y+18;startedAt=Time.unscaledTime;Ready=true;ApplyAll();
             }catch(Exception e){Ready=false;Debug.LogException(e);enabled=false;}
         }
         void Notice(string value){notice=value;noticeUntil=Time.unscaledTime+4;}
@@ -127,7 +126,7 @@ namespace World159.U12 {
         }
         void AdaptGraphics(){
             if(!model.Bool("autoResolution"))return;
-            qualityClock+=Time.unscaledDeltaTime;if(qualityClock<3||Time.unscaledTimeSinceLevelLoad<6)return;qualityClock=0;
+            qualityClock+=Time.unscaledDeltaTime;if(qualityClock<3||Time.unscaledTime-startedAt<6)return;qualityClock=0;
             float fps=player.CurrentFps;if(fps<=5)return;
             float lower=Mathf.Min(scaleRequested,.52f),next=scaleApplied;
             if(fps<48)next=Mathf.Max(lower,scaleApplied-.05f);else if(fps>57)next=Mathf.Min(scaleRequested,scaleApplied+.025f);
@@ -183,7 +182,7 @@ namespace World159.U12 {
         IEnumerator Capture(){
             captureFrame=true;yield return new WaitForEndOfFrame();
             string file=Path.Combine(Application.persistentDataPath,"WORLD159_"+DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")+".png");
-            ScreenCapture.CaptureScreenshot(file);captureFrame=false;Notice("撮影要求: "+Path.GetFileName(file));
+            ScreenCapture.CaptureScreenshot(Path.GetFileName(file));captureFrame=false;Notice("撮影要求: "+Path.GetFileName(file));
         }
         Rect Panel()=>Actual("settingsPanel",Driving);
         Rect Content(){var p=Panel();float k=K;return new Rect(p.x+10*k,p.y+56*k,p.width-20*k,p.height-66*k);}
@@ -345,7 +344,7 @@ namespace World159.U12 {
             GUI.Label(new Rect(f.x+6*K,f.yMax-18*K,f.width-12*K,18*K),LayoutLabel(LayoutTarget)+" · ドラッグして配置",small);
         }
         void OnGUI(){
-            if(!Ready||captureFrame)return;Style();GUI.depth=-250;
+            if(!Ready||captureFrame||Event.current.type!=EventType.Repaint)return;Style();GUI.depth=-250;
             if(layoutOpen){DrawLayout();return;}
             if(Open)DrawPanel();else if(!(player.parking&&(player.parking.MenuOpen||player.parking.Following)||player.activities&&player.activities.MenuOpen||player.driver&&player.driver.traffic&&player.driver.traffic.MapOpen))Bar(Actual("settingsButton",Driving),"設定",false,true,Opacity("settingsButton",Driving));
             if(!hudHidden&&!Open&&model.Bool("telemetryToggle59")){var s=Safe();var p=player.driver&&player.driver.Mounted?player.carRoot.transform.position:player.Feet;GUI.Label(new Rect(s.x+10*K,s.y+45*K,420*K,30*K),"X "+p.x.ToString("0.0")+"  Y "+p.y.ToString("0.0")+"  Z "+(-p.z).ToString("0.0")+"  方位 "+player.CameraYaw.ToString("0.0"),small);}
