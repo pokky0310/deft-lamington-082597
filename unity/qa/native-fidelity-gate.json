@@ -1,16 +1,16 @@
 {
   "baseline": "WORLD159 Stage207",
   "sourceSha256": "e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",
-  "nativeStage": "U11-source-visual-rig",
+  "nativeStage": "U12-source-settings-native-adapters",
   "fullGameVerified": false,
-  "status": "INCOMPLETE: U11 original source mode capture and native sampled visual rig authored; actual Unity import, integration of all vehicle movement modes, original HUD/settings, whole-game and device testing remain outstanding",
+  "status": "INCOMPLETE: original source fleet visual assets and source settings catalog/adapters on native branch; remaining original controls/mode physics/Unity compile/Play Mode/device test not verified",
   "checks": {
     "same_city_and_terrain_layout": "original_assets_captured_and_native_streaming_implemented_editor_not_run",
     "house_geometry_and_collision": "source_data_and_rule_tests_pass_editor_not_run",
     "house_interior_exterior_seamless_and_lifts": "native_U04_U05_implemented_editor_not_run",
     "garage_B1_B4_and_vehicles": "U10 land fleet + U11 original visual union data (27 cars, 951 samples), source pose player and editor QA authored; mode physics and full integration not verified",
     "character_animations_and_camera": "native_player_controls_and_source_camera_adapted_editor_not_run",
-    "same_mobile_HUD_and_settings": "partial_native_touch_HUD_minimap_and_activity_menu_not_full_parity",
+    "same_mobile_HUD_and_settings": "U12 observed 43 original settings entries (+ close), source options/defaults, 25 native adapter entries and 18 explicit pending, 9 of 14 source layout target keys, source walking button positions, native movement sensitivity/inversion. Editor/render/actual touch and full behaviors not validated.",
     "traffic_aircraft_boats_and_missions": "U06_U08_source_motion_and_activity_rule_tests_pass_editor_not_run",
     "police_AI": "U08_source_rule_tests_pass_editor_not_run",
     "fish_underwater_and_remote_water": "U09 original fish and decor meshes, 2m sampled water, source logic / native rendering adaptation; Unity shader, effects, physics and device unverified",
@@ -42,6 +42,14 @@
     "U11_source_union_nodes": 6949,
     "U11_source_visual_frames": 951,
     "U11_source_dynamic_vertex_bytes": 90720,
-    "U11_timeline_bracket_tests": 50000
+    "U11_timeline_bracket_tests": 50000,
+    "U12_original_DOM_controls": 188,
+    "U12_original_settings_entries": 43,
+    "U12_supported_native_adapters": 25,
+    "U12_pending_settings_entries": 18,
+    "U12_layout_targets_source": 14,
+    "U12_native_layout_targets": 9,
+    "U12_CSharp_syntax_files": 47,
+    "U12_CSharp_syntax_errors": 0
   }
 }

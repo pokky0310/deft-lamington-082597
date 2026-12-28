@@ -1,0 +1,26 @@
+name: WORLD159 U13 original linked environment and vehicle functions
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-hud/extract_source_functions.mjs'
+      - '.github/workflows/world159-u13-functions.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-functions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save acorn@8.15.0
+      - run: node original-hud/extract_source_functions.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-original-linked-environment-functions
+          path: original-function-audit-results/
+          retention-days: 30
