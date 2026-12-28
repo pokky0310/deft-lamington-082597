@@ -40,7 +40,7 @@ for(const [weather,time,effects,camera,quality,mode,x,y,z,speed,dt] of configs){
  env.animate(dt,{position:new Vec(x,y,z),quality,mode,speed,firstPerson:false,yaw:0,hidden:false,vehicle:'nexus01'},false);
  seconds+=dt;const a=env.audit(),root=scene.children[0],moon=root.children[0],pts=root.children[1],rain=root.children[2],lamps=root.children[3];
  const input={weather,time,effects,camera,quality,mode,x,y,z,speed,dt};
- const expected={weather:a.weather,time:a.time,region:a.region,count:a.count,rain:a.rain,moon:a.moon,lamps:lamps.visible,bob:game.camera.position.y,sun:game.sun.position,moonPosition:moon.position,fogDensity:scene.fog===airFog||scene.fog===underwaterFog?0:scene.fog.density};
+ const expected={weather:a.weather,time:a.time,region:a.region,count:a.count,rain:a.rain,moon:a.moon,lamps:lamps.visible,bob:game.camera.position.y,sun:{...game.sun.position},moonPosition:{...moon.position},fogDensity:scene.fog===airFog||scene.fog===underwaterFog?0:scene.fog.density};
  if(rain.visible)expected.particle=Array.from(rain.geometry.attributes.position.array.slice(0,3));
  else if(pts.visible)expected.particle=Array.from(pts.geometry.attributes.position.array.slice(0,3));
  cases.push({input,expected});
