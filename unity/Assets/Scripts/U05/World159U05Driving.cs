@@ -110,7 +110,7 @@ namespace World159.U05 {
         bool Obstacle(Vector3 from,Vector3 to,Quaternion rot){
             Vector3 d=to-from;float distance=d.magnitude;
             if(distance<.0001f)return false;
-            return Physics.BoxCast(from+Vector3.up*.05f,new Vector3(1.09f,.62f,2.275f),d/distance,rot,distance,World159U05World.ObstacleMask,QueryTriggerInteraction.Ignore);
+            return Physics.BoxCast(from+Vector3.up*.05f,new Vector3(1.09f,.62f,2.275f),d/distance,rot,distance,World159U05World.ObstacleMask|ResidencePhysics.ObstacleMask,QueryTriggerInteraction.Ignore);
         }
         void Drive(float dt,Vector2 move,bool brake){
             int n=Mathf.Max(1,Mathf.CeilToInt(dt/(1f/60f)));float step=dt/n;
@@ -133,9 +133,9 @@ namespace World159.U05 {
             }
         }
         public bool TryWalk(Vector3 from,Vector3 next,out Vector3 feet){
-            feet=from;if(!Outdoor||!Ground(next+Vector3.up*.4f,out float y)||Mathf.Abs(y-from.y)>.36f)return false;
+            feet=from;if(!Outdoor)return false;float y;bool floor=ResidencePhysics.Floor(next,out y);if(!floor)floor=Ground(next+Vector3.up*.4f,out y);if(!floor||Mathf.Abs(y-from.y)>.36f)return false;
             var p=new Vector3(next.x,y,next.z);var delta=p-from;delta.y=0;
-            if(delta.magnitude>.001f&&Physics.CapsuleCast(from+Vector3.up*.32f,from+Vector3.up*1.45f,.19f,delta.normalized,delta.magnitude,World159U05World.ObstacleMask,QueryTriggerInteraction.Ignore))return false;
+            if(delta.magnitude>.001f&&Physics.CapsuleCast(from+Vector3.up*.32f,from+Vector3.up*1.45f,.19f,delta.normalized,delta.magnitude,World159U05World.ObstacleMask|ResidencePhysics.ObstacleMask,QueryTriggerInteraction.Ignore))return false;
             feet=p;return true;
         }
         public void Tick(float dt,Vector2 move,bool brake,Vector3 player){

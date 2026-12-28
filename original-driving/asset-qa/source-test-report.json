@@ -1,0 +1,10 @@
+{
+  "ci": 52276859011,
+  "commit": "69d3b8e95e114c6c5334ff9dad18617b2cc962c4",
+  "logs": [
+    "2026-12-28T10:34:43.6927286Z U05_DRIVING_PARITY_PASS speed=1456 steer=728 pedal=201 trajectory_frames=8400 transfer_frames=2162; pure C#; not Unity execution",
+    "2026-12-28T10:34:43.7311801Z U05_CSHARP_SYNTAX_PASS 7 scripts; not Unity API compilation"
+  ],
+  "assetImageSha256": "47f3151edf09126bf88fc724d65ca07f810b0f6fac3433fc8952296a779464b6",
+  "scope": "Pure C# source comparison and independent Blender geometry render. Unity execution and final small residence collision integration not verified by this prior CI."
+}
