@@ -1,0 +1,272 @@
+[
+  {
+    "sourceName": "World06_WaterBlueprint_ExactOutline",
+    "filename": "001_World06_WaterBlueprint_ExactOutline.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World07_DesignBlueprintDistricts",
+    "filename": "002_World07_DesignBlueprintDistricts.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "NewResidentialNeighborhood18",
+    "filename": "003_NewResidentialNeighborhood18.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World09_RiverfrontBlocks",
+    "filename": "004_World09_RiverfrontBlocks.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World19_NoRoadOverlap_Homes",
+    "filename": "005_World19_NoRoadOverlap_Homes.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World27_NorthernLakesAndMountains",
+    "filename": "006_World27_NorthernLakesAndMountains.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World29_GroupedCompactMountains",
+    "filename": "007_World29_GroupedCompactMountains.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World32_DetailedColoredHousing",
+    "filename": "008_World32_DetailedColoredHousing.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD150 Neighborhood commons",
+    "filename": "009_WORLD150_Neighborhood_commons.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World24_MegaMall_Industry_Skyline",
+    "filename": "010_World24_MegaMall_Industry_Skyline.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World35_VisibleIndustrialMegacomplexes",
+    "filename": "011_World35_VisibleIndustrialMegacomplexes.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World25_Airfield_Details",
+    "filename": "012_World25_Airfield_Details.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World26_RedLineSouthernCoast",
+    "filename": "013_World26_RedLineSouthernCoast.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World35_BeachSeawallPalmsHuts",
+    "filename": "014_World35_BeachSeawallPalmsHuts.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WaterfrontGlassTransition28",
+    "filename": "015_WaterfrontGlassTransition28.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World35_CBDRearOfficeBoulevard",
+    "filename": "016_World35_CBDRearOfficeBoulevard.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World31_RiverfrontLandscape",
+    "filename": "017_World31_RiverfrontLandscape.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD36D_DenseRoadClearHousing",
+    "filename": "018_WORLD36D_DenseRoadClearHousing.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD36E_RoadClearPocketParks",
+    "filename": "019_WORLD36E_RoadClearPocketParks.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD44_SurveyedInfill",
+    "filename": "020_WORLD44_SurveyedInfill.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD45_RoadsideBlocks",
+    "filename": "021_WORLD45_RoadsideBlocks.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD46_ContextualAdditions",
+    "filename": "022_WORLD46_ContextualAdditions.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD47_CulturalWaterfront",
+    "filename": "023_WORLD47_CulturalWaterfront.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD50_ProportionedBuildings",
+    "filename": "024_WORLD50_ProportionedBuildings.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD58 Expansion",
+    "filename": "025_WORLD58_Expansion.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD58 Dynamic",
+    "filename": "026_WORLD58_Dynamic.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD59 Supermarket",
+    "filename": "027_WORLD59_Supermarket.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD62 都市・交通拡張",
+    "filename": "028_WORLD62_.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "Time attack checkpoint",
+    "filename": "029_Time_attack_checkpoint.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "PHASE 4 environment",
+    "filename": "030_PHASE_4_environment.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "Residence local lighting",
+    "filename": "031_Residence_local_lighting.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD47_NaturalTrees",
+    "filename": "032_WORLD47_NaturalTrees.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD50_AirportBranchLake",
+    "filename": "033_WORLD50_AirportBranchLake.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD50_IndustrialInfill",
+    "filename": "034_WORLD50_IndustrialInfill.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD51_TransportFinish",
+    "filename": "035_WORLD51_TransportFinish.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD52_RoadsideInfill",
+    "filename": "036_WORLD52_RoadsideInfill.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD56 Harbour Opera",
+    "filename": "037_WORLD56_Harbour_Opera.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD153 Opera forecourt",
+    "filename": "038_WORLD153_Opera_forecourt.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD63 Coastal Park",
+    "filename": "039_WORLD63_Coastal_Park.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "CELESTIAL SANCTUARY",
+    "filename": "040_CELESTIAL_SANCTUARY.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "Volcanic guidance",
+    "filename": "041_Volcanic_guidance.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD52_SeabedChunks",
+    "filename": "042_WORLD52_SeabedChunks.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD134 coastal shallows",
+    "filename": "043_WORLD134_coastal_shallows.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD135 overlook terrace",
+    "filename": "044_WORLD135_overlook_terrace.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD136 layered coastal woodland",
+    "filename": "045_WORLD136_layered_coastal_woodland.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD136 shrub transition",
+    "filename": "046_WORLD136_shrub_transition.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD140 fern floor",
+    "filename": "047_WORLD140_fern_floor.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD138 forest floor",
+    "filename": "048_WORLD138_forest_floor.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD133 coastal grasses and shoreline foam",
+    "filename": "049_WORLD133_coastal_grasses_and_shoreline_foam.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD134 coastal groves and paving",
+    "filename": "050_WORLD134_coastal_groves_and_paving.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "World08_RoadInfrastructure",
+    "filename": "OriginalRoadInfrastructure.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "WORLD59 Industrial Campus",
+    "filename": "OriginalIndustrialCampus.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "CLIFF RESIDENCE V84 / WORLD120",
+    "filename": "OriginalResidenceRuntime.glb",
+    "reset": false
+  },
+  {
+    "sourceName": "@carRoot",
+    "filename": "OriginalRuntimeVehicles.glb",
+    "reset": true
+  }
+]
