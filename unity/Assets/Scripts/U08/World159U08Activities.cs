@@ -27,7 +27,7 @@ namespace World159.U08 {
         void Awake(){
             try{var a=Resources.Load<TextAsset>("World159/U08/activities");var w=Resources.Load<TextAsset>("World159/U07/water-grid");if(!a||!w||!player||!driver||!traffic||meshes==null||meshes.Length!=6||materials==null||materials.Length!=6)throw new InvalidOperationException("Original U08 assembly missing");
                 for(int i=0;i<6;i++)if(!meshes[i]||!materials[i])throw new InvalidOperationException("Source vehicle asset missing");
-                data=JsonUtility.FromJson<ActivityData>(a.text);data.Validate();water=new World159WaterGrid(w.bytes);air=new AircraftRoutes(data.airport);airCount=data.counts.planes;shipCount=data.counts.ships;
+                data=JsonUtility.FromJson<ActivityData>(a.text);data.Validate();water=new World159WaterGrid(w.bytes);air=new AircraftRoutes(data.airport);airCount=data.counts.planes;shipCount=Math.Min(data.counts.ships,2);
                 try{if(PlayerPrefs.HasKey(SaveKey))run.Restore(JsonUtility.FromJson<ActivitySave>(PlayerPrefs.GetString(SaveKey)),data.catalog);}catch(Exception e){Debug.LogWarning("U08 progress load: "+e.Message);}
                 driver.LandCollision+=OnLandCollision;Ready=true;
             }catch(Exception e){Debug.LogException(e);enabled=false;}
