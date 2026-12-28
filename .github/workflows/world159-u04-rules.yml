@@ -26,4 +26,6 @@ jobs:
       - name: Execute original JavaScript oracle and test actual native C# rules
         run: |
           python3 original-mechanics/tests/generate_oracle.py stage207.js.gz garage-oracle.json
-          dotnet run --project original-mechanics/tests/World159GarageRulesQA.csproj -- garage-oracle.json unity/Assets
+          cd original-mechanics/tests
+          dotnet --version
+          dotnet run --project World159GarageRulesQA.csproj -- ../../garage-oracle.json ../../unity/Assets
