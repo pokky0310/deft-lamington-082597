@@ -85,7 +85,7 @@ try{
       const rect=o=>{const r=o.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};
       const owner=o=>{const a=[];for(let p=o.parentElement;p&&a.length<6;p=p.parentElement)a.push({tag:p.tagName,id:p.id,classes:typeof p.className==="string"?p.className:""});return a};
       const css=o=>{const s=getComputedStyle(o);const fields=["display","position","visibility","pointerEvents","opacity","fontSize","fontWeight","lineHeight","color","backgroundColor","borderRadius","border","boxShadow","transform","zIndex","padding","margin","alignItems","justifyContent"];return Object.fromEntries(fields.map(k=>[k,s[k]]))};
-      const controls=[...document.querySelectorAll("button,input,select,textarea,[role=button],[role=slider],[role=switch]")].map(o=>({id:o.id,tag:o.tagName,type:o.type||"",role:o.getAttribute("role")||"",label:o.getAttribute("aria-label")||o.title||o.textContent.trim().slice(0,180),text:o.textContent.trim().slice(0,180),value:o.value??null,checked:o.checked??null,min:o.min??null,max:o.max??null,step:o.step??null,disabled:!!o.disabled,visible:visible(o),rect:rect(o),css:css(o),owners:owner(o),options:o.tagName==="SELECT"?[...o.options].map(x=>({value:x.value,text:x.textContent,selected:x.selected})):null}));
+      const controls=[...document.querySelectorAll("button,input,select,textarea,[role=button],[role=slider],[role=switch]")].map(o=>({id:o.id,tag:o.tagName,type:o.type||"",role:o.getAttribute("role")||"",label:o.getAttribute("aria-label")||o.title||o.textContent.trim().slice(0,180),parentText:o.parentElement?.textContent.trim().replace(/\s+/g," ").slice(0,160)||"",associatedLabels:[...o.labels||[]].map(x=>x.textContent.trim().replace(/\s+/g," ").slice(0,160)),text:o.textContent.trim().slice(0,180),value:o.value??null,checked:o.checked??null,min:o.min??null,max:o.max??null,step:o.step??null,disabled:!!o.disabled,visible:visible(o),inViewport:visible(o)&&o.getBoundingClientRect().bottom>0&&o.getBoundingClientRect().right>0&&o.getBoundingClientRect().left<innerWidth&&o.getBoundingClientRect().top<innerHeight,rect:rect(o),css:css(o),owners:owner(o),options:o.tagName==="SELECT"?[...o.options].map(x=>({value:x.value,text:x.textContent,selected:x.selected})):null}));
       const containers=[...document.querySelectorAll("[id]")].filter(o=>/hud|menu|map|joystick|control|touch|setting|config|option|dialog|panel|modal|overlay|status|fps|loading|speed|camera/i.test(o.id)).map(o=>({id:o.id,visible:visible(o),rect:rect(o),css:css(o),children:o.childElementCount,text:o.textContent.trim().slice(0,180)}));
       return {viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio,orientation:screen.orientation?.type||""},controls,containers,sourceState:window.__w159HudAuditSource(),storageKeys:Object.keys(localStorage).sort()};
     });
@@ -100,12 +100,27 @@ try{
   if(candidate){
     await page.evaluate(id=>{const el=document.getElementById(id);if(el)el.click();},candidate.id);
     await page.waitForTimeout(350);
-    await audit("landscape-settings");
-    await page.evaluate(id=>{const el=document.getElementById(id);if(el)el.click();},candidate.id);
+    const settings=await audit("landscape-settings");
+    const pick=x=>({id:x.id,tag:x.tag,type:x.type,label:x.label,parentText:x.parentText,associatedLabels:x.associatedLabels,value:x.value,checked:x.checked,min:x.min,max:x.max,step:x.step,options:x.options,inViewport:x.inViewport,rect:x.rect});
+    console.log("HUD_SETTINGS_SCHEMA",JSON.stringify(settings.controls.filter(x=>x.visible).map(pick)));
+    console.log("HUD_ALL_CONTROLS",JSON.stringify(settings.controls.map(x=>({id:x.id,tag:x.tag,type:x.type,label:x.label,parentText:x.parentText,visible:x.visible}))));
+    if(settings.controls.some(x=>x.id==="layoutOpen43"&&x.visible)){
+      await page.evaluate(()=>document.getElementById("layoutOpen43")?.click());
+      await page.waitForTimeout(350);
+      const layout=await audit("landscape-layout-editor");
+      console.log("HUD_LAYOUT_SCHEMA",JSON.stringify(layout.controls.filter(x=>x.visible).map(pick)));
+      // The source layout editor has its own close/cancel control. Never save modified input layout.
+      const exit=layout.controls.find(x=>x.visible&&x.id&&/close|cancel|back/i.test(x.id)&&/layout/i.test(x.id));
+      if(exit)await page.evaluate(id=>document.getElementById(id)?.click(),exit.id);
+    }
+    await page.evaluate(()=>document.getElementById("closeSettings38")?.click());
   }else console.log("HUD_SETTINGS_CANDIDATE_NOT_VISIBLE");
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(350);
   await audit("portrait-original");
+  await page.evaluate(()=>document.getElementById("apSettingsDock38")?.click());
+  await page.waitForTimeout(350);
+  await audit("portrait-settings");
   report={schema:"W159_U12_HUD_SOURCE_1",sourceHash:GAME_SHA,htmlHash:HTML_SHA,snapshots,scope:"Original DOM/computed layout only; no native comparison yet."};
   await fs.writeFile(path.join(OUT,"hud-report.json"),JSON.stringify(report,null,2));
   if(!state.done||state.failed)throw Error("Partial capture: original boot did not complete");
