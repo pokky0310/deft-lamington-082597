@@ -1,17 +1,31 @@
 {
   "baseline": "WORLD159 Stage207",
+  "sourceSha256": "e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",
+  "nativeStage": "U08",
   "fullGameVerified": false,
-  "status": "BLOCKED: U02 is a house pilot, not an equivalent full game",
+  "status": "BLOCKED: U08 source data and selected gameplay rules verified; full Unity Editor Play Mode, feature completion, iOS device QA and native export not verified",
   "checks": {
-    "same_city_and_terrain_layout": "not_migrated",
-    "house_geometry_and_collision": "data_verified_only",
-    "house_interior_exterior_seamless_and_lifts": "not_verified",
-    "garage_B1_B4_and_vehicles": "not_migrated",
-    "character_animations_and_camera": "partial_unity_not_executed",
-    "same_mobile_HUD_and_settings": "not_migrated",
-    "traffic_aircraft_boats_and_missions": "not_migrated",
+    "same_city_and_terrain_layout": "original_assets_captured_and_native_streaming_implemented_editor_not_run",
+    "house_geometry_and_collision": "source_data_and_rule_tests_pass_editor_not_run",
+    "house_interior_exterior_seamless_and_lifts": "native_U04_U05_implemented_editor_not_run",
+    "garage_B1_B4_and_vehicles": "B1_B2_B3_native_and_NEXUS_U07_implemented_full_collection_B4_not_verified",
+    "character_animations_and_camera": "native_player_controls_and_source_camera_adapted_editor_not_run",
+    "same_mobile_HUD_and_settings": "partial_native_touch_HUD_minimap_and_activity_menu_not_full_parity",
+    "traffic_aircraft_boats_and_missions": "U06_U08_source_motion_and_activity_rule_tests_pass_editor_not_run",
+    "police_AI": "U08_source_rule_tests_pass_editor_not_run",
+    "fish_underwater_and_remote_water": "partial_U07_water_motion_remaining_rendering_and_fish",
+    "other_original_systems": "full_inventory_and_equivalence_unverified",
     "Unity_editor_play_and_original_comparison": "not_run",
     "iPhone_install_and_play": "not_run",
     "iPhone_fps_and_startup": "not_run"
+  },
+  "source_parity": {
+    "U08_aircraft_poses": 252,
+    "U08_ship_poses": 966,
+    "U08_activity_decision_steps": 182,
+    "U08_activity_completions": 18,
+    "U08_police_steps": 395,
+    "U08_source_mesh_vertices": 482,
+    "U08_source_mesh_triangles": 706
   }
 }
