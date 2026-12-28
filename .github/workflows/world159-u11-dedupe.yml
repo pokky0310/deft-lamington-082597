@@ -1,0 +1,39 @@
+name: WORLD159 U11 lossless source mode asset pool
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-fleet-modes/stage_mode_assets.py'
+      - '.github/workflows/world159-u11-dedupe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: world159-u11-lossless-pool
+  cancel-in-progress: true
+jobs:
+  optimize-mode-assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: WORLD159-original-fleet-union-native-assets
+          run-id: 52344404102
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: modes
+      - name: Verify source asset hashes, losslessly share texture bytes
+        run: |
+          python original-fleet-modes/stage_mode_assets.py modes --allow-embedded
+          python original-parking/dedupe_fleet_textures.py modes modes/catalog.json
+          python original-fleet-modes/stage_mode_assets.py modes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-U11-source-mode-fleet-deduplicated
+          path: modes/
+          retention-days: 30
