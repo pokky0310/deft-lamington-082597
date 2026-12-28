@@ -137,7 +137,7 @@ namespace World159.U04 {
         void Update(){
             if(!ready)return;
             float dt=Mathf.Min(Time.deltaTime,.1f);
-            ReadInput();if(!residenceRoot&&(Local(feet).z>35||driver&&driver.WantsResidence))EnsureResidence();messageTime=Mathf.Max(0,messageTime-dt);
+            if(driver&&driver.traffic&&driver.traffic.MapOpen){move=stick=Vector2.zero;moveFinger=lookFinger=runFinger=brakeFinger=-1;run=false;brakeHeld=true;velocity=Vector3.zero;}else ReadInput();if(!residenceRoot&&(Local(feet).z>35||driver&&driver.WantsResidence))EnsureResidence();messageTime=Mathf.Max(0,messageTime-dt);
             if(driver){
                 driver.Tick(dt,move,brakeHeld||Input.GetKey(KeyCode.Space),feet);
                 if(driver.Mounted){
@@ -216,14 +216,14 @@ namespace World159.U04 {
             if(Input.touchCount>0){
                 for(int i=0;i<Input.touchCount;i++){
                     Touch t=Input.GetTouch(i);Vector2 p=GuiPoint(t.position);
-                    if(t.phase==TouchPhase.Began){if(ButtonDown(p,t.fingerId))continue;if(p.x<Screen.width*.36f&&p.y>Screen.height*.40f&&moveFinger<0){moveFinger=t.fingerId;stickStart=p;stick=Vector2.zero;}else if(lookFinger<0&&p.x>=Screen.width*.36f)lookFinger=t.fingerId;}
+                    if(t.phase==TouchPhase.Began){if(driver&&driver.traffic&&driver.traffic.ConsumeMapTouch(p))continue;if(ButtonDown(p,t.fingerId))continue;if(p.x<Screen.width*.36f&&p.y>Screen.height*.40f&&moveFinger<0){moveFinger=t.fingerId;stickStart=p;stick=Vector2.zero;}else if(lookFinger<0&&p.x>=Screen.width*.36f)lookFinger=t.fingerId;}
                     if(t.phase==TouchPhase.Moved){if(t.fingerId==moveFinger)stick=Vector2.ClampMagnitude((p-stickStart)/65f,1);else if(t.fingerId==lookFinger)Look(t.deltaPosition);}
                     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger){moveFinger=-1;stick=Vector2.zero;}if(t.fingerId==lookFinger)lookFinger=-1;if(t.fingerId==runFinger){runFinger=-1;run=false;}if(t.fingerId==brakeFinger){brakeFinger=-1;brakeHeld=false;}}
                 }
                 if(moveFinger>=0)move=new Vector2(stick.x,-stick.y);
             }else{
                 moveFinger=lookFinger=runFinger=-1;stick=Vector2.zero;run=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
-                if(Input.GetMouseButtonDown(0))ButtonDown(GuiPoint(Input.mousePosition),-1);if(Input.GetMouseButtonUp(0)){brakeHeld=false;brakeFinger=-1;}
+                if(Input.GetMouseButtonDown(0)){var p=GuiPoint(Input.mousePosition);if(!driver||!driver.traffic||!driver.traffic.ConsumeMapTouch(p))ButtonDown(p,-1);}if(Input.GetMouseButtonUp(0)){brakeHeld=false;brakeFinger=-1;}
                 if(Input.GetMouseButton(1))Look(new Vector2(Input.GetAxis("Mouse X"),Input.GetAxis("Mouse Y"))*10f);
             }
             move=Vector2.ClampMagnitude(move,1);

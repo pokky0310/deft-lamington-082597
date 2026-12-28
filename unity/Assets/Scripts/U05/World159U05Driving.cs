@@ -7,6 +7,7 @@ namespace World159.U05 {
     public sealed class World159U05Driving : MonoBehaviour {
         public enum DrivePhase {Garage,LinkOut,Ascending,Outside,Capture,Descending,LinkIn}
         public World159U05World world;public GameObject car;
+        public World159.U06.World159U06Traffic traffic;
         public DrivePhase Phase{get;private set;}
         public bool Mounted{get;private set;}
         public bool Outdoor=>Phase==DrivePhase.Outside;
@@ -109,6 +110,7 @@ namespace World159.U05 {
         }
         bool Obstacle(Vector3 from,Vector3 to,Quaternion rot){
             Vector3 d=to-from;float distance=d.magnitude;
+            if(traffic&&traffic.Blocks(from,to,rot))return true;
             if(distance<.0001f)return false;
             return Physics.BoxCast(from+Vector3.up*.05f,new Vector3(1.09f,.62f,2.275f),d/distance,rot,distance,World159U05World.ObstacleMask|ResidencePhysics.ObstacleMask,QueryTriggerInteraction.Ignore);
         }

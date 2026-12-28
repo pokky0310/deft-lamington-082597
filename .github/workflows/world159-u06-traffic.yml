@@ -1,0 +1,26 @@
+name: WORLD159 U06 native traffic verification
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/U06/**'
+      - 'unity/Assets/Editor/World159U06SceneBuilder.cs'
+      - 'unity/Assets/Resources/World159/U06/**'
+      - 'original-traffic/tests/**'
+      - '.github/workflows/world159-u06-traffic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  traffic:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: node original-traffic/tests/oracle.mjs unity/Assets/Resources/World159/U06/traffic.json /tmp/u06-oracle.json
+      - run: dotnet run --project original-traffic/tests/TrafficQA.csproj -- unity/Assets/Resources/World159/U06/traffic.json /tmp/u06-oracle.json unity/Assets
