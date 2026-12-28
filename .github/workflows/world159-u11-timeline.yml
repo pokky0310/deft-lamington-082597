@@ -1,0 +1,20 @@
+name: WORLD159 U11 sampled mode timeline QA
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/U11/**'
+      - 'original-fleet-modes/tests/**'
+      - '.github/workflows/world159-u11-timeline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-mode-timeline:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project original-fleet-modes/tests/ModeTimelineQA.csproj --configuration Release
