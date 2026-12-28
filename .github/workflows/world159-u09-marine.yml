@@ -1,0 +1,27 @@
+name: WORLD159 U09 original marine parity
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/U09/**'
+      - 'unity/Assets/Scripts/U04/World159U04GaragePlayer.cs'
+      - 'unity/Assets/Scripts/U07/World159U07Vehicle.cs'
+      - 'unity/Assets/Resources/World159/U09/**'
+      - 'unity/Assets/Editor/World159U09SceneBuilder.cs'
+      - 'unity/Assets/Shaders/World159Marine*.shader'
+      - 'original-marine/tests/**'
+      - '.github/workflows/world159-u09-marine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  marine:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Compare captured original source results
+        working-directory: original-marine/tests
+        run: dotnet run --project MarineQA.csproj -- ../../unity/Assets source-oracle.json.gz

@@ -5,7 +5,7 @@ using World159.U04;
 namespace World159.U07 {
     // Native movement adapter. Source laws + conservative captured-world collision and landing gates.
     public sealed class World159U07Vehicle : MonoBehaviour {
-        public World159U07Rig rig;World159WaterGrid water;Transform car;
+        public World159U07Rig rig;World159WaterGrid water;World159.U09.MarineGrid marineWater;Transform car;
         NexusMode target=NexusMode.Land;
         double flight,flightStart,flightEnd,vertical,clock,landingY,landingStartY,roll,pitch;
         bool landing,seaLaunch,surfacing; float liftInput;
@@ -34,7 +34,9 @@ namespace World159.U07 {
             flightStart=flight;flightEnd=mode==NexusMode.Air?1:0;target=mode;rig.Tick(mode,0,false);
         }
         static Quaternion Rotation(double yaw)=>Quaternion.Euler(0,(float)(-yaw*Mathf.Rad2Deg),0);
-        bool Hull(Vector3 p,double yaw,out WaterSample w)=>water.Hull(p.x,-p.z,yaw,out w);
+        public void BindMarineWater(World159.U09.MarineGrid grid){marineWater=grid;}
+        bool Hull(Vector3 p,double yaw,out WaterSample w)=>marineWater!=null?marineWater.Hull(p.x,-p.z,yaw,out w):water.Hull(p.x,-p.z,yaw,out w);
+        bool Sample(double x,double z,out WaterSample w){if(marineWater==null)return water.Sample(x,z,out w);if(marineWater.Sample(x,z,out var a)){w=a.Legacy;return true;}w=default;return false;}
         // Captured road/terrain collider floor. No fabricated landing platform.
         bool Floor(Vector3 p,out float height){
             float top=Mathf.Max(185,p.y+8);int n=Physics.RaycastNonAlloc(new Vector3(p.x,top,p.z),Vector3.down,hits,top+20,World159U05World.RoadMask,QueryTriggerInteraction.Ignore);
@@ -91,7 +93,7 @@ namespace World159.U07 {
                 if(target==NexusMode.Air){
                     // Source NEXUS rotation clearance: base .69 -> flight 1.82. Preserve terrain mesh query;
                     // if geometry is not yet loaded, prevent descent below an independently safe clearance.
-                    var hasFloor=Floor(next,out float ground);bool wet=water.Sample(next.x,-next.z,out var w);
+                    var hasFloor=Floor(next,out float ground);bool wet=Sample(next.x,-next.z,out var w);
                     double floor=hasFloor?ground:wet?w.surface:Math.Max(0,p.y-1.82);
                     if(wet&&hasFloor)floor=Math.Max(ground,w.surface);
                     if(seaLaunch){vertical=Math.Max(0,vertical)+(4.8*Math.Sin(rig.State.Progress*Math.PI)+1.2)*step;}

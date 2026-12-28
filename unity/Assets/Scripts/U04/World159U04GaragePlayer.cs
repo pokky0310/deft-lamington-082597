@@ -8,7 +8,7 @@ namespace World159.U04 {
     // Optional U05 adapter extends the stage without replacing U04 scenes.
     public sealed class World159U04GaragePlayer : MonoBehaviour {
         public GameObject garageRoot,residenceRoot,carRoot,physicsRoot;
-        public World159U05Driving driver;public World159.U08.World159U08Activities activities;int brakeFinger=-1;bool brakeHeld,modalInput;int lightMode=-1;NativeSceneIndex nativeLighting;
+        public World159U05Driving driver;public World159.U08.World159U08Activities activities;public World159.U09.World159U09Marine marine;int brakeFinger=-1;bool brakeHeld,modalInput;int lightMode=-1;NativeSceneIndex nativeLighting;
         public string residenceScene="Residence";
         bool residenceLoading;double? pendingDestination;
         public Transform cabin;
@@ -197,6 +197,7 @@ namespace World159.U04 {
         Rect AltRect(int sign){Rect s=Safe();float k=Mathf.Max(.65f,Mathf.Min(s.width/844f,s.height/390f));return new Rect(s.x+154*k,Screen.height-s.yMin-(sign>0?168:110)*k,72*k,48*k);}
         bool ButtonDown(Vector2 p,int finger){
             if(activities&&activities.Consume(p))return true;
+            if(marine&&marine.Consume(p))return true;
             if(driver&&RideRect().Contains(p)){ToggleRide();return true;}
             if(driver&&driver.Mounted){
                 if(driver.MorphAvailable&&driver.Outdoor&&driver.morph.VerticalControl){if(AltRect(1).Contains(p)){upFinger=finger;return true;}if(AltRect(-1).Contains(p)){downFinger=finger;return true;}}

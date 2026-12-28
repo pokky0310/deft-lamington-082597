@@ -1,9 +1,9 @@
 {
   "baseline": "WORLD159 Stage207",
   "sourceSha256": "e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",
-  "nativeStage": "U08",
+  "nativeStage": "U09",
   "fullGameVerified": false,
-  "status": "BLOCKED: U08 source data and selected gameplay rules verified; full Unity Editor Play Mode, feature completion, iOS device QA and native export not verified",
+  "status": "BLOCKED: U09 native marine implementation, source comparison, Unity Editor Play Mode, feature completion, iOS device QA and native export remain separate gates",
   "checks": {
     "same_city_and_terrain_layout": "original_assets_captured_and_native_streaming_implemented_editor_not_run",
     "house_geometry_and_collision": "source_data_and_rule_tests_pass_editor_not_run",
@@ -13,7 +13,7 @@
     "same_mobile_HUD_and_settings": "partial_native_touch_HUD_minimap_and_activity_menu_not_full_parity",
     "traffic_aircraft_boats_and_missions": "U06_U08_source_motion_and_activity_rule_tests_pass_editor_not_run",
     "police_AI": "U08_source_rule_tests_pass_editor_not_run",
-    "fish_underwater_and_remote_water": "partial_U07_water_motion_remaining_rendering_and_fish",
+    "fish_underwater_and_remote_water": "U09 original fish and decor meshes, 2m sampled water, source logic / native rendering adaptation; Unity shader, effects, physics and device unverified",
     "other_original_systems": "full_inventory_and_equivalence_unverified",
     "Unity_editor_play_and_original_comparison": "not_run",
     "iPhone_install_and_play": "not_run",
@@ -26,6 +26,11 @@
     "U08_activity_completions": 18,
     "U08_police_steps": 395,
     "U08_source_mesh_vertices": 482,
-    "U08_source_mesh_triangles": 706
+    "U08_source_mesh_triangles": 706,
+    "U09_original_fish_comparison": 1040,
+    "U09_original_water_cells": 1175252,
+    "U09_source_mesh_vertices": 1939,
+    "U09_source_mesh_triangles": 2796,
+    "U09_decor_instances": 120
   }
 }
