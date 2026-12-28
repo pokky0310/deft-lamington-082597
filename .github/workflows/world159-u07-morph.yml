@@ -4,6 +4,7 @@ on:
     branches: [world159-native-ios]
     paths:
       - 'unity/Assets/Scripts/U07/**'
+      - 'unity/Assets/Scripts/U05/World159U05Driving.cs'
       - 'unity/Assets/Editor/World159U07SceneBuilder.cs'
       - 'unity/Assets/Resources/World159/U07/**'
       - 'original-morph/tests/**'

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using UnityEngine;
 using World159.U04;
+using World159.U07;
 namespace World159.U05 {
     // This is an additive native vehicle slice. Land vehicle only; other morphs and AI are not ported here.
     public sealed class World159U05Driving : MonoBehaviour {
@@ -163,8 +164,23 @@ namespace World159.U05 {
             if(!Mounted)return;Vector3 o=car.transform.position;
             if(Phase==DrivePhase.LinkOut||Phase==DrivePhase.LinkIn){cam.transform.position=o+new Vector3(9,5,10);cam.transform.LookAt(o+Vector3.up*.8f);return;}
             Quaternion r=Rotation(yaw);Vector3 forward=r*Vector3.back;
-            if(mode==1){float rigOffset=MorphAvailable?(float)(morph.rig.State.Weight(0)*2.46414+morph.rig.State.Weight(1)*1.33414+morph.rig.State.Weight(2)*.18):0;if(!Outdoor)rigOffset=.3f;cam.transform.position=o+r*new Vector3(.17f,.61f+rigOffset,-.48f);cam.transform.rotation=Quaternion.LookRotation(forward,Vector3.up)*Quaternion.Euler(pitch,0,0);return;}
-            float chase=MorphAvailable?12f:5.5f;float focusY=MorphAvailable?(float)(.85+.25*(.26+morph.rig.State.Weight(0)*2.46414+morph.rig.State.Weight(1)*1.33414)): .5f;Vector3 focus=o+Vector3.up*focusY;Vector3 desired=focus-forward*(mode==2?-chase:chase)+Vector3.up*(MorphAvailable?3.2f:2.25f);
+            // Preserve U06 garage framing and all non-NEXUS vehicle cameras.
+            if(!MorphAvailable||!Outdoor){
+                if(mode==1){cam.transform.position=o+r*new Vector3(.35f,1.06f,-.48f);cam.transform.rotation=Quaternion.LookRotation(forward,Vector3.up)*Quaternion.Euler(pitch,0,0);return;}
+                Vector3 oldFocus=o+Vector3.up*.5f;Vector3 oldDesired=oldFocus-forward*(mode==2?-5.5f:5.5f)+Vector3.up*2.25f;
+                cam.transform.position=oldDesired;cam.transform.LookAt(oldFocus);return;
+            }
+            var state=morph.rig.State;
+            double land=state.Weight(0),air=state.Weight(1),sea=state.Weight(2);
+            float assembly=(float)(((NexusMorph.EffectiveRadius-.69)*land+(NexusMorph.EffectiveRadius-1.82)*air+.18*sea)*(1-state.GarageFold*land)+.30*state.GarageFold*land);
+            if(mode==1){cam.transform.position=o+r*new Vector3(.17f,.87f+assembly,-.48f);cam.transform.rotation=Quaternion.LookRotation(forward,Vector3.up)*Quaternion.Euler(pitch,0,0);return;}
+            float chase=12f+1.5f*(float)air+(state.Progress<1?2f:0f);
+            float angle=Mathf.Clamp(pitch+15f,-70f,70f)*Mathf.Deg2Rad;
+            Vector3 focus=o+Vector3.up*(.85f+.25f*(.26f+assembly));
+            Vector3 desired=focus-forward*((mode==2?-1f:1f)*chase*Mathf.Cos(angle))+Vector3.up*(chase*Mathf.Sin(angle));
+            Vector3 offset=desired-focus;float length=offset.magnitude;
+            if(length>.01f&&Physics.SphereCast(focus,.15f,offset/length,out var hit,length,World159U05World.ObstacleMask|ResidencePhysics.ObstacleMask,QueryTriggerInteraction.Ignore))
+                desired=focus+offset/length*Mathf.Max(.4f,hit.distance-.22f);
             cam.transform.position=desired;cam.transform.LookAt(focus);
         }
         void OnDestroy(){if(transfer)Destroy(transfer.gameObject);}
