@@ -1,0 +1,25 @@
+name: WORLD159 U13 pinned original setting handlers
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-hud/extract_setting_handlers.mjs'
+      - '.github/workflows/world159-u13-handlers.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-settings-handlers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node original-hud/extract_setting_handlers.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-original-settings-handler-audit
+          path: original-settings-handler-results/
+          retention-days: 30
