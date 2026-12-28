@@ -1,0 +1,34 @@
+name: WORLD159 U09 original marine water and ecology capture
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-marine/run_marine.mjs'
+      - '.github/workflows/world159-u09-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world159-original-marine
+  cancel-in-progress: true
+jobs:
+  original-marine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated renderer
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Capture original fish water and marine ecology
+        run: node original-marine/run_marine.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-original-marine-capture
+          path: original-marine-results/
+          retention-days: 3
