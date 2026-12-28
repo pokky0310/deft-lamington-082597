@@ -1,0 +1,34 @@
+name: WORLD159 U07 original NEXUS morph and water capture
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-morph/run_morph.mjs'
+      - '.github/workflows/world159-u07-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world159-original-morph
+  cancel-in-progress: true
+jobs:
+  original-morph:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated renderer
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Capture original NEXUS morph and water
+        run: node original-morph/run_morph.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-original-morph-capture
+          path: original-morph-results/
+          retention-days: 3
