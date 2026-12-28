@@ -27,6 +27,11 @@ namespace World159.U06 {
         MaterialPropertyBlock lampProps;
         float accumulator;bool bindPending=true;
         public bool MapOpen=>map!=null&&map.Open;
+        int mapCorner=1,mapSize=1;
+        public int MapCorner=>map!=null?map.Corner:mapCorner;public int MapSize=>map!=null?map.Size:mapSize;
+        public void SetMapLayout(int corner,int size){mapCorner=Mathf.Clamp(corner,0,3);mapSize=Mathf.Clamp(size,0,2);if(map!=null)map.SetLayout(mapCorner,mapSize);}
+        public void SetTrafficCount(int requested){requested=Mathf.Clamp(requested,0,150);if(sim!=null&&count!=requested)ChangeCount(requested);}
+        public int VisibleTrafficCount=>visible.Count;
         public bool ConsumeMapTouch(Vector2 p)=>driver&&driver.Outdoor&&map!=null&&map.Consume(p);
         static Pose Source(Vector3 p,double yaw=0)=>new Pose(p.x,-p.z,yaw);
         static Quaternion Rot(double yaw)=>Quaternion.Euler(0,(float)(180-yaw*Mathf.Rad2Deg),0);
@@ -62,7 +67,7 @@ namespace World159.U06 {
             if(sim==null||!driver||!player)return;
             float dt=Mathf.Min(Time.deltaTime,.1f);sim.AdvanceClock(dt);
             if(!driver.Outdoor){accumulator=0;map?.Close();return;}
-            if(bindPending)Bind();Lights();if(map==null){try{map=new World159U06Map(sim.data.map);}catch(Exception e){Debug.LogException(e);enabled=false;return;}}
+            if(bindPending)Bind();Lights();if(map==null){try{map=new World159U06Map(sim.data.map);map.SetLayout(mapCorner,mapSize);map.CustomRect=rect=>player&&player.settings?player.settings.MapRect(rect):rect;}catch(Exception e){Debug.LogException(e);enabled=false;return;}}
             Vector3 focus=driver.Mounted?driver.car.transform.position:player.Feet;var center=Source(focus);Pose? obstacle=driver.Mounted&&driver.LandDriving&&focus.y<2.4f?center:(Pose?)null;
             accumulator+=dt;while(accumulator>=step){sim.Step(step,center,simulationRadius,obstacle);accumulator-=step;}
             Array.Clear(bodyCounts,0,bodyCounts.Length);int cabin=0,wheel=0,policeCount=0;
@@ -77,7 +82,7 @@ namespace World159.U06 {
         }
         void Draw(Material m,Matrix4x4[] matrices,int n){if(n>0&&m)Graphics.DrawMeshInstanced(box,0,m,matrices,n,null,ShadowCastingMode.Off,true,gameObject.layer,null,LightProbeUsage.Off);}
         void ChangeCount(int n){if(sim==null)return;var replacement=new TrafficSimulation(sim.data,n,driver.Mounted?Source(driver.car.transform.position):(Pose?)null);replacement.AdvanceClock(sim.Time);sim=replacement;count=n;accumulator=0;}
-        void OnGUI(){if(map==null||!driver||!driver.Outdoor)return;map.Draw(Source(driver.Mounted?driver.car.transform.position:player.Feet),sim,ChangeCount,ActivityTarget);}
+        void OnGUI(){if(map==null||!driver||!driver.Outdoor||player&&player.settings&&player.settings.SuppressGameHud)return;map.Draw(Source(driver.Mounted?driver.car.transform.position:player.Feet),sim,ChangeCount,ActivityTarget);}
         void OnDestroy(){SceneManager.sceneLoaded-=SceneLoaded;SceneManager.sceneUnloaded-=SceneUnloaded;map?.Dispose();}
     }
 }

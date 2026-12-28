@@ -18,10 +18,12 @@ namespace World159.U09 {
         public MarineSourceBatch[] decorBatches;
         public bool Ready=>water!=null;public int FishCount{get;private set;}public bool Underwater{get;private set;}
         public MarineGrid Water=>water;
+        public int RequestedFishCount=>budget;
+        public void SetFishBudget(int requested){budget=Mathf.Clamp(requested,0,192);fishClock=.16f;}
         MarineConfig config;MarineGrid water;FishSampler fish;
         bool loadStarted,loadFailed,lampOn=true;Task<MarineGrid> decoding;ResourceRequest pending;byte[][] compressed;int partIndex;
         readonly Matrix4x4[][] fishMatrices=new Matrix4x4[12][];readonly int[] fishCounts=new int[12];Matrix4x4[][] decorMatrices;
-        readonly Matrix4x4[] particles=new Matrix4x4[24];readonly Vector3[] particlePositions=new Vector3[24];int particleCount,budget=32;
+        readonly Matrix4x4[] particles=new Matrix4x4[24];readonly Vector3[] particlePositions=new Vector3[24];int particleCount,budget=48;
         float fishClock,particleClock,bedClock;double clock;Light lamp;
         bool savedFog;FogMode savedMode;Color savedColor,savedBackground;float savedDensity;bool atmosphere;
         readonly Dictionary<long,BedTile> beds=new Dictionary<long,BedTile>();readonly List<long> stale=new List<long>();
@@ -31,7 +33,7 @@ namespace World159.U09 {
             try{
                 if(!player||!driver||meshes==null||meshes.Length!=18||materials==null||materials.Length!=18||decorBatches==null||decorBatches.Length!=14||!bedMaterial||!particleMaterial||!particleMesh)throw new InvalidOperationException("U09 source assembly unavailable");
                 var a=Resources.Load<TextAsset>("World159/U09/marine-config");if(!a)throw new InvalidDataException("Marine config unavailable");
-                config=JsonUtility.FromJson<MarineConfig>(a.text);config.Validate();budget=Math.Min(32,Math.Max(0,config.defaultFish));for(int i=0;i<12;i++)fishMatrices[i]=new Matrix4x4[32];
+                config=JsonUtility.FromJson<MarineConfig>(a.text);config.Validate();budget=Math.Min(192,Math.Max(0,config.defaultFish));for(int i=0;i<12;i++)fishMatrices[i]=new Matrix4x4[192];
                 decorMatrices=new Matrix4x4[decorBatches.Length][];
                 for(int i=0;i<decorBatches.Length;i++){var b=decorBatches[i];if(b.matrices.Length!=b.count*16||b.model<12||b.model>=18)throw new InvalidOperationException("Original instance layout mismatch");var list=new Matrix4x4[b.count];for(int j=0;j<list.Length;j++){Matrix4x4 m=new Matrix4x4();for(int col=0;col<4;col++)for(int row=0;row<4;row++)m[row,col]=b.matrices[j*16+col*4+row]*(row==2?-1:1)*(col==2?-1:1);list[j]=m;}decorMatrices[i]=list;}
             }catch(Exception e){Debug.LogException(e);loadFailed=true;enabled=false;}
@@ -125,9 +127,9 @@ namespace World159.U09 {
         }
         bool DiveMode()=>driver&&driver.Outdoor&&driver.Mounted&&driver.MorphAvailable&&driver.morph.Mode==NexusMode.Dive;
         Rect Control(int i){var s=Screen.safeArea;float k=Mathf.Max(.7f,Mathf.Min(s.width/844,s.height/390));return new Rect(s.x+14*k,Screen.height-s.yMax+(99+i*35)*k,126*k,31*k);}
-        public bool Consume(Vector2 p){if(!DiveMode()||driver.traffic&&driver.traffic.MapOpen||player.activities&&player.activities.MenuOpen)return false;if(Control(0).Contains(p)){lampOn=!lampOn;return true;}if(Control(1).Contains(p)){budget=budget==32?0:budget==0?16:32;fishClock=.16f;return true;}return false;}
+        public bool Consume(Vector2 p){if(!DiveMode()||driver.traffic&&driver.traffic.MapOpen||player.activities&&player.activities.MenuOpen)return false;if(Control(0).Contains(p)){lampOn=!lampOn;return true;}if(Control(1).Contains(p)){SetFishBudget(budget>0?0:48);return true;}return false;}
         void Update(){if(DiveMode()&&Input.GetKeyDown(KeyCode.L))lampOn=!lampOn;}
-        void OnGUI(){if(!DiveMode()||driver.traffic&&driver.traffic.MapOpen||player.activities&&player.activities.MenuOpen)return;float k=Mathf.Max(.7f,Mathf.Min(Screen.safeArea.width/844,Screen.safeArea.height/390));if(hud==null||Mathf.Abs(k-guiScale)>.001f){guiScale=k;hud=new GUIStyle(GUI.skin.label){fontSize=Mathf.RoundToInt(13*k),normal={textColor=Color.white}};button=new GUIStyle(hud){alignment=TextAnchor.MiddleCenter};}
+        void OnGUI(){if(!DiveMode()||driver.traffic&&driver.traffic.MapOpen||player.activities&&player.activities.MenuOpen||player&&player.settings&&player.settings.SuppressGameHud)return;float k=Mathf.Max(.7f,Mathf.Min(Screen.safeArea.width/844,Screen.safeArea.height/390));if(hud==null||Mathf.Abs(k-guiScale)>.001f){guiScale=k;hud=new GUIStyle(GUI.skin.label){fontSize=Mathf.RoundToInt(13*k),normal={textColor=Color.white}};button=new GUIStyle(hud){alignment=TextAnchor.MiddleCenter};}
             string[] labels={lampOn?"水中ライト ON":"水中ライト OFF","魚 "+FishCount+" / "+budget};for(int i=0;i<2;i++){var rect=Control(i);GUI.color=new Color(.06f,.16f,.20f,.85f);GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=Color.white;GUI.Label(rect,labels[i],button);}
             if(!Ready)GUI.Label(new Rect(Control(0).x,Control(1).yMax,220*k,24*k),loadFailed?"水中データ読み込み失敗":"水中データ読み込み中",hud);
         }

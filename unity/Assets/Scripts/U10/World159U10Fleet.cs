@@ -17,6 +17,8 @@ namespace World159.U10 {
         public World159U04GaragePlayer player;public World159U05Driving driver;
         public GameObject nexus;public Transform shuttle,cradle,topGallery,receivingDeck;
         public bool IsNexus=>activeId=="nexus01";
+        public string ActiveVehicleId=>activeId;
+        public bool OpenForVehicle(string id){if(!ready||!Near()||run.Busy||loading||!cars.TryGetValue(id,out var row)||!row.parking)return false;Open();selection=row;catalogPage=Math.Max(0,Array.IndexOf(ids,id)/8);return true;}
         public bool MenuOpen=>menu||loading;
         public bool Following=>run.Busy&&follow&&!player.State.InPassenger&&!player.State.AtHouse;
         public bool CanRide=>run.Status==ParkingStatus.Ready&&!loading;
@@ -210,7 +212,7 @@ namespace World159.U10 {
         }
         void Draw(Rect r,string text,bool selected=false){GUI.color=selected?new Color(.19f,.48f,.47f,.98f):new Color(.09f,.17f,.21f,.94f);GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;GUI.Label(r,text,button);}
         void OnGUI(){
-            if(!ready||!Garage)return;float k=Scale;if(label==null||Mathf.Abs(k-styleScale)>.01f){styleScale=k;label=new GUIStyle(GUI.skin.label){fontSize=Mathf.RoundToInt(14*k),normal={textColor=Color.white}};button=new GUIStyle(label){alignment=TextAnchor.MiddleCenter,clipping=TextClipping.Clip};}
+            if(!ready||!Garage||player&&player.settings&&player.settings.SuppressGameHud)return;float k=Scale;if(label==null||Mathf.Abs(k-styleScale)>.01f){styleScale=k;label=new GUIStyle(GUI.skin.label){fontSize=Mathf.RoundToInt(14*k),normal={textColor=Color.white}};button=new GUIStyle(label){alignment=TextAnchor.MiddleCenter,clipping=TextClipping.Clip};}
             if(run.Busy){Draw(Dock,(run.Status==ParkingStatus.Parking?"納車 ":"呼出 ")+Mathf.RoundToInt((float)(run.Status==ParkingStatus.Parking?run.Clock:20-run.Clock)*5)+"%");if(!player.State.InPassenger)Draw(Skip,"スキップ");}
             else if(Near()&&!menu&&!loading)Draw(Dock,"駐車端末");
             if(loading)Draw(Dock,"車両を読み込み中");

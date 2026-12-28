@@ -24,6 +24,14 @@ namespace World159.U08 {
         int selected,quality,airCount=3,shipCount=6;double clock;float accumulator;
         string notice="";GUIStyle label,entry,small,title;float lastGuiScale;
         public ActivityPoint Target=>run.Target;
+        public int RequestedAirCount=>airCount;public int RequestedShipCount=>shipCount;public bool PoliceEnabled=>police.Enabled;
+        public string SelectedActivity=>Ready?data.catalog[selected].id:"urban";
+        public int EffectiveAircraftCount=>Math.Min(airCount,quality==0?4:12);public int EffectiveShipCount=>Math.Min(shipCount,quality==0?2:6);
+        public void SetRequestedCounts(int air,int ships,int budget){airCount=Mathf.Clamp(air,0,12);shipCount=Mathf.Clamp(ships,0,6);quality=Mathf.Clamp(budget,0,2);accumulator=1;}
+        public void SetPolice(bool value){police.Enable(value);if(!value&&traffic&&traffic.Simulation!=null)traffic.Simulation.PoliceTargetId=-1;}
+        public bool SelectActivity(string id){if(!Ready)return false;for(int i=0;i<data.catalog.Length;i++)if(data.catalog[i].id==id){selected=i;return true;}return false;}
+        public bool StartSelected(){if(!Ready||!driver.Outdoor||!driver.Mounted){notice="乗車して屋外へ出てから開始";return false;}run.Start(data.catalog[selected]);notice="最初のチェックポイントへ移動";MenuOpen=false;return true;}
+        public void StopSelected(){if(!Ready)return;run.Stop();notice="自由探索";}
         void Awake(){
             try{var a=Resources.Load<TextAsset>("World159/U08/activities");var w=Resources.Load<TextAsset>("World159/U07/water-grid");if(!a||!w||!player||!driver||!traffic||meshes==null||meshes.Length!=6||materials==null||materials.Length!=6)throw new InvalidOperationException("Original U08 assembly missing");
                 for(int i=0;i<6;i++)if(!meshes[i]||!materials[i])throw new InvalidOperationException("Source vehicle asset missing");
@@ -95,7 +103,7 @@ namespace World159.U08 {
         void InitGui(){float k=Scale();if(label!=null&&Mathf.Abs(lastGuiScale-k)<.001f)return;lastGuiScale=k;label=new GUIStyle(GUI.skin.label){fontSize=Mathf.RoundToInt(14*k),normal={textColor=Color.white},alignment=TextAnchor.MiddleCenter};small=new GUIStyle(label){fontSize=Mathf.RoundToInt(11*k)};entry=new GUIStyle(label){fontSize=Mathf.RoundToInt(13*k),alignment=TextAnchor.MiddleLeft,wordWrap=true,padding=new RectOffset(7,7,1,1)};title=new GUIStyle(label){fontSize=Mathf.RoundToInt(18*k),fontStyle=FontStyle.Bold};}
         static void Fill(Rect r,Color c){GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;}
         void DrawControl(Rect r,string text,bool active=false){Fill(r,active?new Color(.1f,.43f,.34f,.98f):new Color(.14f,.23f,.29f,.96f));GUI.Label(r,text,label);}
-        void OnGUI(){if(!Ready||!driver.Outdoor||traffic.MapOpen)return;InitGui();GUI.depth=-100;float k=Scale();Rect open=OpenRect();
+        void OnGUI(){if(!Ready||!driver.Outdoor||traffic.MapOpen||player&&player.settings&&player.settings.SuppressGameHud)return;InitGui();GUI.depth=-100;float k=Scale();Rect open=OpenRect();
             if(!MenuOpen){DrawControl(open,"レース・任務");if(police.Level>0)GUI.Label(new Rect(open.x-8*k,open.yMax,140*k,24*k),"警戒 "+police.Level+" / 3",label);
                 if(run.Route!=null){var p=driver.car.transform.position;var t=run.Target;double dx=t.x-p.x,dz=t.z+p.z,dist=Math.Sqrt(dx*dx+dz*dz);string line=run.Route.name+"  "+run.Index+"/"+run.Route.points.Length+"  "+run.Elapsed.ToString("0.0")+"秒";
                     var s=Screen.safeArea;Rect hud=new Rect(s.center.x-170*k,open.yMax+26*k,340*k,44*k);Fill(hud,new Color(.04f,.10f,.14f,.82f));GUI.Label(new Rect(hud.x,hud.y,hud.width,22*k),line,label);GUI.Label(new Rect(hud.x,hud.y+22*k,hud.width,22*k),ModeName(run.Route.mode)+" / 次の目標 "+Math.Round(dist)+"m"+(t.hasAltitude?" / 高度 "+Math.Round(t.y)+"m":""),label);

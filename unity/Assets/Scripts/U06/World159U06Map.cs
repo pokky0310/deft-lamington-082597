@@ -9,6 +9,8 @@ namespace World159.U06 {
         public bool Open{get;private set;}
         public int Corner{get;private set;}=1;
         public int Size{get;private set;}=1;
+        public Func<Rect,Rect> CustomRect;
+        public void SetLayout(int corner,int size){Corner=Mathf.Clamp(corner,0,3);Size=Mathf.Clamp(size,0,2);}
         int selected=-1;
         static Color32 R(int x,int y,int z)=>new Color32((byte)x,(byte)y,(byte)z,255);
         static Color32 PlotColor(string kind){switch(kind){case "house":return R(120,138,129);case "shop":return R(178,142,88);case "park":return R(87,123,97);case "parking":return R(95,111,121);case "factory":return R(168,120,98);case "store":return R(85,168,134);default:return R(113,129,122);}}
@@ -36,7 +38,7 @@ namespace World159.U06 {
         int Y(double z)=>(int)Math.Round((maxZ-z)/(maxZ-minZ)*(H-1));
         void Fill(int x,int y,int xx,int yy,Color32 c){int lo=Math.Max(0,x),hi=Math.Min(W-1,xx),bottom=Math.Max(0,y),top=Math.Min(H-1,yy);for(int j=bottom;j<=top;j++)for(int i=lo;i<=hi;i++)pixels[j*W+i]=c;}
         void Line(int x,int y,int xx,int yy,int width,Color32 c){int dx=Math.Abs(xx-x),dy=-Math.Abs(yy-y),sx=x<xx?1:-1,sy=y<yy?1:-1,err=dx+dy;int lo=width/2,hi=(width-1)/2;for(;;){Fill(x-lo,y-lo,x+hi,y+hi,c);if(x==xx&&y==yy)break;int e=err*2;if(e>=dy){err+=dy;x+=sx;}if(e<=dx){err+=dx;y+=sy;}}}
-        public Rect MiniRect(){float n=Mathf.Min(Screen.height*.34f,Size==0?108:Size==1?142:176);Rect safe=Screen.safeArea;float left=safe.x+12,right=safe.xMax-n-12,top=Screen.height-safe.yMax+12,bottom=Screen.height-safe.yMin-n-12;return new Rect(Corner%2==0?left:right,Corner<2?top:bottom,n,n);}
+        public Rect MiniRect(){float n=Mathf.Min(Screen.height*.34f,Size==0?108:Size==1?142:176);Rect safe=Screen.safeArea;float left=safe.x+12,right=safe.xMax-n-12,top=Screen.height-safe.yMax+12,bottom=Screen.height-safe.yMin-n-12;var r=new Rect(Corner%2==0?left:right,Corner<2?top:bottom,n,n);return CustomRect!=null?CustomRect(r):r;}
         public bool Consume(Vector2 gui){
             if(Open)return true;
             if(MiniRect().Contains(gui)){Open=true;return true;}return false;
