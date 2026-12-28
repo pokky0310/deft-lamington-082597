@@ -1,0 +1,68 @@
+name: WORLD159 U03 exact original runtime migration QA
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-capture/**'
+      - 'unity/tools/original/**'
+      - 'unity/Assets/Editor/World159OriginalVehicleEditor.cs'
+      - '.github/workflows/world159-original-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world159-original-capture
+  cancel-in-progress: true
+jobs:
+  original-base-car:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Extract pinned original base car and validate all original GLB accessors
+        run: |
+          python -m pip install numpy==2.3.5
+          python unity/tools/original/extract_stage207_vehicle.py --output base-car/OriginalCar.glb --report base-car/original-car-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-original-base-car-exact
+          path: base-car/
+          retention-days: 3
+  original-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare headless Chromium and binary verifier
+        run: |
+          cd original-capture
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          python -m pip install numpy==2.3.5
+      - name: Run SHA-verified original game locally and capture original scenes
+        env:
+          W159_CAPTURE_OUT: original-capture-results
+        run: node original-capture/run_capture.mjs
+      - name: Verify exact captured geometry/transform buffers
+        if: always()
+        run: |
+          test -s original-capture-results/scene-manifest.json
+          python original-capture/verify_capture.py original-capture-results
+      - name: Preserve actual runtime data and QA for the native importer
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-original-runtime-capture
+          path: original-capture-results/
+          if-no-files-found: warn
+          retention-days: 3
+          compression-level: 3
