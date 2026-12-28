@@ -831,6 +831,19 @@
   "notes": [
     "951 captured source mode frames and 6949 UUID-bound union nodes across 27 original car IDs; source clone proliferation on fractal01 and Morphis1 return samples requires visual comparison and source bug review.",
     "Native sampled visual rig and isolated editor validation added; existing U10 scene not replaced. Source physics, return trajectories, dynamic geometry, per-mode instancing and rendering fidelity are not yet validated.",
-    "Source artifact temporary; reproducible via pinned source capture code, original game unchanged."
-  ]
+    "Source artifact temporary; reproducible via pinned source capture code, original game unchanged.",
+    "Lossless texture sharing validated all original geometry buffer views, all source file SHA-256, and 16 shared PNGs. This is storage size, not a measured iPhone frame rate or runtime memory reduction."
+  ],
+  "losslessTexturePool": {
+    "workflowRun": 52345884977,
+    "artifactId": 18070563951,
+    "artifactSha256": "937f1eaddefbe38f0fac5169d17f96d304a3655d405e8929c10590cf19de5e72",
+    "embeddedGlbBytes": 1090981532,
+    "sharedAssetBytes": 184843346,
+    "sourceEmbeddedPngBytes": 911594955,
+    "uniquePngBytes": 5459178,
+    "uniqueTextures": 16,
+    "verifiedFiles": 97,
+    "archiveBytes": 118362670
+  }
 }
