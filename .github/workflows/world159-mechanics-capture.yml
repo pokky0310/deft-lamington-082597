@@ -3,7 +3,8 @@ on:
   push:
     branches: [world159-native-ios]
     paths:
-      - 'original-mechanics/**'
+      - 'original-mechanics/run_mechanics.mjs'
+      - 'original-mechanics/capture_mechanics.js'
       - '.github/workflows/world159-mechanics-capture.yml'
   workflow_dispatch:
 permissions:

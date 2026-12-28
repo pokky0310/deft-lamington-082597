@@ -46,7 +46,7 @@ namespace World159.Editor {
                 if(row.sourceDrawDisabled)renderer.enabled=false;
             }
         }
-        static void CreatePrefab(string glbPath) {
+        public static void CreatePrefab(string glbPath) {
             string sidecar=Path.ChangeExtension(glbPath,".binding.json");
             if(!File.Exists(sidecar))throw new FileNotFoundException("Original source binding missing",sidecar);
             var data=JsonUtility.FromJson<Binding>(File.ReadAllText(sidecar));

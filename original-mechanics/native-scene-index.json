@@ -1,0 +1,1415 @@
+{
+  "schema": "W159_NATIVE_SCENE_INDEX_1",
+  "baseline": "WORLD159 Stage207 mobile",
+  "capturedNodes": 29298,
+  "u03Nodes": 26194,
+  "additionalNodes": 3104,
+  "representedNodes": 29298,
+  "sceneCount": 5,
+  "scenes": [
+    {
+      "label": "scene_0",
+      "root": "a5dc9e9e-95b1-4b54-9b8e-98e45538a79b",
+      "background": {
+        "x": 0.23455058215026167,
+        "y": 0.4286904966038916,
+        "z": 0.5906188409113381
+      },
+      "hasFog": true,
+      "fogColor": {
+        "x": 0.34191442489801843,
+        "y": 0.45641102317066595,
+        "z": 0.514917665367466
+      },
+      "fogDensity": 0.00082,
+      "lighting": [
+        {
+          "uuid": "b02b267c-1f3c-4918-a31a-e2355dbfa782",
+          "name": "",
+          "type": "HemisphereLight",
+          "position": {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 0.5775804404214573,
+            "y": 0.7304607400847158,
+            "z": 0.8713671191959567
+          },
+          "intensity": 0.78,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "a5dc9e9e-95b1-4b54-9b8e-98e45538a79b",
+          "groundColor": {
+            "x": 0.08650046202808521,
+            "y": 0.12477181755144427,
+            "z": 0.07421356837213867
+          },
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "47a69b94-4939-40b3-a585-82f48f6f6e80",
+          "name": "",
+          "type": "DirectionalLight",
+          "position": {
+            "x": -70.0,
+            "y": 140.0,
+            "z": -60.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.8796223968851662,
+            "z": 0.6938717612856897
+          },
+          "intensity": 2.65,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "a5dc9e9e-95b1-4b54-9b8e-98e45538a79b",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "1d4a2a7a-3cf3-4ae5-afef-bb28395ddf50",
+          "name": "",
+          "type": "DirectionalLight",
+          "position": {
+            "x": 20.0,
+            "y": 30.0,
+            "z": 35.0
+          },
+          "color": {
+            "x": 0.34670405634441115,
+            "y": 0.4969329950515914,
+            "z": 0.6514056374127929
+          },
+          "intensity": 0.24,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "a5dc9e9e-95b1-4b54-9b8e-98e45538a79b",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "23a73f5c-758c-40fe-a17f-3c527e183293",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -865.0,
+            "y": 54.0,
+            "z": 158.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.181164244239483,
+            "z": 0.04231141061442144
+          },
+          "intensity": 95,
+          "distance": 38,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "98940bed-5eaf-41bf-a0eb-3e82d1eca255",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "835a58df-9090-4887-a1c7-b7a8ae40e078",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -865.0,
+            "y": 54.0,
+            "z": 204.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.181164244239483,
+            "z": 0.04231141061442144
+          },
+          "intensity": 95,
+          "distance": 38,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "98940bed-5eaf-41bf-a0eb-3e82d1eca255",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "7616ba1e-e100-4e2f-acdd-e4871100d6a1",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -865.0,
+            "y": 54.0,
+            "z": 252.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.181164244239483,
+            "z": 0.04231141061442144
+          },
+          "intensity": 95,
+          "distance": 38,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "98940bed-5eaf-41bf-a0eb-3e82d1eca255",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "9d6927a2-9738-41de-a82c-63281ce290f8",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -865.0,
+            "y": 26.3,
+            "z": 203.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.5457244613615395,
+            "z": 0.2663556047920505
+          },
+          "intensity": 125,
+          "distance": 27,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "19034382-13ad-431d-ab0e-adea5475355d",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "ba9615ef-2924-493a-8706-0dd1d5d3a901",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -865.0,
+            "y": 26.3,
+            "z": 223.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.5457244613615395,
+            "z": 0.2663556047920505
+          },
+          "intensity": 125,
+          "distance": 27,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "19034382-13ad-431d-ab0e-adea5475355d",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "9ceada28-0dec-4106-8440-d10c003f4d8a",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -865.0,
+            "y": 26.3,
+            "z": 243.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.5457244613615395,
+            "z": 0.2663556047920505
+          },
+          "intensity": 125,
+          "distance": 27,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "19034382-13ad-431d-ab0e-adea5475355d",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "39e5d5d1-d841-4c9c-a655-75be876d24e6",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -874.0,
+            "y": 21.55,
+            "z": 256.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.46207699964472876,
+            "z": 0.1499597898006365
+          },
+          "intensity": 42,
+          "distance": 10,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "19034382-13ad-431d-ab0e-adea5475355d",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "e3da7354-1307-4b91-a61a-4cd6eeaee730",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -857.0,
+            "y": 21.55,
+            "z": 260.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.46207699964472876,
+            "z": 0.1499597898006365
+          },
+          "intensity": 42,
+          "distance": 10,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "19034382-13ad-431d-ab0e-adea5475355d",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "0e315b11-3964-4456-ab45-5cd1bd079759",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -865.0,
+            "y": 51.0,
+            "z": 199.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.08437621153575764,
+            "z": 0.018500220124016652
+          },
+          "intensity": 122,
+          "distance": 42,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "6eb8b31a-8104-429c-80c9-2e26403aeb9a",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "81d1e54b-4a16-409b-8916-eab5810c2f6e",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -120.92361111111111,
+            "y": 3.6499999999999995,
+            "z": -157.61999999999998
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.8387990117372213,
+            "z": 0.6653872982754769
+          },
+          "intensity": 68,
+          "distance": 27.904500000000002,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "c6aee3fc-bddc-462f-aadd-ea46a54560bb",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "9f311de0-3aa8-4b79-b08f-8241f8ccd944",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": 1249.0,
+            "y": 9.72,
+            "z": -4.5
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.8387990117372213,
+            "z": 0.6653872982754769
+          },
+          "intensity": 68,
+          "distance": 36.4,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "0edef6f6-8181-4f72-b2b3-ab7da3c64c5e",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "bd60697a-863b-42bb-ace9-71171f2be323",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -900.93,
+            "y": 42.2,
+            "z": -303.615
+          },
+          "color": {
+            "x": 0.45641102317066595,
+            "y": 0.8148465722120952,
+            "z": 0.85499260812105
+          },
+          "intensity": 9,
+          "distance": 3,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "816e0768-0da0-4964-979e-0307c75db787",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "4455f421-265b-472d-9bc5-d782c1bcdace",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -925.0,
+            "y": 38.15,
+            "z": -310.0
+          },
+          "color": {
+            "x": 0.5332764040016892,
+            "y": 0.7991027380100881,
+            "z": 0.8468732315065057
+          },
+          "intensity": 12,
+          "distance": 4,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "c7b2b2c7-e08b-41a8-8248-e10e1129e72f",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "e84485fd-e05e-47cb-979f-b8da5c60ee3f",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -860.0,
+            "y": 26.7,
+            "z": -301.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.7681511472425809,
+            "z": 0.508881320845802
+          },
+          "intensity": 35,
+          "distance": 12,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "0f02ea28-ecc5-4fef-a27b-751604984afb",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "8e441dfa-999a-4d47-9f5a-b59225041bc7",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -860.0,
+            "y": 26.4,
+            "z": -297.5
+          },
+          "color": {
+            "x": 0.22696587349938613,
+            "y": 0.6938717612856897,
+            "z": 0.76052450467022
+          },
+          "intensity": 20,
+          "distance": 10,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "0f02ea28-ecc5-4fef-a27b-751604984afb",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "6607ac58-6c8b-4421-8216-1138dcf501f7",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -860.0,
+            "y": 32.3,
+            "z": -308.4
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.8069522576650873,
+            "z": 0.5583403896257968
+          },
+          "intensity": 10,
+          "distance": 5,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "ce2cfe70-a293-4768-a809-67ecdca4cbea",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "c4211eb9-7b85-4d31-bee5-f55775d973dd",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -860.0,
+            "y": 26.450000000000003,
+            "z": -305.6
+          },
+          "color": {
+            "x": 0.5332764040016892,
+            "y": 0.7991027380100881,
+            "z": 0.8468732315065057
+          },
+          "intensity": 18,
+          "distance": 8,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "c29ec7f0-dbb7-4446-8f8e-3adea2d46cc9",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "27d0780f-2068-4ef9-b049-d60ed8da1c9b",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "intensity": 0,
+          "distance": 8,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "f1bbeb22-2709-4d13-95c7-f4fa1ed237e6",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "3ecc88b8-37df-430d-9d18-f2fa7ba4e5c9",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "intensity": 0,
+          "distance": 8,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "f1bbeb22-2709-4d13-95c7-f4fa1ed237e6",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "d35a570a-c884-44f7-8520-9dde14382423",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "intensity": 0,
+          "distance": 8,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "f1bbeb22-2709-4d13-95c7-f4fa1ed237e6",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "282b9b02-59e5-4056-bd52-3b2a068bb3ff",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "intensity": 0,
+          "distance": 8,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "f1bbeb22-2709-4d13-95c7-f4fa1ed237e6",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "7ac6176b-2872-439f-a5fb-1b67610ae2c8",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "intensity": 0,
+          "distance": 8,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "f1bbeb22-2709-4d13-95c7-f4fa1ed237e6",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "584b26cd-86e7-4402-9c65-ea41db96fd2e",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "intensity": 0,
+          "distance": 8,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "f1bbeb22-2709-4d13-95c7-f4fa1ed237e6",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "3f517fa2-60f9-4a67-bdac-bedaa8570f69",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.76052450467022,
+            "z": 0.508881320845802
+          },
+          "intensity": 0,
+          "distance": 35,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": false,
+          "parent": "f1bbeb22-2709-4d13-95c7-f4fa1ed237e6",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "7d0dbc95-373e-4ea9-a99d-b0a9200fed90",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -193.375,
+            "y": 7.0,
+            "z": -476.2
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.508881320845802,
+            "z": 0.24620132669705552
+          },
+          "intensity": 0,
+          "distance": 24,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "3f3c0c1a-ccf2-4005-a80d-e18b270ef79a",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "bc42d9e2-04df-4c30-8804-b6f6c64ae8a5",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -140.375,
+            "y": 7.0,
+            "z": -469.2
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.508881320845802,
+            "z": 0.24620132669705552
+          },
+          "intensity": 0,
+          "distance": 24,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "3f3c0c1a-ccf2-4005-a80d-e18b270ef79a",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "715f64bb-fe2a-43fe-918a-274d261a0aa0",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": -171.375,
+            "y": 5.0,
+            "z": -433.7
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.5972017883558645,
+            "z": 0.2788942634659966
+          },
+          "intensity": 0,
+          "distance": 18,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "3f3c0c1a-ccf2-4005-a80d-e18b270ef79a",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "4820d17b-8965-4d48-9fa4-1b7ce35349c6",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": 728.0,
+            "y": 223.0,
+            "z": -678.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.6172065624120635,
+            "z": 0.3371636150376657
+          },
+          "intensity": 84,
+          "distance": 47,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "10fc77a2-5e9f-4aa4-9c15-82a8f68535f7",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "40c4b017-5322-44b9-9504-e9c41a71eff0",
+          "name": "",
+          "type": "SpotLight",
+          "position": {
+            "x": -893.1899999999999,
+            "y": 30.764000000000006,
+            "z": -235.04
+          },
+          "color": {
+            "x": 0.7912979403281551,
+            "y": 0.85499260812105,
+            "z": 1.0
+          },
+          "intensity": 0,
+          "distance": 35,
+          "angle": 0.44,
+          "penumbra": 0.55,
+          "visible": true,
+          "parent": "b8a1ccd4-22b6-454a-a3b9-890fb5b0c01f",
+          "target": {
+            "x": -909.3,
+            "y": 30.464000000000006,
+            "z": -235.04
+          }
+        },
+        {
+          "uuid": "d164f55d-4650-4b08-9ce7-1dbbffe9b8b3",
+          "name": "",
+          "type": "SpotLight",
+          "position": {
+            "x": -892.9599999999999,
+            "y": 30.784000000000006,
+            "z": -235.04
+          },
+          "color": {
+            "x": 0.36130677977297226,
+            "y": 0.8227857543924378,
+            "z": 1.0
+          },
+          "intensity": 0,
+          "distance": 28,
+          "angle": 0.43,
+          "penumbra": 0.56,
+          "visible": true,
+          "parent": "b8a1ccd4-22b6-454a-a3b9-890fb5b0c01f",
+          "target": {
+            "x": -905.3,
+            "y": 29.864000000000004,
+            "z": -235.04
+          }
+        }
+      ],
+      "assets": [
+        "001_World06_WaterBlueprint_ExactOutline.glb",
+        "002_World07_DesignBlueprintDistricts.glb",
+        "003_NewResidentialNeighborhood18.glb",
+        "004_World09_RiverfrontBlocks.glb",
+        "005_World19_NoRoadOverlap_Homes.glb",
+        "006_World27_NorthernLakesAndMountains.glb",
+        "007_World29_GroupedCompactMountains.glb",
+        "008_World32_DetailedColoredHousing.glb",
+        "009_WORLD150_Neighborhood_commons.glb",
+        "010_World24_MegaMall_Industry_Skyline.glb",
+        "011_World35_VisibleIndustrialMegacomplexes.glb",
+        "012_World25_Airfield_Details.glb",
+        "013_World26_RedLineSouthernCoast.glb",
+        "014_World35_BeachSeawallPalmsHuts.glb",
+        "015_WaterfrontGlassTransition28.glb",
+        "016_World35_CBDRearOfficeBoulevard.glb",
+        "017_World31_RiverfrontLandscape.glb",
+        "018_WORLD36D_DenseRoadClearHousing.glb",
+        "019_WORLD36E_RoadClearPocketParks.glb",
+        "020_WORLD44_SurveyedInfill.glb",
+        "021_WORLD45_RoadsideBlocks.glb",
+        "022_WORLD46_ContextualAdditions.glb",
+        "023_WORLD47_CulturalWaterfront.glb",
+        "024_WORLD50_ProportionedBuildings.glb",
+        "025_WORLD58_Expansion.glb",
+        "026_WORLD58_Dynamic.glb",
+        "027_WORLD59_Supermarket.glb",
+        "028_WORLD62_.glb",
+        "029_Time_attack_checkpoint.glb",
+        "030_PHASE_4_environment.glb",
+        "031_Residence_local_lighting.glb",
+        "032_WORLD47_NaturalTrees.glb",
+        "033_WORLD50_AirportBranchLake.glb",
+        "034_WORLD50_IndustrialInfill.glb",
+        "035_WORLD51_TransportFinish.glb",
+        "036_WORLD52_RoadsideInfill.glb",
+        "037_WORLD56_Harbour_Opera.glb",
+        "038_WORLD153_Opera_forecourt.glb",
+        "039_WORLD63_Coastal_Park.glb",
+        "040_CELESTIAL_SANCTUARY.glb",
+        "041_Volcanic_guidance.glb",
+        "042_WORLD52_SeabedChunks.glb",
+        "043_WORLD134_coastal_shallows.glb",
+        "044_WORLD135_overlook_terrace.glb",
+        "045_WORLD136_layered_coastal_woodland.glb",
+        "046_WORLD136_shrub_transition.glb",
+        "047_WORLD140_fern_floor.glb",
+        "048_WORLD138_forest_floor.glb",
+        "049_WORLD133_coastal_grasses_and_shoreline_foam.glb",
+        "050_WORLD134_coastal_groves_and_paving.glb",
+        "OriginalRoadInfrastructure.glb",
+        "OriginalIndustrialCampus.glb",
+        "OriginalResidenceRuntime.glb",
+        "OriginalMainRemainder.glb"
+      ]
+    },
+    {
+      "label": "scene_1",
+      "root": "a572be9f-bf47-42f5-93a3-87c3f2c42b4f",
+      "background": {
+        "x": 0.04970656597728775,
+        "y": 0.08021982030622662,
+        "z": 0.11697066774917994
+      },
+      "hasFog": false,
+      "fogColor": {
+        "x": 0.04970656597728775,
+        "y": 0.08021982030622662,
+        "z": 0.11697066774917994
+      },
+      "fogDensity": 0,
+      "lighting": [
+        {
+          "uuid": "e8bfe656-7963-489d-ac96-bf9d6bcc4335",
+          "name": "",
+          "type": "HemisphereLight",
+          "position": {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 0.913098651791473,
+            "y": 0.9559733532482866,
+            "z": 1.0
+          },
+          "intensity": 2.6,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "a572be9f-bf47-42f5-93a3-87c3f2c42b4f",
+          "groundColor": {
+            "x": 0.08650046202808521,
+            "y": 0.11697066774917994,
+            "z": 0.16513219449147767
+          },
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "114c23a0-88e0-42d1-92b5-93b8c7b9be8a",
+          "name": "",
+          "type": "DirectionalLight",
+          "position": {
+            "x": 4.0,
+            "y": 7.0,
+            "z": -3.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.9301108583738498,
+            "z": 0.8148465722120952
+          },
+          "intensity": 2.8,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "a572be9f-bf47-42f5-93a3-87c3f2c42b4f",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "45adf3ca-3faa-4a2c-9111-e54eae3d57b5",
+          "name": "",
+          "type": "DirectionalLight",
+          "position": {
+            "x": -4.0,
+            "y": 3.0,
+            "z": 4.0
+          },
+          "color": {
+            "x": 0.623960391667596,
+            "y": 0.8227857543924378,
+            "z": 1.0
+          },
+          "intensity": 1.75,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "a572be9f-bf47-42f5-93a3-87c3f2c42b4f",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "d21dbaf8-9d52-43bb-8e86-80245ad1cd32",
+          "name": "",
+          "type": "DirectionalLight",
+          "position": {
+            "x": 3.0,
+            "y": 4.0,
+            "z": 5.0
+          },
+          "color": {
+            "x": 0.7529422167708612,
+            "y": 0.9046611743890203,
+            "z": 1.0
+          },
+          "intensity": 2.4,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "a572be9f-bf47-42f5-93a3-87c3f2c42b4f",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        }
+      ],
+      "assets": [
+        "OriginalDesignLab.glb"
+      ]
+    },
+    {
+      "label": "scene_2",
+      "root": "1b0579f2-c99a-4ba6-8747-11f06ab00963",
+      "background": {
+        "x": 0.04970656597728775,
+        "y": 0.08021982030622662,
+        "z": 0.11697066774917994
+      },
+      "hasFog": false,
+      "fogColor": {
+        "x": 0.04970656597728775,
+        "y": 0.08021982030622662,
+        "z": 0.11697066774917994
+      },
+      "fogDensity": 0,
+      "lighting": [],
+      "assets": [
+        "OriginalAuxiliaryScene2.glb"
+      ]
+    },
+    {
+      "label": "scene_3",
+      "root": "0551a8ee-b0d0-41d5-876e-fa7fa51b4678",
+      "background": {
+        "x": 0.005605391621829108,
+        "y": 0.00972121731707524,
+        "z": 0.01680737574872402
+      },
+      "hasFog": false,
+      "fogColor": {
+        "x": 0.005605391621829108,
+        "y": 0.00972121731707524,
+        "z": 0.01680737574872402
+      },
+      "fogDensity": 0,
+      "lighting": [
+        {
+          "uuid": "c60c1f64-f527-4ae7-918a-5caa66cdb7fe",
+          "name": "",
+          "type": "HemisphereLight",
+          "position": {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 0.7230551289161951,
+            "y": 0.85499260812105,
+            "z": 1.0
+          },
+          "intensity": 2.15,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "0551a8ee-b0d0-41d5-876e-fa7fa51b4678",
+          "groundColor": {
+            "x": 0.09084171117479915,
+            "y": 0.07036009568874305,
+            "z": 0.04817182422013895
+          },
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "92ed629d-65c4-4f51-bedb-54331196226b",
+          "name": "",
+          "type": "PointLight",
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 1.0,
+            "y": 0.7912979403281551,
+            "z": 0.4969329950515914
+          },
+          "intensity": 140,
+          "distance": 30,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "0551a8ee-b0d0-41d5-876e-fa7fa51b4678",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        }
+      ],
+      "assets": [
+        "OriginalAuxiliaryScene3.glb"
+      ]
+    },
+    {
+      "label": "scene_4",
+      "root": "4a42f3a2-1bbd-4cbe-a976-750814be1abc",
+      "background": {
+        "x": 0.005181516700061659,
+        "y": 0.009134058699157796,
+        "z": 0.014443843592229466
+      },
+      "hasFog": false,
+      "fogColor": {
+        "x": 0.005181516700061659,
+        "y": 0.009134058699157796,
+        "z": 0.014443843592229466
+      },
+      "fogDensity": 0,
+      "lighting": [
+        {
+          "uuid": "19b5cb3e-ecbd-46c6-9b18-93b527ea9360",
+          "name": "",
+          "type": "HemisphereLight",
+          "position": {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          },
+          "color": {
+            "x": 0.6938717612856897,
+            "y": 0.6866853124288864,
+            "z": 0.623960391667596
+          },
+          "intensity": 1.75,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "4a42f3a2-1bbd-4cbe-a976-750814be1abc",
+          "groundColor": {
+            "x": 0.07818742179702069,
+            "y": 0.09530746662221588,
+            "z": 0.10946171076915331
+          },
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "dbb6f5b8-4166-4df9-8fb0-1546155fe235",
+          "name": "",
+          "type": "DirectionalLight",
+          "position": {
+            "x": -9.0,
+            "y": 12.0,
+            "z": -15.0
+          },
+          "color": {
+            "x": 0.9046611743890203,
+            "y": 0.8631572134510892,
+            "z": 0.76052450467022
+          },
+          "intensity": 1.85,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "4a42f3a2-1bbd-4cbe-a976-750814be1abc",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "6e94819b-4964-4a37-92fe-7ec54b5872d4",
+          "name": "",
+          "type": "DirectionalLight",
+          "position": {
+            "x": 12.0,
+            "y": 5.0,
+            "z": 5.0
+          },
+          "color": {
+            "x": 0.8148465722120952,
+            "y": 0.7835377915215659,
+            "z": 0.7156935005005721
+          },
+          "intensity": 1.25,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "4a42f3a2-1bbd-4cbe-a976-750814be1abc",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "uuid": "117d4872-0854-41d1-9bfd-242e59369dd2",
+          "name": "",
+          "type": "DirectionalLight",
+          "position": {
+            "x": 0.0,
+            "y": 10.0,
+            "z": -46.0
+          },
+          "color": {
+            "x": 0.913098651791473,
+            "y": 0.8631572134510892,
+            "z": 0.7454042095350284
+          },
+          "intensity": 0.9,
+          "distance": 0,
+          "angle": 0,
+          "penumbra": 0,
+          "visible": true,
+          "parent": "4a42f3a2-1bbd-4cbe-a976-750814be1abc",
+          "target": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        }
+      ],
+      "assets": [
+        "OriginalGarageScene.glb"
+      ]
+    }
+  ],
+  "carAsset": "OriginalRuntimeVehicles.glb",
+  "carSpawn": {
+    "x": -891.3,
+    "y": 30.714000000000006,
+    "z": -235.04
+  },
+  "carSourceQuaternion": [
+    0,
+    -0.7071067811865475,
+    0,
+    0.7071067811865476
+  ],
+  "houseSourceRoot": [
+    -925,
+    36,
+    310
+  ],
+  "additionalAssets": [
+    {
+      "scene": "scene_0",
+      "filename": "OriginalMainRemainder.glb",
+      "nodes": 476,
+      "instancedTransforms": 120,
+      "uniqueMeshTriangles": 78470,
+      "warnings": 22,
+      "bytes": 7912996,
+      "sha256": "456c82ede00218abf2325d1f92ac409f618bd6e4a5cd883ff83b77bbd583f6c6",
+      "bindingSha256": "f43dfd8036f69aa928e5932dee4566522dbc12625a81bb70a8cd7addc6f6d239"
+    },
+    {
+      "scene": "scene_1",
+      "filename": "OriginalDesignLab.glb",
+      "nodes": 32,
+      "instancedTransforms": 0,
+      "uniqueMeshTriangles": 2392,
+      "warnings": 4,
+      "bytes": 142640,
+      "sha256": "6b10394900b67323c72afba069df2d7061728ac030eb069efbd7ca631ce333db",
+      "bindingSha256": "d9dda79b8cdcb7cbc2b34c3516c64a09dc0929f601a4957380cf2bb05037afb2"
+    },
+    {
+      "scene": "scene_2",
+      "filename": "OriginalAuxiliaryScene2.glb",
+      "nodes": 1,
+      "instancedTransforms": 0,
+      "uniqueMeshTriangles": 0,
+      "warnings": 0,
+      "bytes": 500,
+      "sha256": "5fff6b8f76a77d870e93ae3ceefbfe1863c7d288880aa389b865e0556520ecc4",
+      "bindingSha256": "06c6c18d2be1cb2293e56093d2baf9aa0fbb7da2d221681f815c5ca96e2d66fe"
+    },
+    {
+      "scene": "scene_3",
+      "filename": "OriginalAuxiliaryScene3.glb",
+      "nodes": 3,
+      "instancedTransforms": 0,
+      "uniqueMeshTriangles": 0,
+      "warnings": 2,
+      "bytes": 956,
+      "sha256": "4c00f696460f1ac31043312daa0d3c18b31fa69db4a5458dc5d90e4d47593481",
+      "bindingSha256": "e0e94482f3e9b080ad4f56c126fbd37f879479271257c9b35bd8a1b332cd91d1"
+    },
+    {
+      "scene": "scene_4",
+      "filename": "OriginalGarageScene.glb",
+      "nodes": 2592,
+      "instancedTransforms": 8968,
+      "uniqueMeshTriangles": 3853786,
+      "warnings": 4,
+      "bytes": 138670252,
+      "sha256": "67c785129fa9577833d9fc4361f45598be0095dfab07c1cd85d1f9dc62489702",
+      "bindingSha256": "1806e0585ae88abd2089be140dd147b8de39936548c90ebcdf27f3f0e21fbeab"
+    }
+  ],
+  "unityImportVerified": false,
+  "gameplayVerified": false,
+  "scope": "All CPU snapshot nodes represented, including lights/empty/hidden transforms; original external streamed assets, shader and runtime parity not verified.",
+  "startupAssets": [
+    {
+      "filename": "OriginalStartupCar.glb",
+      "nodes": 170,
+      "sourceVisibleNodes": 170,
+      "originalNodes": 5422,
+      "originalBytes": 185449148,
+      "bytes": 417464,
+      "sha256": "f68eca81d27702d196a00d175fae34e81f4abe885e4b9c5c76315cb83d4ebb39",
+      "bindingSha256": "d2de62d0aece07e208dbe950c5a65324204b0af87b443f188dac776126b58a90",
+      "instances": 0,
+      "warnings": 2,
+      "scope": "Exact source startup visibility; hidden alternatives remain in full archive."
+    },
+    {
+      "filename": "OriginalStartupGarage.glb",
+      "nodes": 1896,
+      "sourceVisibleNodes": 1809,
+      "originalNodes": 2592,
+      "originalBytes": 138670252,
+      "bytes": 97358388,
+      "sha256": "b58bf57ac9cfc3d88c53891a84b0fdc3aedfa398aa0aeb41428b9fa46ca54ea2",
+      "bindingSha256": "0642877201750b05a91780bab640948eb385a35712197bacad9c344352ea07e2",
+      "instances": 7095,
+      "warnings": 4,
+      "scope": "Exact source startup visibility; hidden alternatives remain in full archive."
+    }
+  ],
+  "startupCarAsset": "OriginalStartupCar.glb",
+  "startupGarageAsset": "OriginalStartupGarage.glb",
+  "startupCarNodes": 170,
+  "startupGarageNodes": 1896
+}

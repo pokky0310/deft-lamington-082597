@@ -1,0 +1,29 @@
+name: WORLD159 U04 native mechanic parity
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-mechanics/tests/**'
+      - 'unity/Assets/Scripts/U04/**'
+      - '.github/workflows/world159-u04-rules.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Get exact original Stage207 game script
+        run: curl -fsSL --retry 3 'https://pokky0310.github.io/deft-lamington-082597/world159-game-mobile.js.gz?v=207' -o stage207.js.gz
+      - name: Execute original JavaScript oracle and test actual native C# rules
+        run: |
+          python3 original-mechanics/tests/generate_oracle.py stage207.js.gz garage-oracle.json
+          dotnet run --project original-mechanics/tests/World159GarageRulesQA.csproj -- garage-oracle.json unity/Assets

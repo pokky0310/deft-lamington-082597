@@ -1,0 +1,31 @@
+{
+  "captureWorkflowRun": 52261237970,
+  "sourceArchiveSha256": "38fe6cf7c2418178559068ecfa2b34cd7dd393261deddb35646405e32def23f1",
+  "mechanicsSha256": "668f54cf816d73c45c7f8cf0edb2ea439abe0b1fce67ab43256861bdefbb15e3",
+  "stats": {
+    "surfaces": 78,
+    "basementSteps": 22,
+    "walls": 534,
+    "dynamic": 10
+  },
+  "uniqueColliderMeshCount": 234,
+  "colliderMeshTriangles": 99246,
+  "originalSpawn": [
+    -888.5,
+    30.024000000000004,
+    239.98999999999998
+  ],
+  "garageOrigin": [
+    -891.3,
+    30.024000000000004,
+    235.04
+  ],
+  "passengerLiftFloorLevels": [
+    6.106,
+    0,
+    -12,
+    -20
+  ],
+  "sourceCaptureVerified": true,
+  "unityEngineVerified": false
+}

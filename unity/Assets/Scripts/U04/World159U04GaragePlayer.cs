@@ -1,0 +1,184 @@
+using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+namespace World159.U04 {
+    // First native gameplay slice: actual B1 gallery, shared elevator and residence entrance.
+    // No fabricated city driving or vehicle mounting. Main-world driving remains a separate port.
+    public sealed class World159U04GaragePlayer : MonoBehaviour {
+        public GameObject garageRoot,residenceRoot,carRoot,physicsRoot;
+        public string residenceScene="Residence";
+        bool residenceLoading;double? pendingDestination;
+        public Transform cabin;
+        [Serializable] public sealed class Door {public Transform node;public int sign,end;public float level;public bool landing;}
+        public Door[] doors;
+        public GameObject deckB2,deckB3;
+        public Camera view;
+        public Light[] garageLights,residenceLights;
+        MechanicsData source;readonly GarageState state=new GarageState();World159Avatar avatar;
+        Vector3 origin,feet,velocity;Transform player;
+        float yaw=180,pitch=12.6f,jumpTime=-1,crouch,prone;
+        int stance,viewMode;bool ready,run,queuedJump;
+        Vector2 move,stickStart,stick;int moveFinger=-1,lookFinger=-1,runFinger=-1;
+        string message="";float messageTime,fpsTime;int frameCount;float fps;
+        GUIStyle label,button;Texture2D pixel;
+        public Vector3 Feet=>feet;public GarageState State=>state;
+        void Start(){
+            try{
+                source=MechanicsData.Load();origin=source.GarageOrigin;feet=source.Spawn;
+                if(garageRoot==null||cabin==null||carRoot==null||view==null)throw new InvalidOperationException("Missing source assembly references");
+                garageRoot.SetActive(true);SceneManager.sceneLoaded+=ResidenceLoaded;
+                if(residenceRoot)residenceRoot.SetActive(false);if(physicsRoot)physicsRoot.SetActive(true);
+                garageRoot.transform.position=origin;
+                carRoot.transform.SetPositionAndRotation(source.CarSpawn,source.CarRotation);
+                player=new GameObject("Original WORLD159 player").transform;player.position=feet;player.rotation=Quaternion.Euler(0,yaw,0);
+                avatar=new World159Avatar("male",player);
+                view.fieldOfView=source.cameraFov;view.nearClipPlane=Mathf.Max(.04f,source.cameraNear);view.farClipPlane=180;
+                Application.targetFrameRate=60;QualitySettings.vSyncCount=0;Screen.orientation=ScreenOrientation.LandscapeLeft;
+                PoseLift();ready=true;SetAreaLighting(false);
+                // The source starts at the relative location (2.8,0,4.95), not in a generic house.
+                if(Vector3.Distance(feet,origin+new Vector3(2.8f,0,-4.95f))>.01f)throw new InvalidOperationException("Original spawn mismatch");
+                Debug.Log("U04_NATIVE_STARTED: original garage scene, avatar and player spawn. Runtime parity requires physical-device tests.");
+            }catch(Exception e){ready=false;Debug.LogException(e);message="元のゲームデータの読み込みに失敗しました。";enabled=false;}
+        }
+        void SetAreaLighting(bool house){
+            foreach(var l in garageLights??Array.Empty<Light>())if(l)l.enabled=!house;
+            foreach(var l in residenceLights??Array.Empty<Light>())if(l)l.enabled=house;
+        }
+        void Notice(string value){message=value;messageTime=3f;}
+        Vector3 Local(Vector3 world)=>new Vector3(world.x-origin.x,world.y-origin.y,origin.z-world.z);
+        Vector3 World(Vector3 local)=>origin+new Vector3(local.x,local.y,-local.z);
+        void Look(Vector2 delta){yaw=Mathf.Repeat(yaw+delta.x*.16f+180f,360f)-180f;pitch=Mathf.Clamp(pitch+delta.y*.13f,-88.9f,88.9f);}
+        bool StepTo(Vector3 next){
+            Vector3 p=Local(next);var f=GarageRules.Ground(state,p.x,p.y,p.z);
+            bool top=Math.Abs(state.PassengerY-GarageRules.HouseLevel)<.04;
+            if(state.AtHouse){
+                // Enter the original connected cabin from the actual residence threshold.
+                if(top&&GarageRules.DoorReady(state,GarageRules.HouseLevel)&&Mathf.Abs(p.x)<=.49f&&p.z>=53.55f&&p.z<=55.65f){
+                    state.AtHouse=false;state.InPassenger=true;state.WalkFloor=GarageRules.HouseLevel;feet=World(new Vector3(p.x,(float)state.PassengerY,p.z));return true;
+                }
+                if(!ResidencePhysics.Floor(next,out float y)||Mathf.Abs(y-feet.y)>.36f||ResidencePhysics.Blocked(feet,new Vector3(next.x,y,next.z)))return false;
+                feet=new Vector3(next.x,y,next.z);return true;
+            }
+            // Source through-car passenger lift: top door leads straight into house.
+            if(state.InPassenger&&top&&p.z>53.65f&&GarageRules.DoorReady(state,GarageRules.HouseLevel)&&Mathf.Abs(p.x)<=.49f&&ResidencePhysics.Floor(next,out float topY)&&Mathf.Abs(topY-feet.y)<=.36f){
+                state.InPassenger=false;state.AtHouse=true;feet=new Vector3(next.x,topY,next.z);return true;
+            }
+            if(f.Kind!=FloorKind.Floor||Math.Abs(f.Height-p.y)>.36)return false;
+            feet=World(new Vector3(p.x,(float)f.Height,p.z));
+            if(!state.InPassenger&&p.z>=50.34f&&p.z<=53.65f&&Mathf.Abs(p.x)<=.8f&&GarageRules.DoorReady(state,state.WalkFloor))state.InPassenger=true;
+            if(state.InPassenger&&!top&&p.z<50.34f&&GarageRules.DoorReady(state,state.PassengerY)){state.InPassenger=false;state.WalkFloor=state.PassengerY;}
+            return true;
+        }
+        void EnsureResidence(){
+            if(residenceRoot||residenceLoading)return;
+            var scene=SceneManager.GetSceneByName(residenceScene);
+            if(scene.IsValid()&&scene.isLoaded){ResidenceLoaded(scene,LoadSceneMode.Additive);return;}
+            try{residenceLoading=true;var op=SceneManager.LoadSceneAsync(residenceScene,LoadSceneMode.Additive);if(op==null)throw new InvalidOperationException("Residence scene was not included in build settings");}
+            catch(Exception e){residenceLoading=false;pendingDestination=null;Notice("住宅データの読み込みが必要です");Debug.LogException(e);}
+        }
+        void ResidenceLoaded(Scene scene,LoadSceneMode mode){
+            if(scene.name!=residenceScene)return;
+            var anchor=Array.Find(scene.GetRootGameObjects(),g=>g.GetComponent<World159U04ResidenceAnchor>()!=null);
+            if(anchor==null){residenceLoading=false;pendingDestination=null;Debug.LogError("Source residence anchor missing");return;}
+            var a=anchor.GetComponent<World159U04ResidenceAnchor>();residenceRoot=a.geometryRoot;physicsRoot=a.physicsRoot;residenceLights=a.lights;
+            residenceRoot.SetActive(false);physicsRoot.SetActive(true);SetAreaLighting(false);
+            residenceLoading=false;if(pendingDestination.HasValue){double floor=pendingDestination.Value;pendingDestination=null;SelectFloor(floor);}
+        }
+        void SelectFloor(double level){
+            if(level==GarageRules.HouseLevel&&state.InPassenger&&!residenceRoot){pendingDestination=level;EnsureResidence();Notice("住宅を読み込み中");return;}
+            if(GarageRules.RequestLift(state,level)){velocity=Vector3.zero;jumpTime=-1;Notice("エレベーター移動中");}else Notice("エレベーター内で階を選択");
+        }
+        void PoseLift(){
+            Vector3 position=cabin.position;position.y=origin.y+(float)state.PassengerY;cabin.position=position;
+            bool top=Math.Abs(state.PassengerY-GarageRules.HouseLevel)<.04;
+            foreach(var d in doors??Array.Empty<Door>()){
+                float open=d.landing?(Math.Abs(d.level-state.PassengerY)<.04?(float)state.Door:0):((top?d.end==1:d.end==-1)?(float)state.Door:0);
+                var p=d.node.position;p.x=origin.x+d.sign*(.31f+.64f*open);d.node.position=p;
+            }
+            bool house=state.AtHouse||state.InPassenger&&state.PassengerY>3.0;
+            // Pre-enable residence during ascent; source garage remains visible for the connected cabin.
+            if(residenceRoot&&residenceRoot.activeSelf!=house){residenceRoot.SetActive(house);SetAreaLighting(house);}
+            if(deckB2)deckB2.SetActive(!state.AtHouse&&(state.InPassenger?Math.Abs(state.PassengerY+12)<2:state.WalkFloor==-12));
+            if(deckB3)deckB3.SetActive(!state.AtHouse&&(state.InPassenger?Math.Abs(state.PassengerY+20)<2:state.WalkFloor==-20));
+        }
+        void Update(){
+            if(!ready)return;
+            float dt=Mathf.Min(Time.deltaTime,.1f);
+            ReadInput();if(!residenceRoot&&Local(feet).z>35)EnsureResidence();messageTime=Mathf.Max(0,messageTime-dt);
+            if(state.InPassenger&&state.Phase!=LiftPhase.Idle){
+                GarageRules.TickLift(state,dt);var p=Local(feet);p.y=(float)state.PassengerY;feet=World(p);velocity=Vector3.zero;PoseLift();
+            }else{
+                crouch=Mathf.Lerp(crouch,stance==1?1:0,1-Mathf.Exp(-12*dt));prone=Mathf.Lerp(prone,stance==2?1:0,1-Mathf.Exp(-8*dt));
+                if(queuedJump&&jumpTime<0&&stance!=2){stance=0;crouch=0;jumpTime=0;}
+                queuedJump=false;if(jumpTime>=0){jumpTime+=dt;if(jumpTime>=GarageRules.JumpDuration)jumpTime=-1;}
+                double speed=GarageRules.Speed(move.magnitude,run,stance==0,crouch,prone);
+                Vector3 input=new Vector3(move.x,0,move.y);if(input.sqrMagnitude>1)input.Normalize();
+                Vector3 target=input.sqrMagnitude>0?Quaternion.Euler(0,yaw,0)*input.normalized*(float)speed:Vector3.zero;
+                velocity=Vector3.Lerp(velocity,target,(float)GarageRules.Smooth(dt,move.magnitude>.10f));
+                Vector3 displacement=velocity*dt;int n=Mathf.Max(1,Mathf.CeilToInt(displacement.magnitude/.075f));Vector3 d=displacement/n;
+                Vector3 before=feet;
+                for(int i=0;i<n;i++){if(StepTo(feet+d))continue;if(!StepTo(feet+Vector3.right*d.x)&&!StepTo(feet+Vector3.forward*d.z)){velocity=Vector3.zero;break;}}
+                float actual=Vector3.Distance(feet,before)/Mathf.Max(dt,.001f);
+                if(actual>.04f&&velocity.sqrMagnitude>.001f){var rot=Quaternion.LookRotation(velocity.normalized,Vector3.up);player.rotation=Quaternion.Slerp(player.rotation,rot,1-Mathf.Exp(-26*dt));}
+                string motion=jumpTime>=0?"jump":actual>.05f?(run&&stance==0&&actual>1.9?"run":"walk"):"idle";
+                avatar.Step(motion,dt,actual,stance!=0,Mathf.Max(0,jumpTime));
+                PoseLift();
+            }
+            float jump=jumpTime>=0?(float)GarageRules.JumpHeight(jumpTime):0;
+            player.position=feet+Vector3.up*jump;avatar.Visible=viewMode!=1;
+            frameCount++;fpsTime+=Time.unscaledDeltaTime;if(fpsTime>.5f){fps=frameCount/fpsTime;fpsTime=0;frameCount=0;}
+        }
+        void LateUpdate(){
+            if(!ready)return;float jump=jumpTime>=0?(float)GarageRules.JumpHeight(jumpTime):0;
+            Quaternion rot=Quaternion.Euler(pitch,yaw+(viewMode==2?180:0),0);
+            if(viewMode==1){view.transform.SetPositionAndRotation(feet+Vector3.up*(Mathf.Max(.32f,1.57f-.45f*crouch-1.12f*prone)+jump),rot);return;}
+            Vector3 focus=feet+Vector3.up*(1.73f-.42f*crouch-1.02f*prone+jump*.65f)-Quaternion.Euler(0,yaw,0)*Vector3.right*.52f;
+            Vector3 desired=focus-rot*Vector3.forward*3.15f;
+            if(state.AtHouse)desired=ResidencePhysics.CameraClear(focus,desired);
+            view.transform.position=desired;view.transform.rotation=Quaternion.LookRotation(focus-desired,Vector3.up);
+        }
+        Rect Safe()=>Screen.safeArea;
+        Vector2 GuiPoint(Vector2 position)=>new Vector2(position.x,Screen.height-position.y);
+        Rect ButtonRect(int i){Rect s=Safe();float k=Mathf.Max(.65f,Mathf.Min(s.width/844f,s.height/390f));float x=s.xMax-68*k,y=Screen.height-s.yMin-70*k;return new Rect(x-(i%2)*76*k,y-(i/2)*58*k,68*k,50*k);}
+        Rect FloorRect(int i){Rect s=Safe();float k=Mathf.Max(.7f,Mathf.Min(s.width/844f,s.height/390f));return new Rect(s.xMax-60*k-i*58*k,Screen.height-s.yMax+12*k,52*k,42*k);}
+        bool ButtonDown(Vector2 p,int finger){
+            for(int i=0;i<5;i++)if(ButtonRect(i).Contains(p)){
+                if(i==0)queuedJump=true;else if(i==1)stance=stance==1?0:1;else if(i==2)stance=stance==2?0:2;else if(i==3)viewMode=(viewMode+1)%3;else{run=true;runFinger=finger;}return true;
+            }
+            if(state.InPassenger)for(int i=0;i<4;i++)if(FloorRect(i).Contains(p)){SelectFloor(new[]{GarageRules.HouseLevel,0,-12,-20}[i]);return true;}
+            return false;
+        }
+        void ReadInput(){
+            move=new Vector2((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0));
+            if(Input.GetKeyDown(KeyCode.Space))queuedJump=true;if(Input.GetKeyDown(KeyCode.C))stance=stance==1?0:1;if(Input.GetKeyDown(KeyCode.Z))stance=stance==2?0:2;if(Input.GetKeyDown(KeyCode.V))viewMode=(viewMode+1)%3;
+            if(state.InPassenger){if(Input.GetKeyDown(KeyCode.Alpha1))SelectFloor(GarageRules.HouseLevel);if(Input.GetKeyDown(KeyCode.Alpha2))SelectFloor(0);if(Input.GetKeyDown(KeyCode.Alpha3))SelectFloor(-12);if(Input.GetKeyDown(KeyCode.Alpha4))SelectFloor(-20);}
+            if(Input.touchCount>0){
+                for(int i=0;i<Input.touchCount;i++){
+                    Touch t=Input.GetTouch(i);Vector2 p=GuiPoint(t.position);
+                    if(t.phase==TouchPhase.Began){if(ButtonDown(p,t.fingerId))continue;if(p.x<Screen.width*.36f&&p.y>Screen.height*.40f&&moveFinger<0){moveFinger=t.fingerId;stickStart=p;stick=Vector2.zero;}else if(lookFinger<0&&p.x>=Screen.width*.36f)lookFinger=t.fingerId;}
+                    if(t.phase==TouchPhase.Moved){if(t.fingerId==moveFinger)stick=Vector2.ClampMagnitude((p-stickStart)/65f,1);else if(t.fingerId==lookFinger)Look(t.deltaPosition);}
+                    if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger){moveFinger=-1;stick=Vector2.zero;}if(t.fingerId==lookFinger)lookFinger=-1;if(t.fingerId==runFinger){runFinger=-1;run=false;}}
+                }
+                if(moveFinger>=0)move=new Vector2(stick.x,-stick.y);
+            }else{
+                moveFinger=lookFinger=runFinger=-1;stick=Vector2.zero;run=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
+                if(Input.GetMouseButtonDown(0))ButtonDown(GuiPoint(Input.mousePosition),-1);
+                if(Input.GetMouseButton(1))Look(new Vector2(Input.GetAxis("Mouse X"),Input.GetAxis("Mouse Y"))*10f);
+            }
+            move=Vector2.ClampMagnitude(move,1);
+        }
+        void OnGUI(){
+            if(!ready)return;
+            if(label==null){label=new GUIStyle(GUI.skin.label){fontSize=18,normal={textColor=Color.white}};button=new GUIStyle(GUI.skin.box){fontSize=15,alignment=TextAnchor.MiddleCenter,normal={textColor=Color.white}};pixel=new Texture2D(1,1);pixel.SetPixel(0,0,Color.white);pixel.Apply();}
+            GUI.color=new Color(.08f,.15f,.2f,.85f);GUI.DrawTexture(new Rect(Safe().x+12,Screen.height-Safe().yMax+12,228,40),pixel);GUI.color=Color.white;
+            GUI.Label(new Rect(Safe().x+20,Screen.height-Safe().yMax+20,220,32),(state.AtHouse?"住宅":state.InPassenger?"エレベーター":state.WalkFloor==0?"B1 ガレージ":state.WalkFloor==-12?"B2":"B3")+"  FPS "+fps.ToString("0"),label);
+            string[] buttons={"ジャンプ","しゃがむ","伏せる","視点","走る"};for(int i=0;i<buttons.Length;i++){GUI.color=new Color(.08f,.15f,.2f,.82f);GUI.DrawTexture(ButtonRect(i),pixel);GUI.color=Color.white;GUI.Box(ButtonRect(i),buttons[i],button);}
+            if(state.InPassenger)for(int i=0;i<4;i++){GUI.color=new Color(.08f,.15f,.2f,.85f);GUI.DrawTexture(FloorRect(i),pixel);GUI.color=Color.white;GUI.Box(FloorRect(i),new[]{"1F","B1","B2","B3"}[i],button);}
+            if(messageTime>0)GUI.Label(new Rect(Screen.width*.5f-160,56,320,33),message,label);
+            var center=moveFinger>=0?stickStart:new Vector2(Safe().x+82,Screen.height-Safe().yMin-83);GUI.color=new Color(.1f,.18f,.23f,.48f);GUI.DrawTexture(new Rect(center.x-56,center.y-56,112,112),pixel);GUI.color=new Color(.8f,.92f,.95f,.78f);Vector2 knob=center+stick*56;GUI.DrawTexture(new Rect(knob.x-18,knob.y-18,36,36),pixel);GUI.color=Color.white;
+            GUI.DrawTexture(new Rect(Screen.width*.5f-2,Screen.height*.5f-2,4,4),pixel);
+        }
+        void OnApplicationFocus(bool focused){if(!focused){moveFinger=lookFinger=runFinger=-1;move=stick=Vector2.zero;run=false;velocity=Vector3.zero;}}
+        void OnDestroy(){SceneManager.sceneLoaded-=ResidenceLoaded;avatar?.Dispose();if(pixel)Destroy(pixel);}
+    }
+}
