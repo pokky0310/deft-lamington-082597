@@ -14,3 +14,9 @@ qa/*.log
 Assets/Resources/World159/mobile_inventory.json
 qa/render_proxy/
 __pycache__/
+
+# Rebuiltable exact original model & generated prefab; source remains the pinned original runtime.
+Assets/Models/World159/OriginalCar.glb
+Assets/Models/World159/OriginalCar.glb.meta
+Assets/Models/World159/OriginalCarBase.prefab
+Assets/Models/World159/OriginalCarBase.prefab.meta
