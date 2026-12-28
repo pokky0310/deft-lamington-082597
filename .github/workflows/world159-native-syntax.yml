@@ -18,4 +18,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - run: dotnet run --project unity-syntax-qa/SyntaxQA.csproj --configuration Release -- unity/Assets
+      - name: Parse native CSharp source using .NET 8 SDK
+        working-directory: unity-syntax-qa
+        run: dotnet run --project SyntaxQA.csproj --configuration Release -- ../unity/Assets
