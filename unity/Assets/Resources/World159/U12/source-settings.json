@@ -1,0 +1,1251 @@
+{
+  "schema": "W159_U12_SETTINGS_1",
+  "sourceSha": "e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",
+  "sourceAuditRun": 52346820391,
+  "sourceAuditArtifact": 18070669341,
+  "sourceLandscape": {
+    "w": 844,
+    "h": 390
+  },
+  "sourcePortrait": {
+    "w": 390,
+    "h": 844
+  },
+  "controls": [
+    {
+      "id": "quality",
+      "sourceId": "quality",
+      "section": "画質 / GRAPHICS",
+      "label": "画質",
+      "sourceLabel": "画質",
+      "kind": "select",
+      "adapter": "graphics",
+      "defaultValue": "low",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [
+        {
+          "value": "low",
+          "label": "超軽量（推奨）"
+        },
+        {
+          "value": "standard",
+          "label": "標準"
+        },
+        {
+          "value": "high",
+          "label": "高画質"
+        },
+        {
+          "value": "auto",
+          "label": "自動"
+        }
+      ],
+      "sourceRect": {
+        "x": 164,
+        "y": 112,
+        "w": 516,
+        "h": 44
+      }
+    },
+    {
+      "id": "autoResolution",
+      "sourceId": "",
+      "section": "画質 / GRAPHICS",
+      "label": "自動安定化（描画解像度）",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "graphics",
+      "defaultValue": "true",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 168,
+        "y": 195,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "layoutOpen43",
+      "sourceId": "layoutOpen43",
+      "section": "画質 / GRAPHICS",
+      "label": "操作レイアウト編集",
+      "sourceLabel": "操作レイアウト編集",
+      "kind": "action",
+      "adapter": "layout",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 164,
+        "y": 279,
+        "w": 516,
+        "h": 44
+      }
+    },
+    {
+      "id": "world100Vehicle",
+      "sourceId": "world100Vehicle",
+      "section": "SETTINGS",
+      "label": "車両",
+      "sourceLabel": "MANTA-01MANTA-01 CLASSICMORPHIS-01 V14A-CONCEPT V9.5FRACTAL-01 · 仮設計PRISM · 試作機NEXUS-01CarConceptリル ロードスターフォージ ピックアップハーバー ワゴンクモ シティスプリント ラリーヘイロー GTリッジ SUVパーセル バントライアド 三輪オーレオール ハイパー",
+      "kind": "select",
+      "adapter": "vehicle",
+      "defaultValue": "nexus01",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [
+        {
+          "value": "manta",
+          "label": "MANTA-01"
+        },
+        {
+          "value": "manta-classic",
+          "label": "MANTA-01 CLASSIC"
+        },
+        {
+          "value": "morphis01",
+          "label": "MORPHIS-01 V14"
+        },
+        {
+          "value": "aconcept95",
+          "label": "A-CONCEPT V9.5"
+        },
+        {
+          "value": "fractal01",
+          "label": "FRACTAL-01 · 仮設計"
+        },
+        {
+          "value": "prism03",
+          "label": "PRISM · 試作機"
+        },
+        {
+          "value": "nexus01",
+          "label": "NEXUS-01"
+        },
+        {
+          "value": "concept",
+          "label": "CarConcept"
+        },
+        {
+          "value": "rill",
+          "label": "リル ロードスター"
+        },
+        {
+          "value": "forge",
+          "label": "フォージ ピックアップ"
+        },
+        {
+          "value": "harbor",
+          "label": "ハーバー ワゴン"
+        },
+        {
+          "value": "kumo",
+          "label": "クモ シティ"
+        },
+        {
+          "value": "sprint",
+          "label": "スプリント ラリー"
+        },
+        {
+          "value": "halo",
+          "label": "ヘイロー GT"
+        },
+        {
+          "value": "ridge",
+          "label": "リッジ SUV"
+        },
+        {
+          "value": "parcel",
+          "label": "パーセル バン"
+        },
+        {
+          "value": "triad",
+          "label": "トライアド 三輪"
+        },
+        {
+          "value": "aureole",
+          "label": "オーレオール ハイパー"
+        },
+        {
+          "value": "kestrel",
+          "label": "ケストレル レーサー"
+        },
+        {
+          "value": "tundra",
+          "label": "タンドラ オフロード"
+        },
+        {
+          "value": "prism",
+          "label": "プリズム EV"
+        },
+        {
+          "value": "surge",
+          "label": "サージ スピードスター"
+        },
+        {
+          "value": "atlas",
+          "label": "アトラス グランドGT"
+        },
+        {
+          "value": "quartz",
+          "label": "クォーツ アーバン"
+        },
+        {
+          "value": "helix",
+          "label": "ヘリックス 三輪EV"
+        },
+        {
+          "value": "ore",
+          "label": "オール トレック"
+        }
+      ],
+      "sourceRect": {
+        "x": 155,
+        "y": 426,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "historyMenu118",
+      "sourceId": "historyMenu118",
+      "section": "SETTINGS",
+      "label": "開発の軌跡",
+      "sourceLabel": "開発の軌跡",
+      "kind": "action",
+      "adapter": "pending",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 155,
+        "y": 494,
+        "w": 92,
+        "h": 44
+      }
+    },
+    {
+      "id": "activitySelect62",
+      "sourceId": "activitySelect62",
+      "section": "WORLD 63 アクティビティ",
+      "label": "レース・ミッション",
+      "sourceLabel": "レース・ミッション",
+      "kind": "select",
+      "adapter": "activity",
+      "defaultValue": "urban",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [
+        {
+          "value": "urban",
+          "label": "西地区 市街地レース"
+        },
+        {
+          "value": "mountain",
+          "label": "火山麓 山岳タイムトライアル"
+        },
+        {
+          "value": "flight",
+          "label": "火口上空 エアタイムアタック"
+        },
+        {
+          "value": "supply",
+          "label": "配達：スーパーへの納品"
+        },
+        {
+          "value": "rescue",
+          "label": "救助：沿岸フェリーの救援"
+        },
+        {
+          "value": "airFreight",
+          "label": "飛行輸送：国際空港便"
+        },
+        {
+          "value": "survey",
+          "label": "火山調査：火口と北側出口"
+        },
+        {
+          "value": "salvage",
+          "label": "海底探索：沈没船の観測"
+        },
+        {
+          "value": "express",
+          "label": "東部高速レース"
+        }
+      ],
+      "sourceRect": {
+        "x": 155,
+        "y": 589,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "activityStart62",
+      "sourceId": "activityStart62",
+      "section": "WORLD 63 アクティビティ",
+      "label": "開始",
+      "sourceLabel": "開始",
+      "kind": "action",
+      "adapter": "activity",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 155,
+        "y": 633,
+        "w": 56,
+        "h": 44
+      }
+    },
+    {
+      "id": "activityStop62",
+      "sourceId": "activityStop62",
+      "section": "WORLD 63 アクティビティ",
+      "label": "中止",
+      "sourceLabel": "中止",
+      "kind": "action",
+      "adapter": "activity",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 211,
+        "y": 633,
+        "w": 56,
+        "h": 44
+      }
+    },
+    {
+      "id": "police62",
+      "sourceId": "police62",
+      "section": "WORLD 63 アクティビティ",
+      "label": "警察AI",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "activity",
+      "defaultValue": "false",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 159,
+        "y": 689,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "buildingCollision118",
+      "sourceId": "buildingCollision118",
+      "section": "WORLD 63 アクティビティ",
+      "label": "建物衝突（実験）",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "pending",
+      "defaultValue": "false",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 159,
+        "y": 749,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "shipCount62",
+      "sourceId": "shipCount62",
+      "section": "WORLD 63 アクティビティ",
+      "label": "船舶",
+      "sourceLabel": "",
+      "kind": "range",
+      "adapter": "activity",
+      "defaultValue": "6",
+      "min": 0,
+      "max": 6,
+      "step": 1,
+      "options": [],
+      "sourceRect": {
+        "x": 157,
+        "y": 826,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "debugToggle62",
+      "sourceId": "debugToggle62",
+      "section": "WORLD 63 アクティビティ",
+      "label": "衝突・CPU座標",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "pending",
+      "defaultValue": "false",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 159,
+        "y": 886,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "captureStart59",
+      "sourceId": "captureStart59",
+      "section": "自動撮影",
+      "label": "全エリア自動撮影",
+      "sourceLabel": "全エリア自動撮影",
+      "kind": "action",
+      "adapter": "pending",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 155,
+        "y": 994,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "testCapture60",
+      "sourceId": "testCapture60",
+      "section": "自動撮影",
+      "label": "テスト撮影（1枚）",
+      "sourceLabel": "テスト撮影（1枚）",
+      "kind": "action",
+      "adapter": "capture",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 155,
+        "y": 1044,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "compareSettings61",
+      "sourceId": "compareSettings61",
+      "section": "自動撮影",
+      "label": "20車種を比較撮影（120枚）",
+      "sourceLabel": "20車種を比較撮影（120枚）",
+      "kind": "action",
+      "adapter": "pending",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 155,
+        "y": 1094,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "mapCorner60",
+      "sourceId": "mapCorner60",
+      "section": "ミニマップ",
+      "label": "ミニマップ位置",
+      "sourceLabel": "左上右上左下右下",
+      "kind": "select",
+      "adapter": "map",
+      "defaultValue": "top-right",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [
+        {
+          "value": "top-left",
+          "label": "左上"
+        },
+        {
+          "value": "top-right",
+          "label": "右上"
+        },
+        {
+          "value": "bottom-left",
+          "label": "左下"
+        },
+        {
+          "value": "bottom-right",
+          "label": "右下"
+        }
+      ],
+      "sourceRect": {
+        "x": 155,
+        "y": 1213,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "mapSize60",
+      "sourceId": "mapSize60",
+      "section": "ミニマップ",
+      "label": "ミニマップのサイズ",
+      "sourceLabel": "小標準大",
+      "kind": "select",
+      "adapter": "map",
+      "defaultValue": "medium",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [
+        {
+          "value": "small",
+          "label": "小"
+        },
+        {
+          "value": "medium",
+          "label": "標準"
+        },
+        {
+          "value": "large",
+          "label": "大"
+        }
+      ],
+      "sourceRect": {
+        "x": 155,
+        "y": 1284,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "sensitivity",
+      "sourceId": "sensitivity",
+      "section": "CAMERA / GRAPHICS",
+      "label": "マウス視点感度",
+      "sourceLabel": "",
+      "kind": "range",
+      "adapter": "camera",
+      "defaultValue": "12",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "options": [],
+      "sourceRect": {
+        "x": 157,
+        "y": 1399,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "cameraX83",
+      "sourceId": "cameraX83",
+      "section": "CAMERA / GRAPHICS",
+      "label": "左右の視点方向を反転",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "camera",
+      "defaultValue": "false",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 159,
+        "y": 1459,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "cameraY83",
+      "sourceId": "cameraY83",
+      "section": "CAMERA / GRAPHICS",
+      "label": "上下の視点方向を反転",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "camera",
+      "defaultValue": "false",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 159,
+        "y": 1519,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "shadowMode47",
+      "sourceId": "shadowMode47",
+      "section": "CAMERA / GRAPHICS",
+      "label": "画質影モード",
+      "sourceLabel": "OFF · 影なしLOW · 車と近景MEDIUM · 主要建築HIGH · 高品質",
+      "kind": "select",
+      "adapter": "graphics",
+      "defaultValue": "off",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [
+        {
+          "value": "off",
+          "label": "OFF · 影なし"
+        },
+        {
+          "value": "low",
+          "label": "LOW · 車と近景"
+        },
+        {
+          "value": "medium",
+          "label": "MEDIUM · 主要建築"
+        },
+        {
+          "value": "high",
+          "label": "HIGH · 高品質"
+        }
+      ],
+      "sourceRect": {
+        "x": 155,
+        "y": 1594,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "autoCam",
+      "sourceId": "autoCam",
+      "section": "CAMERA / GRAPHICS",
+      "label": "視点をゆっくり中央へ戻す",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "camera",
+      "defaultValue": "false",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 159,
+        "y": 1650,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "viewSteering117",
+      "sourceId": "viewSteering117",
+      "section": "CAMERA / GRAPHICS",
+      "label": "視点連動操舵",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "pending",
+      "defaultValue": "false",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 159,
+        "y": 1728,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "pitchSense118",
+      "sourceId": "pitchSense118",
+      "section": "CAMERA / GRAPHICS",
+      "label": "上下視点感度",
+      "sourceLabel": "",
+      "kind": "range",
+      "adapter": "pending",
+      "defaultValue": "50",
+      "min": 20,
+      "max": 100,
+      "step": 1,
+      "options": [],
+      "sourceRect": {
+        "x": 157,
+        "y": 1805,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "pitchDead118",
+      "sourceId": "pitchDead118",
+      "section": "CAMERA / GRAPHICS",
+      "label": "上下視点デッドゾーン",
+      "sourceLabel": "",
+      "kind": "range",
+      "adapter": "pending",
+      "defaultValue": "15",
+      "min": 6,
+      "max": 42,
+      "step": 1,
+      "options": [],
+      "sourceRect": {
+        "x": 157,
+        "y": 1882,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "roof117",
+      "sourceId": "roof117",
+      "section": "CAMERA / GRAPHICS",
+      "label": "ルーフ",
+      "sourceLabel": "ルーフ",
+      "kind": "action",
+      "adapter": "pending",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 155,
+        "y": 1930,
+        "w": 68,
+        "h": 44
+      }
+    },
+    {
+      "id": "reset117",
+      "sourceId": "reset117",
+      "section": "CAMERA / GRAPHICS",
+      "label": "リセット",
+      "sourceLabel": "リセット",
+      "kind": "action",
+      "adapter": "pending",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 227,
+        "y": 1930,
+        "w": 80,
+        "h": 44
+      }
+    },
+    {
+      "id": "hud117",
+      "sourceId": "hud117",
+      "section": "CAMERA / GRAPHICS",
+      "label": "HUD",
+      "sourceLabel": "HUD",
+      "kind": "action",
+      "adapter": "hud",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 311,
+        "y": 1930,
+        "w": 61.75,
+        "h": 44
+      }
+    },
+    {
+      "id": "photo117",
+      "sourceId": "photo117",
+      "section": "CAMERA / GRAPHICS",
+      "label": "撮影",
+      "sourceLabel": "??",
+      "kind": "action",
+      "adapter": "capture",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 376.75,
+        "y": 1930,
+        "w": 45.921875,
+        "h": 44
+      }
+    },
+    {
+      "id": "trafficCount55",
+      "sourceId": "trafficCount55",
+      "section": "交通",
+      "label": "一般車両",
+      "sourceLabel": "",
+      "kind": "range",
+      "adapter": "traffic",
+      "defaultValue": "18",
+      "min": 0,
+      "max": 150,
+      "step": 1,
+      "options": [],
+      "sourceRect": {
+        "x": 157,
+        "y": 2048,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "planes58",
+      "sourceId": "planes58",
+      "section": "交通",
+      "label": "CPU飛行機",
+      "sourceLabel": "",
+      "kind": "range",
+      "adapter": "activity",
+      "defaultValue": "3",
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "options": [],
+      "sourceRect": {
+        "x": 157,
+        "y": 2167,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "fish58",
+      "sourceId": "fish58",
+      "section": "交通",
+      "label": "魚",
+      "sourceLabel": "",
+      "kind": "range",
+      "adapter": "marine",
+      "defaultValue": "48",
+      "min": 0,
+      "max": 192,
+      "step": 1,
+      "options": [],
+      "sourceRect": {
+        "x": 157,
+        "y": 2244,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "telemetryToggle59",
+      "sourceId": "telemetryToggle59",
+      "section": "交通",
+      "label": "座標・カメラ方位",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "telemetry",
+      "defaultValue": "false",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 159,
+        "y": 2395,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "trafficDebug55",
+      "sourceId": "trafficDebug55",
+      "section": "交通",
+      "label": "信号・CPU車両のデバッグ表示",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "pending",
+      "defaultValue": "false",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 159,
+        "y": 2455,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "lightweight55",
+      "sourceId": "lightweight55",
+      "section": "交通",
+      "label": "軽量描画（最大800×480）",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "graphics",
+      "defaultValue": "false",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 159,
+        "y": 2559,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "p4RaceStart",
+      "sourceId": "p4RaceStart",
+      "section": "NEO CENTRAL タイムアタック",
+      "label": "タイムアタック開始・中止",
+      "sourceLabel": "タイムアタック開始・中止",
+      "kind": "action",
+      "adapter": "pending",
+      "defaultValue": "",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 155,
+        "y": 2896,
+        "w": 176,
+        "h": 44
+      }
+    },
+    {
+      "id": "p4-weather",
+      "sourceId": "p4-weather",
+      "section": "環境・演出",
+      "label": "天候",
+      "sourceLabel": "地域連動晴れ雨霧雷雨砂嵐OFF",
+      "kind": "select",
+      "adapter": "pending",
+      "defaultValue": "clear",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [
+        {
+          "value": "region",
+          "label": "地域連動"
+        },
+        {
+          "value": "clear",
+          "label": "晴れ"
+        },
+        {
+          "value": "rain",
+          "label": "雨"
+        },
+        {
+          "value": "fog",
+          "label": "霧"
+        },
+        {
+          "value": "storm",
+          "label": "雷雨"
+        },
+        {
+          "value": "sand",
+          "label": "砂嵐"
+        },
+        {
+          "value": "off",
+          "label": "OFF"
+        }
+      ],
+      "sourceRect": {
+        "x": 155,
+        "y": 3055,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "p4-time",
+      "sourceId": "p4-time",
+      "section": "環境・演出",
+      "label": "時間帯",
+      "sourceLabel": "自動進行朝昼夕方夜",
+      "kind": "select",
+      "adapter": "pending",
+      "defaultValue": "day",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [
+        {
+          "value": "clock",
+          "label": "自動進行"
+        },
+        {
+          "value": "dawn",
+          "label": "朝"
+        },
+        {
+          "value": "day",
+          "label": "昼"
+        },
+        {
+          "value": "dusk",
+          "label": "夕方"
+        },
+        {
+          "value": "night",
+          "label": "夜"
+        }
+      ],
+      "sourceRect": {
+        "x": 155,
+        "y": 3126,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "p4-water",
+      "sourceId": "p4-water",
+      "section": "環境・演出",
+      "label": "水面品質",
+      "sourceLabel": "低中高",
+      "kind": "select",
+      "adapter": "pending",
+      "defaultValue": "medium",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [
+        {
+          "value": "low",
+          "label": "低"
+        },
+        {
+          "value": "medium",
+          "label": "中"
+        },
+        {
+          "value": "high",
+          "label": "高"
+        }
+      ],
+      "sourceRect": {
+        "x": 155,
+        "y": 3197,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "p4-effects",
+      "sourceId": "p4-effects",
+      "section": "環境・演出",
+      "label": "エフェクト量",
+      "sourceLabel": "OFF低中高",
+      "kind": "select",
+      "adapter": "pending",
+      "defaultValue": "medium",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [
+        {
+          "value": "off",
+          "label": "OFF"
+        },
+        {
+          "value": "low",
+          "label": "低"
+        },
+        {
+          "value": "medium",
+          "label": "中"
+        },
+        {
+          "value": "high",
+          "label": "高"
+        }
+      ],
+      "sourceRect": {
+        "x": 155,
+        "y": 3268,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "p4-camera",
+      "sourceId": "p4-camera",
+      "section": "環境・演出",
+      "label": "カメラ振動",
+      "sourceLabel": "OFF弱標準",
+      "kind": "select",
+      "adapter": "pending",
+      "defaultValue": "weak",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [
+        {
+          "value": "off",
+          "label": "OFF"
+        },
+        {
+          "value": "weak",
+          "label": "弱"
+        },
+        {
+          "value": "standard",
+          "label": "標準"
+        }
+      ],
+      "sourceRect": {
+        "x": 155,
+        "y": 3339,
+        "w": 534,
+        "h": 44
+      }
+    },
+    {
+      "id": "p4-auto",
+      "sourceId": "p4-auto",
+      "section": "環境・演出",
+      "label": "FPSに合わせて低・中・高を自動設定",
+      "sourceLabel": "",
+      "kind": "bool",
+      "adapter": "pending",
+      "defaultValue": "false",
+      "min": 0,
+      "max": 0,
+      "step": 0,
+      "options": [],
+      "sourceRect": {
+        "x": 159,
+        "y": 3395,
+        "w": 13,
+        "h": 44
+      }
+    },
+    {
+      "id": "p4-volume",
+      "sourceId": "p4-volume",
+      "section": "環境・演出",
+      "label": "音量",
+      "sourceLabel": "",
+      "kind": "range",
+      "adapter": "audio",
+      "defaultValue": "0",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "options": [],
+      "sourceRect": {
+        "x": 157,
+        "y": 3472,
+        "w": 534,
+        "h": 44
+      }
+    }
+  ],
+  "layoutModes": [
+    "walk",
+    "drive"
+  ],
+  "layoutOrientations": [
+    "landscape",
+    "portrait"
+  ],
+  "layoutTargets": [
+    {
+      "value": "move",
+      "label": "移動スティック"
+    },
+    {
+      "value": "jump",
+      "label": "跳ぶ"
+    },
+    {
+      "value": "crouch",
+      "label": "しゃがむ"
+    },
+    {
+      "value": "prone",
+      "label": "伏せる"
+    },
+    {
+      "value": "hand",
+      "label": "手・設備操作"
+    },
+    {
+      "value": "quick",
+      "label": "乗降・操作"
+    },
+    {
+      "value": "bottom",
+      "label": "操作メニュー"
+    },
+    {
+      "value": "map",
+      "label": "ミニマップ"
+    },
+    {
+      "value": "settingsButton",
+      "label": "設定ボタン"
+    },
+    {
+      "value": "settingsPanel",
+      "label": "設定パネル"
+    },
+    {
+      "value": "garagePanel",
+      "label": "カスタマイズ"
+    },
+    {
+      "value": "parkingPanel",
+      "label": "駐車端末"
+    },
+    {
+      "value": "liftPanel",
+      "label": "昇降機"
+    },
+    {
+      "value": "homePanel",
+      "label": "住宅操作"
+    }
+  ],
+  "layoutScale": [
+    80,
+    150,
+    5
+  ],
+  "layoutOpacity": [
+    35,
+    100,
+    5
+  ]
+}

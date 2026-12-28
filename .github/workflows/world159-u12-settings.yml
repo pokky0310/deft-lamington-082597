@@ -1,0 +1,21 @@
+name: WORLD159 U12 source settings rules
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/U12/World159SettingsRules.cs'
+      - 'unity/Assets/Resources/World159/U12/source-settings.json'
+      - 'original-hud/tests/**'
+      - '.github/workflows/world159-u12-settings.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-settings:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project original-hud/tests/SettingsQA.csproj --configuration Release -- unity/Assets/Resources/World159/U12/source-settings.json
