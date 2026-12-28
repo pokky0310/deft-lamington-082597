@@ -23,4 +23,6 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: node original-traffic/tests/oracle.mjs unity/Assets/Resources/World159/U06/traffic.json /tmp/u06-oracle.json
-      - run: dotnet run --project original-traffic/tests/TrafficQA.csproj -- unity/Assets/Resources/World159/U06/traffic.json /tmp/u06-oracle.json unity/Assets
+      - name: Compare with original JS oracle
+        working-directory: original-traffic/tests
+        run: dotnet run --project TrafficQA.csproj -- ../../unity/Assets/Resources/World159/U06/traffic.json /tmp/u06-oracle.json ../../unity/Assets
