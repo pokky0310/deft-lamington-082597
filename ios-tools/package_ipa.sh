@@ -28,6 +28,9 @@ ditto "$APP" "$TEMP/Payload/$(basename "$APP")"
 find "$TEMP/Payload" -name _CodeSignature -type d -prune -exec rm -rf {} +
 find "$TEMP/Payload" -name embedded.mobileprovision -type f -delete
 ditto -c -k --keepParent "$TEMP/Payload" "$OUT"
-flags=(); [[ "$MODE" == unity ]] && flags=(--unity)
-python3 "$SCRIPT/ipa_tools.py" inspect "$OUT" "${flags[@]}"
+if [[ "$MODE" == unity ]]; then
+  python3 "$SCRIPT/ipa_tools.py" inspect "$OUT" --unity
+else
+  python3 "$SCRIPT/ipa_tools.py" inspect "$OUT"
+fi
 echo "UNSIGNED_DEVICE_IPA_OK: $OUT"
