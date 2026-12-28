@@ -8,6 +8,14 @@ namespace World159.U05 {
         public enum DrivePhase {Garage,LinkOut,Ascending,Outside,Capture,Descending,LinkIn}
         public World159U05World world;public GameObject car;
         public World159.U06.World159U06Traffic traffic;
+        public World159.U07.World159U07Vehicle morph;
+        public bool LandDriving=>!morph||!morph.Special;
+        public bool MorphAvailable=>morph&&morph.Ready;
+        public void LiftInput(float v){if(morph)morph.SetLift(v);}
+        public void ToggleFlight(){if(!Mounted||!Outdoor||!MorphAvailable){Status="地上へ出庫後に変形できます";return;}morph.FlightToggle(Speed,yaw);Status=morph.Status;}
+        public void ToggleSea(){if(!Mounted||!Outdoor||!MorphAvailable){Status="地上へ出庫後に変形できます";return;}morph.SeaToggle(Speed,yaw);Status=morph.Status;}
+        public void ToggleDive(){if(Mounted&&Outdoor&&MorphAvailable){morph.DiveToggle(Speed,yaw);Status=morph.Status;}}
+        
         public DrivePhase Phase{get;private set;}
         public bool Mounted{get;private set;}
         public bool Outdoor=>Phase==DrivePhase.Outside;
@@ -33,7 +41,7 @@ namespace World159.U05 {
             lower=new SourcePoint(bottom.x,bottom.y,bottom.z);upper=new SourcePoint(top.x,top.y,top.z);origin=Source(data.GarageOrigin);
             var node=new GameObject("Original B1 vehicle transfer");transfer=node.AddComponent<World159U05Transfer>();transfer.Build(DrivingRules.LinkPoints(lower-origin),data.GarageOrigin);
             yaw=heading=-Math.PI/2;Phase=DrivePhase.Garage;
-            initialized=true;
+            if(morph)morph.Initialize(car);initialized=true;
         }
         public void BindResidence(GameObject residence){
             if(!initialized||!residence)return;
@@ -44,6 +52,7 @@ namespace World159.U05 {
         public bool Toggle(Vector3 feet,GarageState garage,out Vector3 exit){
             exit=feet;if(!initialized||Transferring)return false;
             if(Mounted){
+                if(!LandDriving){Status="陸上モードに戻してから下車してください";return false;}
                 if(!DrivingRules.CanExit(Speed)){Status="停止してから下車してください";return false;}
                 if(Phase==DrivePhase.Garage){exit=mechanics.GarageOrigin+new Vector3(2.5f,0,.6f);}
                 else {
@@ -142,16 +151,20 @@ namespace World159.U05 {
         }
         public void Tick(float dt,Vector2 move,bool brake,Vector3 player){
             if(!initialized)return;world.Tick(Mounted?car.transform.position:player,dt,ExteriorVisible);world.Visible(ExteriorVisible);
+            if(morph&&morph.Ready)morph.Visual(dt,!Outdoor);
             if(!Mounted)return;if(Transferring)Transfer(dt);
-            else if(Outdoor)Drive(dt,move,brake);
+            else if(Outdoor){
+                if(morph&&morph.Special){double speed=Speed;morph.Move(dt,move,brake,ref speed,ref yaw);Speed=speed;Status=morph.Status;}
+                else Drive(dt,move,brake);
+            }
         }
-        public void Look(float horizontal){if(Mounted&&Outdoor){double next=yaw-horizontal*Mathf.Deg2Rad;if(!Obstacle(car.transform.position,car.transform.position+Rotation(next)*Vector3.back*.05f,Rotation(next))){yaw=next;car.transform.rotation=Rotation(yaw);}}}
+        public void Look(float horizontal){if(Mounted&&Outdoor){double next=yaw-horizontal*Mathf.Deg2Rad;if(!LandDriving){if(morph.Rotate(next))yaw=next;return;}if(!Obstacle(car.transform.position,car.transform.position+Rotation(next)*Vector3.back*.05f,Rotation(next))){yaw=next;car.transform.rotation=Rotation(yaw);}}}
         public void CameraPose(Camera cam,float pitch,int mode){
             if(!Mounted)return;Vector3 o=car.transform.position;
             if(Phase==DrivePhase.LinkOut||Phase==DrivePhase.LinkIn){cam.transform.position=o+new Vector3(9,5,10);cam.transform.LookAt(o+Vector3.up*.8f);return;}
             Quaternion r=Rotation(yaw);Vector3 forward=r*Vector3.back;
-            if(mode==1){cam.transform.position=o+r*new Vector3(.35f,1.06f,-.48f);cam.transform.rotation=Quaternion.LookRotation(forward,Vector3.up)*Quaternion.Euler(pitch,0,0);return;}
-            Vector3 focus=o+Vector3.up*.5f;Vector3 desired=focus-forward*(mode==2?-5.5f:5.5f)+Vector3.up*2.25f;
+            if(mode==1){float rigOffset=MorphAvailable?(float)(morph.rig.State.Weight(0)*2.46414+morph.rig.State.Weight(1)*1.33414+morph.rig.State.Weight(2)*.18):0;if(!Outdoor)rigOffset=.3f;cam.transform.position=o+r*new Vector3(.17f,.61f+rigOffset,-.48f);cam.transform.rotation=Quaternion.LookRotation(forward,Vector3.up)*Quaternion.Euler(pitch,0,0);return;}
+            float chase=MorphAvailable?12f:5.5f;float focusY=MorphAvailable?(float)(.85+.25*(.26+morph.rig.State.Weight(0)*2.46414+morph.rig.State.Weight(1)*1.33414)): .5f;Vector3 focus=o+Vector3.up*focusY;Vector3 desired=focus-forward*(mode==2?-chase:chase)+Vector3.up*(MorphAvailable?3.2f:2.25f);
             cam.transform.position=desired;cam.transform.LookAt(focus);
         }
         void OnDestroy(){if(transfer)Destroy(transfer.gameObject);}

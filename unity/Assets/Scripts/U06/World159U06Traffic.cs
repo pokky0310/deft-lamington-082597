@@ -53,7 +53,7 @@ namespace World159.U06 {
             }
         }
         public bool Blocks(Vector3 from,Vector3 to,Quaternion r){
-            if(sim==null||!driver.Outdoor||from.y>2.4f)return false;
+            if(sim==null||!driver.Outdoor||!driver.LandDriving||from.y>2.4f)return false;
             Vector3 f=r*Vector3.back;double angle=Math.Atan2(f.x,-f.z);return sim.Blocks(Source(from,angle),Source(to,angle));
         }
         void LateUpdate(){
@@ -61,7 +61,7 @@ namespace World159.U06 {
             float dt=Mathf.Min(Time.deltaTime,.1f);sim.AdvanceClock(dt);
             if(!driver.Outdoor){accumulator=0;map?.Close();return;}
             if(bindPending)Bind();Lights();if(map==null){try{map=new World159U06Map(sim.data.map);}catch(Exception e){Debug.LogException(e);enabled=false;return;}}
-            Vector3 focus=driver.Mounted?driver.car.transform.position:player.Feet;var center=Source(focus);Pose? obstacle=driver.Mounted&&focus.y<2.4f?center:(Pose?)null;
+            Vector3 focus=driver.Mounted?driver.car.transform.position:player.Feet;var center=Source(focus);Pose? obstacle=driver.Mounted&&driver.LandDriving&&focus.y<2.4f?center:(Pose?)null;
             accumulator+=dt;while(accumulator>=step){sim.Step(step,center,simulationRadius,obstacle);accumulator-=step;}
             Array.Clear(bodyCounts,0,bodyCounts.Length);int cabin=0,wheel=0;
             visible.Clear();sortCenter=center;foreach(var c in sim.cars)if(TrafficSimulation.Distance(center,c.pose)<renderRadius)visible.Add(c);visible.Sort(CompareDistance);

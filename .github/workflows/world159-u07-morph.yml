@@ -1,0 +1,29 @@
+name: WORLD159 U07 original transformation parity
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/U07/**'
+      - 'unity/Assets/Editor/World159U07SceneBuilder.cs'
+      - 'unity/Assets/Resources/World159/U07/**'
+      - 'original-morph/tests/**'
+      - '.github/workflows/world159-u07-morph.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  morph:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Verify source animation and movement
+        working-directory: original-morph/tests
+        run: |
+          node motion_oracle.mjs /tmp/u07-motion.json
+          dotnet run --project MorphQA.csproj -- ../../unity/Assets/Resources/World159/U07/nexus-rig.json morph-oracle.json ../../unity/Assets/Resources/World159/U07/water-grid.bytes /tmp/u07-motion.json ../../unity/Assets

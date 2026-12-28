@@ -1,0 +1,2652 @@
+{
+  "baseline": "WORLD159 Stage207 mobile",
+  "root": "723b0716-c6e8-4efb-8b6c-dea8efd0e92b",
+  "rootTransformReset": true,
+  "nodes": [
+    {
+      "uuid": "723b0716-c6e8-4efb-8b6c-dea8efd0e92b",
+      "nativeName": "W159_723b0716c6e84efb8b6cdea8efd0e92b",
+      "originalName": "NEXUS-01",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "b8c94e5f-26b0-4c67-8e7d-e4bfbdb96506",
+      "nativeName": "W159_b8c94e5f26b04c678e7de4bfbdb96506",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "9e588698-0d46-424d-a4b7-7e0753afe2e0",
+      "nativeName": "W159_9e5886980d46424da4b77e0753afe2e0",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "dbed411e-3246-46c4-91d4-b4d3568db1bc",
+      "nativeName": "W159_dbed411e324646c491d4b4d3568db1bc",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "be32da84-8669-4175-a778-c4852b273d65",
+      "nativeName": "W159_be32da8486694175a778c4852b273d65",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "e0379610-003c-4f75-be9e-bf1a525d6fc6",
+      "nativeName": "W159_e0379610003c4f75be9ebf1a525d6fc6",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "997ee19b-dea0-41cf-92c2-447de6641ac1",
+      "nativeName": "W159_997ee19bdea041cf92c2447de6641ac1",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "d11d363e-3b9c-4c2d-b0cf-368b01aaafa7",
+      "nativeName": "W159_d11d363e3b9c4c2db0cf368b01aaafa7",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "f4beef56-9cec-4abf-9f87-c9665294abf0",
+      "nativeName": "W159_f4beef569cec4abf9f87c9665294abf0",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": -0.7700000000000001,
+        "y": 0.48,
+        "z": -0.3499999999999998
+      }
+    },
+    {
+      "uuid": "6009e019-e3fb-43e7-96cc-ced5cae87157",
+      "nativeName": "W159_6009e019e3fb43e796ccced5cae87157",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.7700000000000001,
+        "y": 0.48,
+        "z": -0.3499999999999998
+      }
+    },
+    {
+      "uuid": "d3715f6c-1d5a-4ef0-9fc3-1a13d2f3930a",
+      "nativeName": "W159_d3715f6c1d5a4ef09fc31a13d2f3930a",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.7700000000000001,
+        "y": 0.48,
+        "z": -0.3499999999999998
+      }
+    },
+    {
+      "uuid": "2a481283-c38e-4f12-a0d6-fba1ce9e17d4",
+      "nativeName": "W159_2a481283c38e4f12a0d6fba1ce9e17d4",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": -0.74,
+        "y": 0.33999999999999997,
+        "z": 0.04000000000000017
+      }
+    },
+    {
+      "uuid": "a5ff983f-e334-4b76-8c87-69af2801064d",
+      "nativeName": "W159_a5ff983fe3344b768c8769af2801064d",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.74,
+        "y": 0.33999999999999997,
+        "z": 0.04000000000000017
+      }
+    },
+    {
+      "uuid": "2333ffd6-6975-40d6-a444-5272a354aff5",
+      "nativeName": "W159_2333ffd6697540d6a4445272a354aff5",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.74,
+        "y": 0.33999999999999997,
+        "z": 0.04000000000000017
+      }
+    },
+    {
+      "uuid": "d66f476f-fb2f-4b86-b24a-20b00b4983b0",
+      "nativeName": "W159_d66f476ffb2f4b86b24a20b00b4983b0",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.74,
+        "y": 0.33999999999999997,
+        "z": 0.04000000000000017
+      }
+    },
+    {
+      "uuid": "439dbed7-d6fb-4ee8-a7e8-924b280b2437",
+      "nativeName": "W159_439dbed7d6fb4ee8a7e8924b280b2437",
+      "originalName": "",
+      "visible": false,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "bada5c3c-d24d-4240-8f4e-4f3b4aded25e",
+      "nativeName": "W159_bada5c3cd24d42408f4e4f3b4aded25e",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "9cd4dd51-fd7a-454c-9c7d-9fb3fd594c01",
+      "nativeName": "W159_9cd4dd51fd7a454c9c7d9fb3fd594c01",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "b01c349d-de3b-4c11-b38f-4b55f66e543f",
+      "nativeName": "W159_b01c349dde3b4c11b38f4b55f66e543f",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "442110de-94df-4b23-a859-29697a37fff7",
+      "nativeName": "W159_442110de94df4b23a85929697a37fff7",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": -0.4599999999999998,
+        "y": 0.44,
+        "z": 0.9200000000000002
+      }
+    },
+    {
+      "uuid": "4350c8b0-ef9d-4b35-9e96-42ca236c0fed",
+      "nativeName": "W159_4350c8b0ef9d4b359e9642ca236c0fed",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.4599999999999998,
+        "y": 0.44,
+        "z": 0.9200000000000002
+      }
+    },
+    {
+      "uuid": "160be815-176a-4fee-ba03-e046a94abcfd",
+      "nativeName": "W159_160be815176a4feeba03e046a94abcfd",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": -0.23999999999999955,
+        "y": 0.18,
+        "z": 2.05
+      }
+    },
+    {
+      "uuid": "d2a4c52c-a0b8-4175-9f9f-0ce95bd58932",
+      "nativeName": "W159_d2a4c52ca0b841759f9f0ce95bd58932",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.23999999999999955,
+        "y": 0.18,
+        "z": 2.05
+      }
+    },
+    {
+      "uuid": "3cb8f243-d362-418b-ac4f-8d1ef2bfe86c",
+      "nativeName": "W159_3cb8f243d362418bac4f8d1ef2bfe86c",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.2399999999999995,
+        "y": 0.18,
+        "z": 2.3099999999999996
+      }
+    },
+    {
+      "uuid": "7525a401-2ae7-4069-8626-b30b85d115a0",
+      "nativeName": "W159_7525a4012ae740698626b30b85d115a0",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": -0.0749999999999999,
+        "y": 0.812,
+        "z": 0.43
+      }
+    },
+    {
+      "uuid": "8b7e726b-aeda-4155-a9df-b9ea981fe573",
+      "nativeName": "W159_8b7e726baeda4155a9dfb9ea981fe573",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.0749999999999999,
+        "y": 0.812,
+        "z": 0.43
+      }
+    },
+    {
+      "uuid": "52e712ab-15c6-49ba-b1cb-30c859b34ddf",
+      "nativeName": "W159_52e712ab15c649bab1cb30c859b34ddf",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "9be3b4df-3a8e-4f8d-8729-41d624b94ac9",
+      "nativeName": "W159_9be3b4df3a8e4f8d872941d624b94ac9",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "0ea25f63-5505-4475-85a9-f39562872551",
+      "nativeName": "W159_0ea25f635505447585a9f39562872551",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "674f1413-824b-4049-b9bc-fd66361199b4",
+      "nativeName": "W159_674f1413824b4049b9bcfd66361199b4",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "5d18abe3-2f3d-415c-bb20-f7a1af11412a",
+      "nativeName": "W159_5d18abe32f3d415cbb20f7a1af11412a",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "ca5d60da-bf27-47ca-b233-2be9d3a4604a",
+      "nativeName": "W159_ca5d60dabf2747cab2332be9d3a4604a",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "4e2d98fa-7007-448d-abca-22223dbd4330",
+      "nativeName": "W159_4e2d98fa7007448dabca22223dbd4330",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.7699999999999999,
+        "y": 0.48,
+        "z": -0.35000000000000014
+      }
+    },
+    {
+      "uuid": "d15b822e-eaf9-4e9f-a900-1ec40f757cdc",
+      "nativeName": "W159_d15b822eeaf94e9fa9001ec40f757cdc",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.7699999999999999,
+        "y": 0.48,
+        "z": -0.35000000000000014
+      }
+    },
+    {
+      "uuid": "e4aca9cd-0215-472a-9a4a-81aa6a291c35",
+      "nativeName": "W159_e4aca9cd0215472a9a4a81aa6a291c35",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.7699999999999999,
+        "y": 0.48,
+        "z": -0.35000000000000014
+      }
+    },
+    {
+      "uuid": "4edfdeb5-76d9-403e-80ac-c3eb177dac5e",
+      "nativeName": "W159_4edfdeb576d9403e80acc3eb177dac5e",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.74,
+        "y": 0.33999999999999997,
+        "z": 0.039999999999999834
+      }
+    },
+    {
+      "uuid": "3bc9162f-b4e8-4edb-b339-a80d27870645",
+      "nativeName": "W159_3bc9162fb4e84edbb339a80d27870645",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.74,
+        "y": 0.33999999999999997,
+        "z": 0.039999999999999834
+      }
+    },
+    {
+      "uuid": "58ee764a-08be-4830-9a8e-f4779dbbf388",
+      "nativeName": "W159_58ee764a08be48309a8ef4779dbbf388",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.74,
+        "y": 0.33999999999999997,
+        "z": 0.039999999999999834
+      }
+    },
+    {
+      "uuid": "432fb21e-9497-41a7-a85a-0dedc5f88428",
+      "nativeName": "W159_432fb21e949741a7a85a0dedc5f88428",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.74,
+        "y": 0.33999999999999997,
+        "z": 0.039999999999999834
+      }
+    },
+    {
+      "uuid": "14d4dfbf-66bb-4a52-978e-0fe10c876235",
+      "nativeName": "W159_14d4dfbf66bb4a52978e0fe10c876235",
+      "originalName": "",
+      "visible": false,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "7eccdc67-65b4-418b-967f-c727a32482fe",
+      "nativeName": "W159_7eccdc6765b4418b967fc727a32482fe",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "32c60fe0-32b7-4953-9d2d-881dc08cfa2e",
+      "nativeName": "W159_32c60fe032b749539d2d881dc08cfa2e",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "6d7e0a3c-1f92-4bac-a86e-dfc47388f652",
+      "nativeName": "W159_6d7e0a3c1f924baca86edfc47388f652",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "36c4cbcf-311d-4362-9fd4-26e22e08a697",
+      "nativeName": "W159_36c4cbcf311d43629fd426e22e08a697",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.46000000000000024,
+        "y": 0.44,
+        "z": 0.9199999999999999
+      }
+    },
+    {
+      "uuid": "93524c70-49e8-4df0-a6aa-c7d3cd820a45",
+      "nativeName": "W159_93524c7049e84df0a6aac7d3cd820a45",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.46000000000000024,
+        "y": 0.44,
+        "z": 0.9199999999999999
+      }
+    },
+    {
+      "uuid": "cda88312-89c5-4640-ba74-246f82e5d2ee",
+      "nativeName": "W159_cda8831289c54640ba74246f82e5d2ee",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.24000000000000044,
+        "y": 0.18,
+        "z": 2.05
+      }
+    },
+    {
+      "uuid": "57ccbf48-0bd3-4389-ad3b-b776f7876404",
+      "nativeName": "W159_57ccbf480bd34389ad3bb776f7876404",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.24000000000000044,
+        "y": 0.18,
+        "z": 2.05
+      }
+    },
+    {
+      "uuid": "b4fd884d-7f83-4682-a474-c8fd40ea525f",
+      "nativeName": "W159_b4fd884d7f834682a474c8fd40ea525f",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.2400000000000005,
+        "y": 0.18,
+        "z": 2.3099999999999996
+      }
+    },
+    {
+      "uuid": "0130e080-5b68-4643-8269-0702db18c52f",
+      "nativeName": "W159_0130e0805b68464382690702db18c52f",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0750000000000001,
+        "y": 0.812,
+        "z": 0.43
+      }
+    },
+    {
+      "uuid": "cc5d1578-b01a-40ec-8163-0014b25277a1",
+      "nativeName": "W159_cc5d1578b01a40ec81630014b25277a1",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0750000000000001,
+        "y": 0.812,
+        "z": 0.43
+      }
+    },
+    {
+      "uuid": "44a12708-d07c-4aa2-b0d0-5792fd895bcf",
+      "nativeName": "W159_44a12708d07c4aa2b0d05792fd895bcf",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "12190d27-d6da-445f-8082-033819cc616b",
+      "nativeName": "W159_12190d27d6da445f8082033819cc616b",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "522d0963-6368-4d9a-8fed-181ed715446f",
+      "nativeName": "W159_522d096363684d9a8fed181ed715446f",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "7e0b4f6e-66c3-4df5-ab53-c70e44d0ecd9",
+      "nativeName": "W159_7e0b4f6e66c34df5ab53c70e44d0ecd9",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "179d90d8-3779-4ae0-8196-f3589ebab7f7",
+      "nativeName": "W159_179d90d837794ae08196f3589ebab7f7",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "12017074-dd62-44e1-b2e9-214c168092a6",
+      "nativeName": "W159_12017074dd6244e1b2e9214c168092a6",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "0a576f6e-07f7-437d-8617-6af03dcd7413",
+      "nativeName": "W159_0a576f6e07f7437d86176af03dcd7413",
+      "originalName": "WORLD68_TWIN_SPINE_BODY",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "6ace995d-f278-4e13-b4a6-82548d02ba01",
+      "nativeName": "W159_6ace995df2784e13b4a682548d02ba01",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "41f71375-5fbd-4fc8-a32a-b6ef25a145b4",
+      "nativeName": "W159_41f713755fbd4fc8a32ab6ef25a145b4",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "00e69aaf-cef5-41d2-a018-800d5129ef76",
+      "nativeName": "W159_00e69aafcef541d2a018800d5129ef76",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "86c891d4-e964-4b5d-b583-3b1357d06162",
+      "nativeName": "W159_86c891d4e9644b5db5833b1357d06162",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "1748e5eb-175c-478b-987c-0b0c8cf77e41",
+      "nativeName": "W159_1748e5eb175c478b987c0b0c8cf77e41",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "1427b1af-ffcb-49f0-8990-623a0c0a2dcc",
+      "nativeName": "W159_1427b1afffcb49f08990623a0c0a2dcc",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "88d8a3dd-3f10-4b72-ad63-7b191dc51be4",
+      "nativeName": "W159_88d8a3dd3f104b72ad637b191dc51be4",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "c6b1886a-7e2b-44e2-9d57-c0474a058c00",
+      "nativeName": "W159_c6b1886a7e2b44e29d57c0474a058c00",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "57c12a93-6425-4fe7-a129-c684005aab63",
+      "nativeName": "W159_57c12a9364254fe7a129c684005aab63",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "9d6fc514-e194-4718-909e-9304687e9028",
+      "nativeName": "W159_9d6fc514e1944718909e9304687e9028",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "058e678b-8488-4dd6-b044-6d254c454055",
+      "nativeName": "W159_058e678b84884dd6b0446d254c454055",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "254fd3e6-f3fd-4697-88c3-6895fb749e7f",
+      "nativeName": "W159_254fd3e6f3fd469788c36895fb749e7f",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "b13d0414-08b3-4c0b-8dda-6b594b86e374",
+      "nativeName": "W159_b13d041408b34c0b8dda6b594b86e374",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "d5a4cef5-751e-4a1a-969d-da4496d83e15",
+      "nativeName": "W159_d5a4cef5751e4a1a969dda4496d83e15",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "1a43a3ea-5798-4ebf-b4d8-a14f29eb7064",
+      "nativeName": "W159_1a43a3ea57984ebfb4d8a14f29eb7064",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "74ec6c18-ccb3-44b7-8240-82ceb6a742a2",
+      "nativeName": "W159_74ec6c18ccb344b7824082ceb6a742a2",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "4af857c2-82e6-4e7a-b402-97c2ae887aef",
+      "nativeName": "W159_4af857c282e64e7ab40297c2ae887aef",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "3b578ac4-143a-46b8-8018-211cceba78c3",
+      "nativeName": "W159_3b578ac4143a46b88018211cceba78c3",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "c1f84ee6-8c03-47cc-a812-a25ec694a1f1",
+      "nativeName": "W159_c1f84ee68c0347cca812a25ec694a1f1",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.6399999999999997,
+        "y": 0.4,
+        "z": 1.7200000000000002
+      }
+    },
+    {
+      "uuid": "49d50ec5-8d36-4c8a-ad23-16d8d19eef3a",
+      "nativeName": "W159_49d50ec58d364c8aad2316d8d19eef3a",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.6399999999999996,
+        "y": 0.4,
+        "z": 2.06
+      }
+    },
+    {
+      "uuid": "e8a17150-b10e-4231-a166-3971ee8b5fb7",
+      "nativeName": "W159_e8a17150b10e4231a1663971ee8b5fb7",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "d1e9048e-a906-4a92-9dd8-203255cefb8b",
+      "nativeName": "W159_d1e9048ea9064a929dd8203255cefb8b",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "779d790b-050e-437a-9325-cbfb61091e30",
+      "nativeName": "W159_779d790b050e437a9325cbfb61091e30",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "6ce52d83-a735-4a6b-a81b-b47c3fa5b6b7",
+      "nativeName": "W159_6ce52d83a7354a6ba81bb47c3fa5b6b7",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "80cd5ab3-e134-452d-a917-244b986f1eaa",
+      "nativeName": "W159_80cd5ab3e134452da917244b986f1eaa",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "83ec736f-db51-4fcf-84bf-a46272825f94",
+      "nativeName": "W159_83ec736fdb514fcf84bfa46272825f94",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "4f849f96-7108-44fd-bffa-a234cee3572e",
+      "nativeName": "W159_4f849f96710844fdbffaa234cee3572e",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "701961fb-be35-4c0f-a68e-99a73b521fb5",
+      "nativeName": "W159_701961fbbe354c0fa68e99a73b521fb5",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "66e8d035-4c6b-4b49-8f96-5b3be0bb2b82",
+      "nativeName": "W159_66e8d0354c6b4b498f965b3be0bb2b82",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "9c94e15b-f08f-4fab-849e-e1d2539e3953",
+      "nativeName": "W159_9c94e15bf08f4fab849ee1d2539e3953",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "8e00fc74-1a8c-424b-a661-a2ec41ef9707",
+      "nativeName": "W159_8e00fc741a8c424ba661a2ec41ef9707",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "0246de74-97e6-49db-99d6-96827f867c66",
+      "nativeName": "W159_0246de7497e649db99d696827f867c66",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "2904ec91-c7f8-4dd9-8b12-d54d1486b99e",
+      "nativeName": "W159_2904ec91c7f84dd98b12d54d1486b99e",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "e6c95c17-3bb5-405f-aed3-0fdfcec51967",
+      "nativeName": "W159_e6c95c173bb5405faed30fdfcec51967",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "f10671ad-b976-476f-9978-948f0673c363",
+      "nativeName": "W159_f10671adb976476f9978948f0673c363",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "65119f3f-3cda-4b80-9336-61d5ffce2d2a",
+      "nativeName": "W159_65119f3f3cda4b80933661d5ffce2d2a",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "c032bb13-96c6-471c-aed3-ecf8badb7d39",
+      "nativeName": "W159_c032bb1396c6471caed3ecf8badb7d39",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "7299d6b4-6e15-499c-bfe1-69b797a3dee0",
+      "nativeName": "W159_7299d6b46e15499cbfe169b797a3dee0",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "e891f7a8-a731-4a19-be55-8e0e7eede9a8",
+      "nativeName": "W159_e891f7a8a7314a19be558e0e7eede9a8",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "c64d0a29-8fcf-43e4-b2c6-e2f412f31c99",
+      "nativeName": "W159_c64d0a298fcf43e4b2c6e2f412f31c99",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.6400000000000003,
+        "y": 0.4,
+        "z": 1.7199999999999998
+      }
+    },
+    {
+      "uuid": "5f2570ab-73fc-4d5d-a2f0-61e732c1ea23",
+      "nativeName": "W159_5f2570ab73fc4d5da2f061e732c1ea23",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.6400000000000005,
+        "y": 0.4,
+        "z": 2.06
+      }
+    },
+    {
+      "uuid": "7bb98fd2-b101-459c-9be8-6c03485c3ebb",
+      "nativeName": "W159_7bb98fd2b101459c9be86c03485c3ebb",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "5365e86c-ea7c-4f0f-973a-3e287f7509e7",
+      "nativeName": "W159_5365e86cea7c4f0f973a3e287f7509e7",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "0b2d10af-ffe2-40cb-b4c5-e9be970cd639",
+      "nativeName": "W159_0b2d10afffe240cbb4c5e9be970cd639",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "8979c5c5-c8ee-4ebd-9ea1-aff70378d64b",
+      "nativeName": "W159_8979c5c5c8ee4ebd9ea1aff70378d64b",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "41804097-499d-4f5e-a4d5-287b8bb1e8e3",
+      "nativeName": "W159_41804097499d4f5ea4d5287b8bb1e8e3",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "1511435c-1298-45d3-bf8a-dbef79108200",
+      "nativeName": "W159_1511435c129845d3bf8adbef79108200",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "9abafdfc-e89a-46c7-9921-c1d7d7d11bfc",
+      "nativeName": "W159_9abafdfce89a46c79921c1d7d7d11bfc",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "5f3bcf7b-d690-491d-b8d6-103ae5f760d5",
+      "nativeName": "W159_5f3bcf7bd690491db8d6103ae5f760d5",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "d3d44e1e-3c9d-4f1f-9a13-b5aca0db8163",
+      "nativeName": "W159_d3d44e1e3c9d4f1f9a13b5aca0db8163",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "1f5637a5-7c09-454d-941d-b102561393e4",
+      "nativeName": "W159_1f5637a57c09454d941db102561393e4",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "aedf5df2-059e-4e8b-8fef-f891c70343fe",
+      "nativeName": "W159_aedf5df2059e4e8b8feff891c70343fe",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "a742917e-c89f-485c-a182-02733d2dd8b0",
+      "nativeName": "W159_a742917ec89f485ca18202733d2dd8b0",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "205667cf-8abc-46b1-bc5d-8fa020fd9c81",
+      "nativeName": "W159_205667cf8abc46b1bc5d8fa020fd9c81",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "723e2118-58d0-4db5-8835-12299b280dd2",
+      "nativeName": "W159_723e211858d04db5883512299b280dd2",
+      "originalName": "WORLD68_ACTIVE_AERO",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "8c62844a-ae13-4ca3-a0c5-dc39cd4be17c",
+      "nativeName": "W159_8c62844aae134ca3a0c5dc39cd4be17c",
+      "originalName": "WORLD68_AERO_LEFT",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "fe6f66b5-3e9b-422c-bde9-156610b304c2",
+      "nativeName": "W159_fe6f66b53e9b422cbde9156610b304c2",
+      "originalName": "WORLD68_AERO_RIGHT",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "b72a685e-4b79-4f78-bedd-49b979bd327c",
+      "nativeName": "W159_b72a685e4b794f78bedd49b979bd327c",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "951508ad-158e-4a1c-8479-9c132a8c0d1a",
+      "nativeName": "W159_951508ad158e4a1c84799c132a8c0d1a",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "de132df4-3d52-4f94-97a7-6a8b977bf7d3",
+      "nativeName": "W159_de132df43d524f9497a76a8b977bf7d3",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "e90c5e56-cb64-4ab4-8a0e-0a876cce8005",
+      "nativeName": "W159_e90c5e56cb644ab48a0e0a876cce8005",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "02f4ee5b-d9c9-41b5-8dd8-c788d9b328d0",
+      "nativeName": "W159_02f4ee5bd9c941b58dd8c788d9b328d0",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "ec2f2429-023f-470b-bd76-ba1cb1b46c4f",
+      "nativeName": "W159_ec2f2429023f470bbd76ba1cb1b46c4f",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "e4cdda18-100d-41d8-9282-43899f64b51e",
+      "nativeName": "W159_e4cdda18100d41d8928243899f64b51e",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "f01fe4fe-28ba-4ef6-9a90-76053a3254ee",
+      "nativeName": "W159_f01fe4fe28ba4ef69a9076053a3254ee",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "727979d0-fcff-470b-adda-838c0fdfdd00",
+      "nativeName": "W159_727979d0fcff470badda838c0fdfdd00",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "f881bef4-a5b0-4d17-aa27-29163537a69a",
+      "nativeName": "W159_f881bef4a5b04d17aa2729163537a69a",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "d2b04443-1028-4140-a0a0-9f3366c49d40",
+      "nativeName": "W159_d2b0444310284140a0a09f3366c49d40",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "6cf8df22-d3ee-4978-9893-e6b6d4bb4f24",
+      "nativeName": "W159_6cf8df22d3ee49789893e6b6d4bb4f24",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "df22d65a-adff-41e9-8808-21f7874718da",
+      "nativeName": "W159_df22d65aadff41e9880821f7874718da",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "ef9034d7-0dbf-408e-844d-4e9bc3d386f7",
+      "nativeName": "W159_ef9034d70dbf408e844d4e9bc3d386f7",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "b8a9cf9e-25d3-493c-a1a2-f1d2b94212b3",
+      "nativeName": "W159_b8a9cf9e25d3493ca1a2f1d2b94212b3",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "b48d660a-acc8-45f0-9cd0-7df4e55ae577",
+      "nativeName": "W159_b48d660aacc845f09cd07df4e55ae577",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "3c517cfd-c261-4300-9084-a695184f9319",
+      "nativeName": "W159_3c517cfdc26143009084a695184f9319",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "d64ba5e7-85b6-4d76-9917-1e3d6296f17a",
+      "nativeName": "W159_d64ba5e785b64d7699171e3d6296f17a",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "abe2ea69-7a5a-4ef9-931f-2e79d7b420ec",
+      "nativeName": "W159_abe2ea697a5a4ef9931f2e79d7b420ec",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "7ceaedea-fd51-4917-8957-8959ba678293",
+      "nativeName": "W159_7ceaedeafd51491789578959ba678293",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "025ae2fe-6f41-4134-8215-ff2b28a95f8b",
+      "nativeName": "W159_025ae2fe6f4141348215ff2b28a95f8b",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "05786002-64dc-48c7-a678-edd6b3e00548",
+      "nativeName": "W159_0578600264dc48c7a678edd6b3e00548",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "8bf5907a-8216-423d-a809-a4939ceb4f60",
+      "nativeName": "W159_8bf5907a8216423da809a4939ceb4f60",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "ce319bb6-bee1-4bdf-b16a-3c50c621db6c",
+      "nativeName": "W159_ce319bb6bee14bdfb16a3c50c621db6c",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "99e5aef1-52bd-4134-8ecc-cea2ded43ef9",
+      "nativeName": "W159_99e5aef152bd41348ecccea2ded43ef9",
+      "originalName": "WORLD75_TRANSFORMING_NOSE",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "40c2687b-b07c-4fda-9dde-718f88aac211",
+      "nativeName": "W159_40c2687bb07c4fda9dde718f88aac211",
+      "originalName": "NOSE_PORT",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": -0.31000000000000033,
+        "y": 0.61,
+        "z": -1.46
+      }
+    },
+    {
+      "uuid": "a67d8e28-f951-481e-8a85-44d31b9440c3",
+      "nativeName": "W159_a67d8e28f951481e8a8544d31b9440c3",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.31000000000000033,
+        "y": 0.61,
+        "z": -1.46
+      }
+    },
+    {
+      "uuid": "a16b998d-d2b6-46b5-95aa-8913037085a4",
+      "nativeName": "W159_a16b998dd2b646b595aa8913037085a4",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.31000000000000033,
+        "y": 0.61,
+        "z": -1.46
+      }
+    },
+    {
+      "uuid": "9c5ee4e8-0999-4ff6-93a1-ed94e7d61c11",
+      "nativeName": "W159_9c5ee4e809994ff693a1ed94e7d61c11",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.31000000000000033,
+        "y": 0.61,
+        "z": -1.46
+      }
+    },
+    {
+      "uuid": "943ebafc-c2cf-49ac-a74e-7e242bb55e1d",
+      "nativeName": "W159_943ebafcc2cf49aca74e7e242bb55e1d",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.4150000000000005,
+        "y": 0.565,
+        "z": -2.23
+      }
+    },
+    {
+      "uuid": "330334a3-c6fd-465d-9d93-8c10ec28ef3b",
+      "nativeName": "W159_330334a3c6fd465d9d938c10ec28ef3b",
+      "originalName": "NOSE_STARBOARD",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.30999999999999966,
+        "y": 0.61,
+        "z": -1.46
+      }
+    },
+    {
+      "uuid": "f8d2218d-9269-406d-81f1-3340972d8ce1",
+      "nativeName": "W159_f8d2218d9269406d81f13340972d8ce1",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.30999999999999966,
+        "y": 0.61,
+        "z": -1.46
+      }
+    },
+    {
+      "uuid": "56a8a518-7a85-4345-b2d3-4ce4fe12ebde",
+      "nativeName": "W159_56a8a5187a854345b2d34ce4fe12ebde",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.30999999999999966,
+        "y": 0.61,
+        "z": -1.46
+      }
+    },
+    {
+      "uuid": "ebd96e85-f892-4977-bb15-6f0f8b441d3d",
+      "nativeName": "W159_ebd96e85f8924977bb156f0f8b441d3d",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.30999999999999966,
+        "y": 0.61,
+        "z": -1.46
+      }
+    },
+    {
+      "uuid": "c57eb9e0-5b89-45bb-abab-4dad40a934b6",
+      "nativeName": "W159_c57eb9e05b8945bbabab4dad40a934b6",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.4149999999999995,
+        "y": 0.565,
+        "z": -2.23
+      }
+    },
+    {
+      "uuid": "6864202f-fe0c-43e6-8c94-7dcf18e48f25",
+      "nativeName": "W159_6864202ffe0c43e68c947dcf18e48f25",
+      "originalName": "AIR_CENTRAL_LANCE",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "d797ad30-d214-44c4-8e84-fbb322ee3866",
+      "nativeName": "W159_d797ad30d21444c48e84fbb322ee3866",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "a149c312-82ad-4c98-b315-a2132d9df91d",
+      "nativeName": "W159_a149c31282ad4c98b315a2132d9df91d",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "bb253ed0-d641-4e26-a774-4182b13b1f7d",
+      "nativeName": "W159_bb253ed0d6414e26a7744182b13b1f7d",
+      "originalName": "SEA_SPLIT_INTAKE",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "b2ef74e6-e3ab-4349-864c-228c8da91103",
+      "nativeName": "W159_b2ef74e6e3ab4349864c228c8da91103",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.28000000000000047,
+        "y": 0.3144,
+        "z": -1.95
+      }
+    },
+    {
+      "uuid": "f09a9cdd-72fd-4ceb-ab83-92a0a2aeac1a",
+      "nativeName": "W159_f09a9cdd72fd4cebab8392a0a2aeac1a",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": -0.2900000000000004,
+        "y": 0.3204,
+        "z": -2.0
+      }
+    },
+    {
+      "uuid": "1e4eb25e-4599-4616-b2c4-3111bc242259",
+      "nativeName": "W159_1e4eb25e45994616b2c43111bc242259",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.2799999999999996,
+        "y": 0.3144,
+        "z": -1.95
+      }
+    },
+    {
+      "uuid": "987d0e3e-bec4-4653-9f63-5ebd9c076520",
+      "nativeName": "W159_987d0e3ebec446539f635ebd9c076520",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.28999999999999954,
+        "y": 0.3204,
+        "z": -2.0
+      }
+    },
+    {
+      "uuid": "9b9bdd50-7b62-434d-b369-e7a7159cd1e1",
+      "nativeName": "W159_9b9bdd507b62434db369e7a7159cd1e1",
+      "originalName": "DIVE_NOSE_KEEL",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "bf4b39c5-c653-4753-9c99-5f38b09d9bb3",
+      "nativeName": "W159_bf4b39c5c65347539c995f38b09d9bb3",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "93c38b0f-fd77-4d62-8872-7549564da080",
+      "nativeName": "W159_93c38b0ffd774d6288727549564da080",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "03bba5d9-9608-44de-8f77-6c8f965cdb1a",
+      "nativeName": "W159_03bba5d9960844de8f776c8f965cdb1a",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 7.771561172376095e-17,
+        "y": 0.7,
+        "z": 0.35
+      }
+    },
+    {
+      "uuid": "c3646ce6-753a-41fa-8707-06d807108b21",
+      "nativeName": "W159_c3646ce6753a41fa870706d807108b21",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 1.1990408665951691e-16,
+        "y": 0.7,
+        "z": 0.54
+      }
+    },
+    {
+      "uuid": "558c5a18-8ea5-4668-929a-9219beb8182e",
+      "nativeName": "W159_558c5a188ea54668929a9219beb8182e",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 1.6209256159527285e-16,
+        "y": 0.7,
+        "z": 0.73
+      }
+    },
+    {
+      "uuid": "a376e45e-f8ee-478c-a21f-b2435c7257e1",
+      "nativeName": "W159_a376e45ef8ee478ca21fb2435c7257e1",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 2.042810365310288e-16,
+        "y": 0.7,
+        "z": 0.92
+      }
+    },
+    {
+      "uuid": "0a421d13-20bc-40cf-a02c-7d8c122fe0ca",
+      "nativeName": "W159_0a421d1320bc40cfa02c7d8c122fe0ca",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 2.464695114667847e-16,
+        "y": 0.7,
+        "z": 1.1099999999999999
+      }
+    },
+    {
+      "uuid": "68b04b80-f16e-48a6-8b64-6960343be65c",
+      "nativeName": "W159_68b04b80f16e48a68b646960343be65c",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 2.8865798640254066e-16,
+        "y": 0.7,
+        "z": 1.2999999999999998
+      }
+    },
+    {
+      "uuid": "78e9d578-d20b-493a-b41a-721860b48a12",
+      "nativeName": "W159_78e9d578d20b493ab41a721860b48a12",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 3.308464613382967e-16,
+        "y": 0.7,
+        "z": 1.4900000000000002
+      }
+    },
+    {
+      "uuid": "de094ca7-6822-4852-8999-1631fb1c411e",
+      "nativeName": "W159_de094ca76822485289991631fb1c411e",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "48d44552-d5dd-4cb1-8b3b-0806d8307cdb",
+      "nativeName": "W159_48d44552d5dd4cb18b3b0806d8307cdb",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "b88a1e81-0b38-4f5c-8ebd-491a25facf54",
+      "nativeName": "W159_b88a1e810b384f5c8ebd491a25facf54",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "4559bb6a-9a12-4e4d-9a5f-65ea38ec84bb",
+      "nativeName": "W159_4559bb6a9a124e4d9a5f65ea38ec84bb",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "96aac449-d9a9-4c4f-acfc-e050bff1a9c0",
+      "nativeName": "W159_96aac449d9a94c4facfce050bff1a9c0",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": true,
+      "receiveShadow": true,
+      "expectedPositionMirrorZ": {
+        "x": 7.234168819536536e-17,
+        "y": -0.025798000000000043,
+        "z": -1.6063081574949702e-32
+      }
+    },
+    {
+      "uuid": "85d14261-b38e-4fc2-8b2f-6a466626fab7",
+      "nativeName": "W159_85d14261b38e4fc28b2f6a466626fab7",
+      "originalName": "",
+      "visible": false,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "fc039e0f-e364-4bca-b5fa-609f413d3bf4",
+      "nativeName": "W159_fc039e0fe3644bcab5fa609f413d3bf4",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "f4ba7211-cf66-4e82-b93f-1e0fbeaa35d2",
+      "nativeName": "W159_f4ba7211cf664e82b93f1e0fbeaa35d2",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 0.0,
+        "y": 0.3,
+        "z": -0.0
+      }
+    },
+    {
+      "uuid": "b8a29e3e-2e29-4e03-a97f-47e848b7b34f",
+      "nativeName": "W159_b8a29e3e2e294e03a97f47e848b7b34f",
+      "originalName": "",
+      "visible": true,
+      "layers": 1,
+      "renderOrder": 0,
+      "castShadow": false,
+      "receiveShadow": false,
+      "expectedPositionMirrorZ": {
+        "x": 7.234168819536536e-17,
+        "y": -0.025798000000000043,
+        "z": -1.6063081574949702e-32
+      }
+    }
+  ],
+  "rig": null,
+  "geometryTrianglesInUniqueNativeMeshes": 12988,
+  "instanceCount": 0,
+  "warnings": [],
+  "scope": "Native glTF asset; original hidden-state sidecar must be applied. Unity visual and runtime equivalence unverified."
+}

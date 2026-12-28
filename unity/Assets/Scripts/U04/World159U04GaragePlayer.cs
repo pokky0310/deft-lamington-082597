@@ -21,7 +21,7 @@ namespace World159.U04 {
         Vector3 origin,feet,velocity;Transform player;
         float yaw=180,pitch=12.6f,jumpTime=-1,crouch,prone;
         int stance,viewMode;bool ready,run,queuedJump;
-        Vector2 move,stickStart,stick;int moveFinger=-1,lookFinger=-1,runFinger=-1;
+        Vector2 move,stickStart,stick;int moveFinger=-1,lookFinger=-1,runFinger=-1,upFinger=-1,downFinger=-1;
         string message="";float messageTime,fpsTime;int frameCount;float fps;
         GUIStyle label,button;Texture2D pixel;
         public Vector3 Feet=>feet;public GarageState State=>state;
@@ -137,7 +137,7 @@ namespace World159.U04 {
         void Update(){
             if(!ready)return;
             float dt=Mathf.Min(Time.deltaTime,.1f);
-            if(driver&&driver.traffic&&driver.traffic.MapOpen){move=stick=Vector2.zero;moveFinger=lookFinger=runFinger=brakeFinger=-1;run=false;brakeHeld=true;velocity=Vector3.zero;}else ReadInput();if(!residenceRoot&&(Local(feet).z>35||driver&&driver.WantsResidence))EnsureResidence();messageTime=Mathf.Max(0,messageTime-dt);
+            if(driver&&driver.traffic&&driver.traffic.MapOpen){move=stick=Vector2.zero;moveFinger=lookFinger=runFinger=brakeFinger=upFinger=downFinger=-1;driver.LiftInput(0);run=false;brakeHeld=true;velocity=Vector3.zero;}else ReadInput();if(!residenceRoot&&(Local(feet).z>35||driver&&driver.WantsResidence))EnsureResidence();messageTime=Mathf.Max(0,messageTime-dt);
             if(driver){
                 driver.Tick(dt,move,brakeHeld||Input.GetKey(KeyCode.Space),feet);
                 if(driver.Mounted){
@@ -194,11 +194,16 @@ namespace World159.U04 {
             Notice(driver.Status);
         }
         Rect RideRect(){Rect s=Safe();float k=Mathf.Max(.65f,Mathf.Min(s.width/844f,s.height/390f));return new Rect(s.xMax-162*k,Screen.height-s.yMin-254*k,150*k,42*k);}
+        Rect AltRect(int sign){Rect s=Safe();float k=Mathf.Max(.65f,Mathf.Min(s.width/844f,s.height/390f));return new Rect(s.x+154*k,Screen.height-s.yMin-(sign>0?168:110)*k,72*k,48*k);}
         bool ButtonDown(Vector2 p,int finger){
             if(driver&&RideRect().Contains(p)){ToggleRide();return true;}
             if(driver&&driver.Mounted){
+                if(driver.MorphAvailable&&driver.Outdoor&&driver.morph.VerticalControl){if(AltRect(1).Contains(p)){upFinger=finger;return true;}if(AltRect(-1).Contains(p)){downFinger=finger;return true;}}
                 for(int i=0;i<5;i++)if(ButtonRect(i).Contains(p)){
-                    if(i==0){brakeHeld=true;brakeFinger=finger;}else if(i==1){driver.Depart();Notice(driver.Status);}else if(i==3)viewMode=(viewMode+1)%3;
+                    if(i==0){brakeHeld=true;brakeFinger=finger;}else if(i==1){if(driver.Outdoor){if(driver.MorphAvailable)driver.ToggleFlight();}else driver.Depart();Notice(driver.Status);}
+                    else if(i==2&&driver.Outdoor&&driver.MorphAvailable){driver.ToggleSea();Notice(driver.Status);}
+                    else if(i==3)viewMode=(viewMode+1)%3;
+                    else if(i==4&&driver.Outdoor&&driver.MorphAvailable&&(driver.morph.Mode==World159.U07.NexusMode.Sea||driver.morph.Mode==World159.U07.NexusMode.Dive)){driver.ToggleDive();Notice(driver.Status);}
                     return true;
                 }
                 return false;
@@ -211,39 +216,43 @@ namespace World159.U04 {
         }
         void ReadInput(){
             move=new Vector2((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0));
-            if(driver&&Input.GetKeyDown(KeyCode.P))ToggleRide();if(driver&&Input.GetKeyDown(KeyCode.E)&&driver.Mounted){driver.Depart();Notice(driver.Status);}if(Input.GetKeyDown(KeyCode.Space)&&(!driver||!driver.Mounted))queuedJump=true;if(Input.GetKeyDown(KeyCode.C))stance=stance==1?0:1;if(Input.GetKeyDown(KeyCode.Z))stance=stance==2?0:2;if(Input.GetKeyDown(KeyCode.V))viewMode=(viewMode+1)%3;
+            if(driver&&Input.GetKeyDown(KeyCode.P))ToggleRide();if(driver&&Input.GetKeyDown(KeyCode.E)&&driver.Mounted&&!driver.Outdoor){driver.Depart();Notice(driver.Status);}
+            if(driver&&driver.Mounted&&driver.Outdoor&&driver.MorphAvailable){if(Input.GetKeyDown(KeyCode.F)){driver.ToggleFlight();Notice(driver.Status);}if(Input.GetKeyDown(KeyCode.B)){driver.ToggleSea();Notice(driver.Status);}if(Input.GetKeyDown(KeyCode.G)){driver.ToggleDive();Notice(driver.Status);}}if(Input.GetKeyDown(KeyCode.Space)&&(!driver||!driver.Mounted))queuedJump=true;if(Input.GetKeyDown(KeyCode.C))stance=stance==1?0:1;if(Input.GetKeyDown(KeyCode.Z))stance=stance==2?0:2;if(Input.GetKeyDown(KeyCode.V))viewMode=(viewMode+1)%3;
             if(state.InPassenger){if(Input.GetKeyDown(KeyCode.Alpha1))SelectFloor(GarageRules.HouseLevel);if(Input.GetKeyDown(KeyCode.Alpha2))SelectFloor(0);if(Input.GetKeyDown(KeyCode.Alpha3))SelectFloor(-12);if(Input.GetKeyDown(KeyCode.Alpha4))SelectFloor(-20);}
             if(Input.touchCount>0){
                 for(int i=0;i<Input.touchCount;i++){
                     Touch t=Input.GetTouch(i);Vector2 p=GuiPoint(t.position);
                     if(t.phase==TouchPhase.Began){if(driver&&driver.traffic&&driver.traffic.ConsumeMapTouch(p))continue;if(ButtonDown(p,t.fingerId))continue;if(p.x<Screen.width*.36f&&p.y>Screen.height*.40f&&moveFinger<0){moveFinger=t.fingerId;stickStart=p;stick=Vector2.zero;}else if(lookFinger<0&&p.x>=Screen.width*.36f)lookFinger=t.fingerId;}
                     if(t.phase==TouchPhase.Moved){if(t.fingerId==moveFinger)stick=Vector2.ClampMagnitude((p-stickStart)/65f,1);else if(t.fingerId==lookFinger)Look(t.deltaPosition);}
-                    if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger){moveFinger=-1;stick=Vector2.zero;}if(t.fingerId==lookFinger)lookFinger=-1;if(t.fingerId==runFinger){runFinger=-1;run=false;}if(t.fingerId==brakeFinger){brakeFinger=-1;brakeHeld=false;}}
+                    if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger){moveFinger=-1;stick=Vector2.zero;}if(t.fingerId==lookFinger)lookFinger=-1;if(t.fingerId==runFinger){runFinger=-1;run=false;}if(t.fingerId==brakeFinger){brakeFinger=-1;brakeHeld=false;}if(t.fingerId==upFinger)upFinger=-1;if(t.fingerId==downFinger)downFinger=-1;}
                 }
                 if(moveFinger>=0)move=new Vector2(stick.x,-stick.y);
             }else{
                 moveFinger=lookFinger=runFinger=-1;stick=Vector2.zero;run=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
-                if(Input.GetMouseButtonDown(0)){var p=GuiPoint(Input.mousePosition);if(!driver||!driver.traffic||!driver.traffic.ConsumeMapTouch(p))ButtonDown(p,-1);}if(Input.GetMouseButtonUp(0)){brakeHeld=false;brakeFinger=-1;}
+                if(Input.GetMouseButtonDown(0)){var p=GuiPoint(Input.mousePosition);if(!driver||!driver.traffic||!driver.traffic.ConsumeMapTouch(p))ButtonDown(p,-2);}if(Input.GetMouseButtonUp(0)){brakeHeld=false;brakeFinger=upFinger=downFinger=-1;}
                 if(Input.GetMouseButton(1))Look(new Vector2(Input.GetAxis("Mouse X"),Input.GetAxis("Mouse Y"))*10f);
             }
+            if(driver)driver.LiftInput((Input.GetKey(KeyCode.E)||upFinger!=-1?1:0)-(Input.GetKey(KeyCode.Q)||downFinger!=-1?1:0));
             move=Vector2.ClampMagnitude(move,1);
         }
         void OnGUI(){
             if(!ready)return;
             if(label==null){label=new GUIStyle(GUI.skin.label){fontSize=18,normal={textColor=Color.white}};button=new GUIStyle(GUI.skin.box){fontSize=15,alignment=TextAnchor.MiddleCenter,normal={textColor=Color.white}};pixel=new Texture2D(1,1);pixel.SetPixel(0,0,Color.white);pixel.Apply();}
             GUI.color=new Color(.08f,.15f,.2f,.85f);GUI.DrawTexture(new Rect(Safe().x+12,Screen.height-Safe().yMax+12,228,40),pixel);GUI.color=Color.white;
-            GUI.Label(new Rect(Safe().x+20,Screen.height-Safe().yMax+20,220,32),(driver&&driver.Outdoor?"市街地":driver&&driver.Transferring?"車両移動":state.AtHouse?"住宅":state.InPassenger?"エレベーター":state.WalkFloor==0?"B1 ガレージ":state.WalkFloor==-12?"B2":"B3")+"  FPS "+fps.ToString("0"),label);
-            string[] buttons=driver&&driver.Mounted?new[]{"ブレーキ",driver.Phase==World159U05Driving.DrivePhase.Garage?"出庫":"", "", "視点",""}:new[]{"ジャンプ","しゃがむ","伏せる","視点","走る"};for(int i=0;i<buttons.Length;i++){if(string.IsNullOrEmpty(buttons[i]))continue;GUI.color=new Color(.08f,.15f,.2f,.82f);GUI.DrawTexture(ButtonRect(i),pixel);GUI.color=Color.white;GUI.Box(ButtonRect(i),buttons[i],button);}
+            GUI.Label(new Rect(Safe().x+20,Screen.height-Safe().yMax+20,220,32),(driver&&driver.Outdoor?(driver.MorphAvailable?driver.morph.ModeLabel:"市街地"):driver&&driver.Transferring?"車両移動":state.AtHouse?"住宅":state.InPassenger?"エレベーター":state.WalkFloor==0?"B1 ガレージ":state.WalkFloor==-12?"B2":"B3")+"  FPS "+fps.ToString("0"),label);
+            bool transforms=driver&&driver.Outdoor&&driver.MorphAvailable;
+            string[] buttons=driver&&driver.Mounted?new[]{"ブレーキ",driver.Phase==World159U05Driving.DrivePhase.Garage?"出庫":transforms?(driver.morph.Mode==World159.U07.NexusMode.Air?"着陸":"飛行"):"",transforms?"海上/陸上":"", "視点",transforms&&(driver.morph.Mode==World159.U07.NexusMode.Sea||driver.morph.Mode==World159.U07.NexusMode.Dive)?(driver.morph.Mode==World159.U07.NexusMode.Dive?"浮上":"潜航"):""}:new[]{"ジャンプ","しゃがむ","伏せる","視点","走る"};for(int i=0;i<buttons.Length;i++){if(string.IsNullOrEmpty(buttons[i]))continue;GUI.color=new Color(.08f,.15f,.2f,.82f);GUI.DrawTexture(ButtonRect(i),pixel);GUI.color=Color.white;GUI.Box(ButtonRect(i),buttons[i],button);}
+            if(transforms&&driver.Mounted&&driver.morph.VerticalControl){for(int i=0;i<2;i++){var rect=AltRect(i==0?1:-1);GUI.color=new Color(.08f,.15f,.2f,.85f);GUI.DrawTexture(rect,pixel);GUI.color=Color.white;GUI.Box(rect,i==0?"上昇":"降下",button);}}
             if(driver){
                 GUI.color=new Color(.08f,.15f,.2f,.85f);GUI.DrawTexture(RideRect(),pixel);GUI.color=Color.white;GUI.Box(RideRect(),driver.Mounted?"下車":"乗車",button);
-                if(driver.Mounted)GUI.Label(new Rect(Safe().x+15,60,360,32),Mathf.RoundToInt((float)Math.Abs(driver.Speed)*3.6f)+" km/h  "+driver.Status,label);
+                if(driver.Mounted)GUI.Label(new Rect(Safe().x+15,60,360,32),Mathf.RoundToInt((float)Math.Abs(driver.Speed)*3.6f)+" km/h  "+(transforms&&!driver.LandDriving?driver.morph.Mode==World159.U07.NexusMode.Dive?"深度 "+driver.morph.Depth.ToString("0.0")+"m ":"高度 "+Mathf.Max(0,carRoot.transform.position.y-.05f).ToString("0.0")+"m ":"")+driver.Status,label);
             }
             if(state.InPassenger&&(!driver||!driver.Mounted))for(int i=0;i<4;i++){GUI.color=new Color(.08f,.15f,.2f,.85f);GUI.DrawTexture(FloorRect(i),pixel);GUI.color=Color.white;GUI.Box(FloorRect(i),new[]{"1F","B1","B2","B3"}[i],button);}
             if(messageTime>0)GUI.Label(new Rect(Screen.width*.5f-160,56,320,33),message,label);
             var center=moveFinger>=0?stickStart:new Vector2(Safe().x+82,Screen.height-Safe().yMin-83);GUI.color=new Color(.1f,.18f,.23f,.48f);GUI.DrawTexture(new Rect(center.x-56,center.y-56,112,112),pixel);GUI.color=new Color(.8f,.92f,.95f,.78f);Vector2 knob=center+stick*56;GUI.DrawTexture(new Rect(knob.x-18,knob.y-18,36,36),pixel);GUI.color=Color.white;
             GUI.DrawTexture(new Rect(Screen.width*.5f-2,Screen.height*.5f-2,4,4),pixel);
         }
-        void OnApplicationFocus(bool focused){if(!focused){moveFinger=lookFinger=runFinger=-1;move=stick=Vector2.zero;run=false;brakeHeld=false;brakeFinger=-1;velocity=Vector3.zero;}}
+        void OnApplicationFocus(bool focused){if(!focused){moveFinger=lookFinger=runFinger=upFinger=downFinger=-1;if(driver)driver.LiftInput(0);move=stick=Vector2.zero;run=false;brakeHeld=false;brakeFinger=-1;velocity=Vector3.zero;}}
         void OnDestroy(){SceneManager.sceneLoaded-=SceneLoaded;avatar?.Dispose();if(pixel)Destroy(pixel);}
     }
 }

@@ -1,0 +1,15 @@
+{
+  "coordinates": "original source X/Z, meters; surface and depth quantized millimeters; 65535=dry",
+  "sampling": "8m grid; require all four neighboring samples to be wet; hull checks center + original four corners",
+  "waterCols": 234,
+  "waterRows": 316,
+  "x0": -960,
+  "z0": -920,
+  "step": 8,
+  "wetSamples": 22586,
+  "animatedTransforms": 33,
+  "meshProfiles": 2,
+  "frames": 195,
+  "sourceNodes": 176,
+  "waterScope": "main coastal/river/lake area, not all distant or underground zones"
+}
