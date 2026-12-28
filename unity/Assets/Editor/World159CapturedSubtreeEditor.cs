@@ -77,7 +77,9 @@ namespace World159.Editor {
                 Quaternion original=instance.transform.localRotation;
                 instance.transform.localRotation=Quaternion.AngleAxis(180f,Vector3.up)*original;
                 float b=Error(wrapper.transform,data.nodes);
-                if(a<=b)instance.transform.localRotation=original;
+                // An origin-only asset cannot distinguish the two reflections by point position.
+                // glTFast reflects X; retain the additional 180-degree Y rotation in a tie to reflect Z.
+                if(a+1e-6f<b)instance.transform.localRotation=original;
                 float error=Error(wrapper.transform,data.nodes);
                 if(error>.015f)throw new InvalidDataException($"Source position mismatch > 1.5cm: {error:F6} m");
                 ApplyRenderBindings(wrapper.transform,owners);

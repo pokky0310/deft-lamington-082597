@@ -1,0 +1,24 @@
+{
+  "source": {
+    "filename": "007_World29_GroupedCompactMountains.glb",
+    "bytes": 176552132,
+    "nodes": 149,
+    "sha256": "3eba6a18647ab8ab0e5743ff7d8e2524347716944705e164ae59935fefe3de2d",
+    "bindingSha256": "fd0e19f67512a9aed3079de14428f91863f73cf0547034d25969b365a04a9bdd"
+  },
+  "core": {
+    "filename": "OriginalSouthCliffTerrain.glb",
+    "bytes": 4500488,
+    "nodes": 1,
+    "sha256": "42d6b5e5b544bf2afd7be5e4e39a1e3f56ca73d05900942fa03758347f443587",
+    "bindingSha256": "b6b83e28880609bad0ce26ceabce01114b24df3e6f8bc49f17fb10a6c7600896"
+  },
+  "deferred": {
+    "filename": "OriginalDeferredMountains.glb",
+    "bytes": 172051984,
+    "nodes": 148,
+    "sha256": "7a56e79e5d3d9297284f7cc373711837cc1574a58f82926b9701cc9ed0260264",
+    "bindingSha256": "c7ccb000ae4a2bc8c93e417fcf56a3052df86d724f1901e5537a9bb943367d44"
+  },
+  "scope": "Exact disjoint source UUID coverage; no mesh decimation."
+}
