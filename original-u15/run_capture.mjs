@@ -31,7 +31,8 @@ const capture=`(window.__w159U15=()=>{
  const group=(name,fn)=>{try{return fn()}catch(e){errors.push({name,error:String(e)});return []}};
  jobs.all=[...group("base",()=>RE(ct())),...group("factory",()=>si()),...group("deep",()=>Qi())];
  jobs.compare=group("compare",()=>tt());jobs.test=group("test",()=>[pI()]);
- const factory={plots:fB.factory,children:RB.children.map(o=>({name:o.name,position:o.position.toArray(),maxY:new A.Box3().setFromObject(o).max.y})),coastal:zi,market:fB.supermarket,basilica:dB.landmarks.basilica};
+ const plain=(v,keys)=>v?Object.fromEntries(keys.map(k=>[k,v[k]])):null;
+ const factory={plots:fB.factory.map(p=>plain(p,["name","x","z","w","d"])),children:RB.children.map(o=>({name:o.name,position:o.position.toArray(),maxY:new A.Box3().setFromObject(o).max.y})),coastal:plain(zi,["x","z"]),market:plain(fB.supermarket,["x","z","rx","rz","roadX","roadZ"]),basilica:plain(dB.landmarks.basilica,["x","z"])};
  const shapes=fB.factory.map((p,i)=>({i,maxY:0,count:0}));c.updateMatrixWorld(true);c.traverse(o=>{if(!o.geometry||!o.visible)return;const box=new A.Box3().setFromObject(o);if(!Number.isFinite(box.max.y)||box.max.y<=0)return;for(const [i,p] of fB.factory.entries()){if(box.min.x>=p.x-p.w*.5-1&&box.max.x<=p.x+p.w*.5+1&&box.min.z>=p.z-p.d*.5-1&&box.max.z<=p.z+p.d*.5+1){shapes[i].maxY=Math.max(shapes[i].maxY,box.max.y);shapes[i].count++;}}});
  factory.matched=shapes;
  const roof=Mz?{name:Mz.name||"",type:Mz.type,uuid:Mz.uuid,position:Mz.position?.toArray(),quaternion:Mz.quaternion?.toArray(),children:Mz.children?.map(v=>({name:v.name,type:v.type}))}:null;
@@ -88,7 +89,6 @@ try{
   if(!state.capture)throw Error("Original capture functions not initialized");
   await page.evaluate(()=>{window.__w159Frozen=true});
   report=await page.evaluate(()=>window.__w159U15());
-  await fs.writeFile(path.join(OUT,"source-capture-jobs.json"),JSON.stringify(report));
   for(const [kind,jobs] of Object.entries(report.jobs)){
     console.log("U15_COUNT",kind,jobs.length);
     for(const row of jobs)console.log("U15_JOB",kind,JSON.stringify(row));
@@ -96,6 +96,7 @@ try{
   console.log("U15_ROOF", JSON.stringify({roof:report.roof,car:report.car}));
   console.log("U15_FACTORY",JSON.stringify(report.factory));
   console.log("U15_ERRORS",JSON.stringify(report.errors));
+  await fs.writeFile(path.join(OUT,"source-capture-jobs.json"),JSON.stringify(report));
   if(!state.done||state.failed)throw Error("Partial capture: original boot did not complete");
 } catch(e){failed=e;console.error(e)}
 finally{
