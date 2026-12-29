@@ -188,7 +188,7 @@ namespace World159.U12 {
         void Action(SourceControl s){
             switch(s.id){
               case "historyMenu118":if(history!=null&&history.Begin()){pointerDown=false;pointerId=-99;ignoreRelease=false;}else Notice("元の開発写真が未取得です");break;
-              case "reset117":if(player.ResetToSpawn()){if(environment)environment.CancelRace();Close();}else Notice("駐車・納車が完了してから初期位置へ戻してください");break;
+              case "reset117":if(player.ResetToSpawn()){if(environment)environment.CancelRace();if(roof)roof.ResetClosed();Close();}else Notice("駐車・納車が完了してから初期位置へ戻してください");break;
               case "p4RaceStart":if(environment&&environment.ToggleRace())Close();break;
               case "layoutOpen43":OpenLayout();break;
               case "activityStart62":

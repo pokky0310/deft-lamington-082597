@@ -22,6 +22,8 @@ static class Program {
   Check(roofs.GetArrayLength()==27&&eligible==19,"exact visible roof eligibility");
   Check(RoofRules.PanelFade(0)==0&&RoofRules.PanelFade(1)>.998&&RoofRules.RearFade(0)==0&&RoofRules.RearFade(1)>.997,"source visibility endpoints");
   Check(RoofRules.Step(0,true,.1)>0&&RoofRules.Step(1,false,.1)<1,"reversible animation");
+  Check(Math.Abs(RoofRules.Step(0,true,1.125)-.5)<1e-8&&RoofRules.Step(0,true,2.25)==1&&RoofRules.Step(1,false,2.25)==0,"exact original 2.25-second linear roof advance");
+  Check(Math.Abs(RoofRules.Ease(.25)-.15625)<1e-8,"exact source qz smoothstep");
   Console.WriteLine("WORLD159_U16_ROOF_QA_PASS 19 eligible original vehicles, 8 non-eligible");
   Console.WriteLine("WORLD159_U16_WATER_QA_PASS nine source mesh bounds and three exact quality levels");
   Console.WriteLine("WORLD159_U16_BOOT_QA_PASS 8 original photos, 5s interval, real scene progress, immediate playable gate");

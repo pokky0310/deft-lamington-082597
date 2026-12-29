@@ -70,11 +70,12 @@ namespace World159.U16 {
    open=!open;Status=open?"後部の白い斜めフレームも開放 → フルオープン":"ルーフを展開 → クーペに戻る";return true;
   }
   void LateUpdate(){
-   Refresh();if(!Ready||player.settings&&player.settings.ModalFreeze)return;
+   Refresh();if(!Ready||!player.driver||!player.driver.Mounted||player.settings&&player.settings.ModalFreeze)return;
    if(player.driver&&!player.driver.LandDriving)open=false;
    double next=RoofRules.Step(progress,open,Time.unscaledDeltaTime);
    if(next!=progress){progress=next;Pose(progress);}
   }
+  public void ResetClosed(){open=false;progress=0;Pose(0);}
   void Restore(){if(Ready)Pose(0);ready=false;panel=null;roofPart=null;rear.Clear();}
   void OnDestroy(){Restore();}
  }
