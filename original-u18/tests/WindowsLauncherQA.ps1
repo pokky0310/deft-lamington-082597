@@ -25,3 +25,5 @@ if((Get-Content (Join-Path $existing 'preserve.txt')) -ne 'preserve'){throw 'Exi
 Set-Content (Join-Path $project 'ProjectSettings/ProjectVersion.txt') 'm_EditorVersion: 6000.0.1f1'
 Run-Test $false @('-ProjectPath',$project,'-UnityEditor',$mock,'-CheckOnly')
 Write-Host 'WORLD159_U18_WINDOWS_LAUNCHER_QA_PASS PowerShell syntax, spaces, required Unity path, version, output protection; mock preflight only, no Editor or player run.'
+
+exit 0

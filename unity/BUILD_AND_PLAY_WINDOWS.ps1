@@ -15,9 +15,9 @@ function Q([string]$Value) {
     Need (-not $Value.Contains('"')) 'Unexpected quote in a process argument.'
     return '"' + $Value.TrimEnd('') + '"'
 }
-function Run-Native([string]$Exe, [string[]]$Arguments) {
+function Run-Native([string]$Exe, [string[]]$Arguments, [string]$WorkingDirectory) {
     $line = ($Arguments | ForEach-Object { Q $_ }) -join ' '
-    $process = Start-Process -FilePath $Exe -ArgumentList $line -Wait -PassThru
+    $process = Start-Process -FilePath $Exe -ArgumentList $line -WorkingDirectory $WorkingDirectory -Wait -PassThru
     return $process.ExitCode
 }
 try {
@@ -56,7 +56,7 @@ try {
     Write-Host "Building from original source; first import and build can take a while."
     Write-Host "Build log: $editorLog"
     $argsUnity = @('-batchmode','-quit','-projectPath',$project,'-buildTarget','StandaloneWindows64','-executeMethod','World159.Editor.World159U18WindowsBuild.BatchBuild','-world159Output',$exe,'-logFile',$editorLog)
-    $code = Run-Native $UnityEditor $argsUnity
+    $code = Run-Native $UnityEditor $argsUnity $project
     $reportPath = Join-Path $project 'qa\u18-windows-build.json'
     if (Test-Path -LiteralPath $reportPath) { Copy-Item -LiteralPath $reportPath -Destination (Join-Path $logs 'u18-windows-build.json') }
     Need ($code -eq 0) "Unity exited with code $code. Check $editorLog for compilation/import/license/build errors."
@@ -72,7 +72,7 @@ try {
         $smoke = Join-Path $logs 'RenderedSmoke'
         $null = New-Item -ItemType Directory -Path $smoke
         Write-Host 'Running a real rendered startup smoke test (this is not an automated driving test).'
-        $code = Run-Native $exe @('--world159-u18-smoke',$smoke,'-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',(Join-Path $logs 'player-smoke.log'))
+        $code = Run-Native $exe @('--world159-u18-smoke',$smoke,'-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',(Join-Path $logs 'player-smoke.log')) (Split-Path -Parent $exe)
         Need ($code -eq 0) "Rendered startup smoke test failed. Player exit code: $code."
         $smokeReport = Join-Path $smoke 'render-smoke.json'
         Need (Test-Path -LiteralPath $smokeReport) 'Actual startup smoke report missing.'
