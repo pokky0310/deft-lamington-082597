@@ -1,0 +1,17 @@
+name: WORLD159 U16 source water roof and startup evidence
+on:
+  push:
+    branches: [world159-native-ios]
+    paths: ['original-u16/source-audit.mjs', '.github/workflows/world159-u16-source-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node original-u16/source-audit.mjs
