@@ -1,0 +1,55 @@
+name: WORLD159 U17 verified one-package Unity source staging
+on:
+  push:
+    branches: [world159-native-ios]
+    paths: ['original-u17/stage_project.py', '.github/workflows/world159-u17-stage-project.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: world159-u17-stage-project
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install numpy==2.3.5 Pillow==12.0.0
+      - name: Retrieve original pinned owner checkpoints
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/world159-source
+          for row in 'runtime 18012663418' 'mechanics 18035996612' 'mode-fleet 18070563951'; do
+            read -r name id <<< "$row"
+            curl --fail --silent --show-error --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "/tmp/world159-source/$name.zip"
+          done
+          cd /tmp/world159-source
+          printf '%s\n' '9f0b20516876b207112271991f375256501e395357cd5b979bdbae161e4cfdbb  runtime.zip' '38fe6cf7c2418178559068ecfa2b34cd7dd393261deddb35646405e32def23f1  mechanics.zip' '937f1eaddefbe38f0fac5169d17f96d304a3655d405e8929c10590cf19de5e72  mode-fleet.zip' | sha256sum -c -
+      - name: Rebuild and verify original source assets
+        run: |
+          set -euo pipefail
+          python original-u17/stage_project.py /tmp/world159-source /tmp/world159-work | tee /tmp/u17-stage.log
+          grep -q WORLD159_U17_SOURCE_PACKAGE_PASS /tmp/u17-stage.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-U17-Unity-project-verified-source
+          path: unity/
+          retention-days: 30
+          compression-level: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-U17-staging-log
+          path: |
+            /tmp/u17-stage.log
+            unity/qa/u17-staged-project.json
+          if-no-files-found: warn
+          retention-days: 14
