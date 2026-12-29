@@ -13,6 +13,7 @@ namespace World159.Performance
         public static World159PerformanceProbe Instance { get; private set; }
         static double playableAt = -1;
         public static bool IsPlayable => playableAt >= 0;
+        public static double PlayableAt => playableAt;
         public static PerformanceTier CurrentTier => Instance == null || !Instance.adaptation ? PerformanceTier.Full : Instance.budget.Tier;
         public static PerformanceTier RecommendedTier => Instance == null ? PerformanceTier.Full : Instance.budget.Tier;
         const double WindowSeconds = 2.0;

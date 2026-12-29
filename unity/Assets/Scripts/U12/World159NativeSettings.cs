@@ -112,6 +112,7 @@ namespace World159.U12 {
                     if(section!=spec.section){section=spec.section;rows.Add(new Row{heading=section,y=y,h=34});y+=34;}
                     rows.Add(new Row{spec=spec,y=y,h=64});y+=64;
                 }
+                if(Debug.isDebugBuild||Application.isEditor){rows.Add(new Row{heading="開発計測",y=y,h=34});y+=34;rows.Add(new Row{spec=new SourceControl{id="nativeBenchmark17",label="実プレイ30秒FPS計測",kind="action",adapter="nativeQA",section="開発計測"},y=y,h=64});y+=64;}
                 contentHeight=y+18;startedAt=Time.unscaledTime;history=new World159.U15.World159HistoryGallery();capture=gameObject.AddComponent<World159.U15.World159CaptureController>();capture.Initialize(player);water=gameObject.AddComponent<World159.U16.World159SourceWater>();water.Initialize();roof=gameObject.AddComponent<World159.U16.World159SourceRoof>();roof.Initialize(player);Ready=true;ApplyAll();
             }catch(Exception e){Ready=false;Debug.LogException(e);enabled=false;}
         }
@@ -195,6 +196,7 @@ namespace World159.U12 {
                 if(player.activities&&player.activities.StartSelected())Close();else Notice("乗車して屋外へ出てから開始してください");break;
               case "activityStop62":if(player.activities){player.activities.StopSelected();Notice("自由探索");}break;
               case "hud117":hudHidden=!hudHidden;Close();break;
+              case "nativeBenchmark17":if(World159.U17.World159NativeBenchmark.Instance&&World159.U17.World159NativeBenchmark.Instance.Begin())Close();else Notice("ゲーム描画準備後に計測できます");break;
               case "roof117":if(roof&&roof.Toggle()){Notice(roof.Status);Close();}else if(roof)Notice(roof.Status);break;
               case "captureStart59":StartCapture("all");break;
               case "compareSettings61":StartCapture("compare");break;

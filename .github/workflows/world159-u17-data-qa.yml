@@ -1,0 +1,23 @@
+name: WORLD159 U17 binary decoder parity and benchmark
+on:
+  push:
+    branches: [world159-native-ios]
+    paths: ['unity/Assets/Scripts/World159Data.cs', 'original-u17/tests/**', 'unity/Assets/Scripts/U17/**', '.github/workflows/world159-u17-data-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  decoder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - run: |
+          set -euo pipefail
+          git show 6029fceda0882c33921ee6339edaed8b25e96471:unity/Assets/Scripts/World159Data.cs | sed 's/namespace World159 {/namespace World159Baseline {/' > original-u17/tests/Baseline.generated.cs
+          dotnet run --project original-u17/tests/DataQA.csproj -c Release | tee /tmp/u17-data.log
+          grep -q U17_DATA_QA_PASS /tmp/u17-data.log
+          grep -q U17_RENDER_SAMPLE_QA_PASS /tmp/u17-data.log

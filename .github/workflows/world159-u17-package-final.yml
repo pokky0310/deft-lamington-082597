@@ -1,0 +1,69 @@
+name: WORLD159 U17 source package and actual avatar parity
+on:
+  push:
+    branches: [world159-native-ios]
+    paths: ['.github/workflows/world159-u17-package-final.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0,persist-credentials: false}
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - name: Restore and authenticate exact verified source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18108194496/zip" -o /tmp/u17-source.zip
+          echo '2dcbb0ea5af75b30ca070dd252f6b57279453e8a0f24d345d2d2e1156a55619f  /tmp/u17-source.zip' | sha256sum -c -
+          unzip -q /tmp/u17-source.zip -d packaged-unity
+          test -f packaged-unity/ProjectSettings/ProjectVersion.txt
+          test -f packaged-unity/qa/u17-staged-project.json
+      - name: Update source code only and verify both original avatars
+        run: |
+          set -euo pipefail
+          for f in Assets/Scripts/World159Data.cs Assets/Scripts/Performance/World159PerformanceProbe.cs Assets/Scripts/U12/World159NativeSettings.cs Assets/Scripts/U17.meta Assets/Scripts/U17/World159RenderSampleRules.cs Assets/Scripts/U17/World159RenderSampleRules.cs.meta Assets/Scripts/U17/World159NativeBenchmark.cs Assets/Scripts/U17/World159NativeBenchmark.cs.meta Assets/Editor/World159U17Assembly.cs Assets/Editor/World159U17Assembly.cs.meta U17_README.md; do
+            install -D "unity/$f" "packaged-unity/$f"
+          done
+          python - <<'PY'
+          import json,hashlib,pathlib
+          root=pathlib.Path('packaged-unity')
+          report=json.loads((root/'qa/u17-staged-project.json').read_text())
+          assert report['sourceCommit']=='63f6e1fcd961abbeb62f68e10de66796aa733baa'
+          for gender in ('male','female'):
+              path=root/'Assets/Resources/World159'/f'avatar_{gender}.bytes'
+              h=hashlib.sha256(path.read_bytes()).hexdigest()
+              assert h==report['avatars'][gender]['animation_sha256']
+          PY
+          git show 6029fceda0882c33921ee6339edaed8b25e96471:unity/Assets/Scripts/World159Data.cs | sed 's/namespace World159 {/namespace World159Baseline {/' > original-u17/tests/Baseline.generated.cs
+          dotnet run --project original-u17/tests/DataQA.csproj -c Release -- packaged-unity/Assets/Resources/World159/avatar_male.bytes packaged-unity/Assets/Resources/World159/avatar_female.bytes | tee /tmp/u17-data.log
+          grep -q U17_DATA_QA_PASS /tmp/u17-data.log
+          grep -q U17_RENDER_SAMPLE_QA_PASS /tmp/u17-data.log
+          test "$(grep -c U17_REAL_AVATAR_DATA_PASS /tmp/u17-data.log)" = 2
+          cp /tmp/u17-data.log packaged-unity/qa/u17-data-qa.log
+          python - <<'PY'
+          import os,json,pathlib
+          report={'schema':'W159_U17_PACKAGE_1','sourceArtifactId':18108194496,'sourceArtifactSha256':'2dcbb0ea5af75b30ca070dd252f6b57279453e8a0f24d345d2d2e1156a55619f','codeCommit':os.environ['GITHUB_SHA'],'originalAvatarParityPassed':True,'syntheticDecoderAndRenderStatisticsPassed':True,'unityEditorCompiled':False,'sceneAssemblyVerified':False,'devicePerformanceMeasured':False,'fullGameVerified':False}
+          pathlib.Path('packaged-unity/qa/u17-package.json').write_text(json.dumps(report,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-U17-Unity-development-source
+          path: packaged-unity/
+          compression-level: 1
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-U17-parity-log
+          path: /tmp/u17-data.log
+          if-no-files-found: warn
+          retention-days: 14

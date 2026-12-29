@@ -29,6 +29,18 @@ namespace World159 {
         static void Need(BinaryReader r,long bytes) { Require(bytes>=0&&bytes<=r.BaseStream.Length-r.BaseStream.Position,"Truncated array"); }
         static float[] Floats(BinaryReader r,int n) { Need(r,(long)n*4);float[] a=new float[n];for(int i=0;i<n;i++){a[i]=r.ReadSingle();Require(!float.IsNaN(a[i])&&!float.IsInfinity(a[i]),"Nonfinite coordinate");}return a; }
         static int[] Ids(BinaryReader r,int n,int count) { Need(r,(long)n*4);int[] a=new int[n];for(int i=0;i<n;i++){uint x=r.ReadUInt32();Require(x<count,"Index out of range");a[i]=(int)x;}return a; }
+        // Bulk-copy the little-endian quantized animation payload in fixed 64 KiB chunks.
+        // Identical ushort values, no extra full-sized payload allocation, portable scalar fallback.
+        static void ReadSamples(BinaryReader r,ushort[] result,byte[] scratch) {
+            long length=(long)result.Length*2;Need(r,length);
+            if(!BitConverter.IsLittleEndian){for(int i=0;i<result.Length;i++)result[i]=r.ReadUInt16();return;}
+            int total=checked(result.Length*2),offset=0;
+            while(offset<total){
+                int count=Math.Min(scratch.Length,total-offset),read=0;
+                while(read<count){int n=r.Read(scratch,read,count-read);Require(n>0,"Truncated sample array");read+=n;}
+                Buffer.BlockCopy(scratch,0,result,offset,count);offset+=count;
+            }
+        }
         static void Header(BinaryReader r,string magic) { Require(Encoding.ASCII.GetString(Bytes(r,8))==magic,"Wrong asset version"); }
         static void Done(BinaryReader r){Require(r.BaseStream.Position==r.BaseStream.Length,"Unexpected trailing bytes");}
         public static House ReadHouse(Stream stream) {
@@ -50,10 +62,12 @@ namespace World159 {
         public static Avatar ReadAvatar(Stream stream) {
             using(var r=new BinaryReader(stream,Encoding.UTF8,true)) {
                 Header(r,"W159A001");int nv=Count(r,1000000),n=Count(r,2500000),ix=Count(r,12000000),nc=Count(r,64);Require(nv>0&&n>0&&ix>0&&ix%3==0&&nc>0,"Empty avatar");var a=new Avatar{Vertices=nv,Map=Ids(r,n,nv),UV=Floats(r,checked(n*2)),Indices=Ids(r,ix,n),Clips=new Dictionary<string,Clip>(StringComparer.Ordinal)};
-                for(int i=0;i<nc;i++){var c=new Clip{Name=Name(r),Frames=Count(r,2000),Vertices=nv,Rate=r.ReadSingle()};Require(c.Frames>0&&c.Rate>0&&c.Rate<=120,"Invalid clip");c.Min=Floats(r,3);c.Step=Floats(r,3);foreach(float v in c.Step)Require(v>0,"Invalid quantization scale");int len=checked(c.Frames*nv*3);Need(r,(long)len*2);c.Samples=new ushort[len];for(int j=0;j<len;j++)c.Samples[j]=r.ReadUInt16();Require(!a.Clips.ContainsKey(c.Name),"Duplicate clip");a.Clips.Add(c.Name,c);}
+                var scratch=new byte[65536];
+                for(int i=0;i<nc;i++){var c=new Clip{Name=Name(r),Frames=Count(r,2000),Vertices=nv,Rate=r.ReadSingle()};Require(c.Frames>0&&c.Rate>0&&c.Rate<=120,"Invalid clip");c.Min=Floats(r,3);c.Step=Floats(r,3);foreach(float v in c.Step)Require(v>0,"Invalid quantization scale");int len=checked(c.Frames*nv*3);Need(r,(long)len*2);c.Samples=new ushort[len];ReadSamples(r,c.Samples,scratch);Require(!a.Clips.ContainsKey(c.Name),"Duplicate clip");a.Clips.Add(c.Name,c);}
                 foreach(string clip in new[]{"idle","walk","run","jump"})Require(a.Clips.ContainsKey(clip),"Missing motion: "+clip);
                 Done(r);return a;
             }
         }
     }
 }
+
