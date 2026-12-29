@@ -17,6 +17,19 @@ function Run-Test([bool]$ShouldSucceed,[string[]]$ArgsForScript){
  if(($LASTEXITCODE -eq 0) -ne $ShouldSucceed){throw "Unexpected preflight exit status $LASTEXITCODE"}
 }
 Run-Test $true @('-ProjectPath',$project,'-UnityEditor',$mock,'-CheckOnly')
+# Test the actual extracted-folder invocation, not only explicit parameters.
+$copied=Join-Path $project 'BUILD_AND_PLAY_WINDOWS.ps1'
+Copy-Item -LiteralPath $script -Destination $copied
+$cmd=Join-Path $project 'BUILD_AND_PLAY_WINDOWS.cmd'
+Copy-Item -LiteralPath (Resolve-Path 'unity/BUILD_AND_PLAY_WINDOWS.cmd').Path -Destination $cmd
+Push-Location $tmp
+try {
+    & powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $copied -UnityEditor $mock -CheckOnly
+    if($LASTEXITCODE -ne 0){throw 'Default script directory discovery failed'}
+    & $cmd -UnityEditor $mock -CheckOnly
+    if($LASTEXITCODE -ne 0){throw 'Actual CMD launcher preflight failed'}
+} finally { Pop-Location }
+
 Run-Test $false @('-ProjectPath',$project,'-UnityEditor',(Join-Path $tmp 'not-installed.exe'),'-CheckOnly')
 Run-Test $false @('-ProjectPath',$project,'-UnityEditor',$mock,'-OutputRoot',$project,'-SkipPlay')
 $existing=Join-Path $tmp 'Existing output';$null=New-Item -ItemType Directory $existing;Set-Content (Join-Path $existing 'preserve.txt') 'preserve'

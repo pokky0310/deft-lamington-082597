@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$UnityEditor,
-    [string]$ProjectPath = $PSScriptRoot,
+    [string]$ProjectPath,
     [string]$OutputRoot,
     [switch]$SmokeTest,
     [switch]$SkipPlay,
@@ -13,7 +13,7 @@ function Need([bool]$Condition, [string]$Message) { if (-not $Condition) { throw
 function Q([string]$Value) {
     # Windows paths cannot contain a double quote. Always quote the native argument.
     Need (-not $Value.Contains('"')) 'Unexpected quote in a process argument.'
-    return '"' + $Value.TrimEnd('') + '"'
+    return '"' + ($Value -replace '(\\+)$','$1$1') + '"'
 }
 function Run-Native([string]$Exe, [string[]]$Arguments, [string]$WorkingDirectory) {
     $line = ($Arguments | ForEach-Object { Q $_ }) -join ' '
@@ -21,7 +21,17 @@ function Run-Native([string]$Exe, [string[]]$Arguments, [string]$WorkingDirector
     return $process.ExitCode
 }
 try {
-    $project = (Resolve-Path -LiteralPath $ProjectPath).Path.TrimEnd('')
+    if ([string]::IsNullOrWhiteSpace($ProjectPath)) {
+        # Windows PowerShell 5.1 may evaluate the param default before PSScriptRoot is populated.
+        $ProjectPath = $PSScriptRoot
+        if ([string]::IsNullOrWhiteSpace($ProjectPath)) {
+            $scriptFile = $MyInvocation.MyCommand.Path
+            Need (-not [string]::IsNullOrWhiteSpace($scriptFile)) 'Cannot determine project folder. Pass -ProjectPath explicitly.'
+            $ProjectPath = Split-Path -Parent $scriptFile
+        }
+    }
+    Need (-not [string]::IsNullOrWhiteSpace($ProjectPath)) 'Project path is empty.'
+    $project = (Resolve-Path -LiteralPath $ProjectPath).Path
     $version = '6000.0.60f1'
     Need (Test-Path -LiteralPath (Join-Path $project 'ProjectSettings\ProjectVersion.txt')) 'Extract the full WORLD159 U18 Unity project archive first.'
     Need ((Get-Content -LiteralPath (Join-Path $project 'ProjectSettings\ProjectVersion.txt') -Raw) -match ('(?m)^m_EditorVersion:\s*' + [regex]::Escape($version) + '\s*$')) 'Unexpected Unity project version.'
@@ -89,5 +99,6 @@ try {
     exit 0
 } catch {
     Write-Host ('ERROR: ' + $_.Exception.Message) -ForegroundColor Red
+    Write-Host ('Location: ' + $_.InvocationInfo.PositionMessage)
     exit 1
 }

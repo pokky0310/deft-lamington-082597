@@ -28,6 +28,14 @@ jobs:
       - name: Validate wrapper syntax and safe preflight behavior on Windows
         shell: pwsh
         run: ./original-u18/tests/WindowsLauncherQA.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-U18-launcher-hotfix
+          path: |
+            unity/BUILD_AND_PLAY_WINDOWS.cmd
+            unity/BUILD_AND_PLAY_WINDOWS.ps1
+          if-no-files-found: error
+          retention-days: 30
   package:
     runs-on: ubuntu-24.04
     needs: [windows-launcher-check]
