@@ -1,0 +1,25 @@
+name: WORLD159 U14 remaining original controls source evidence
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-control-audit/extract.mjs'
+      - '.github/workflows/world159-u14-source-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save acorn@8.15.0
+      - run: node original-control-audit/extract.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-U14-original-controls
+          path: u14-source-evidence/
+          retention-days: 30
