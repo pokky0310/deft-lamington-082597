@@ -25,3 +25,4 @@ jobs:
           dotnet run --project original-u16/tests/BootQA.csproj -c Release | tee u16-qa.log
           grep -q WORLD159_U16_BOOT_QA_PASS u16-qa.log
           grep -q WORLD159_U16_WATER_QA_PASS u16-qa.log
+          grep -q WORLD159_U16_ROOF_QA_PASS u16-qa.log

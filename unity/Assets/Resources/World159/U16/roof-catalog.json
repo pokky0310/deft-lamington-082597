@@ -1,0 +1,245 @@
+{
+  "schema": "W159_U16_ROOF_1",
+  "sourceHash": "e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",
+  "run": 52428180854,
+  "cars": [
+    {
+      "id": "manta",
+      "eligible": false,
+      "closedRear": []
+    },
+    {
+      "id": "manta-classic",
+      "eligible": false,
+      "closedRear": []
+    },
+    {
+      "id": "morphis01",
+      "eligible": false,
+      "closedRear": []
+    },
+    {
+      "id": "aconcept95",
+      "eligible": false,
+      "closedRear": []
+    },
+    {
+      "id": "fractal01",
+      "eligible": false,
+      "closedRear": []
+    },
+    {
+      "id": "prism03",
+      "eligible": false,
+      "closedRear": []
+    },
+    {
+      "id": "nexus01",
+      "eligible": false,
+      "closedRear": []
+    },
+    {
+      "id": "concept",
+      "eligible": true,
+      "closedRear": [
+        "BodyRearwindow",
+        "BodyWindowsRearSides",
+        "WORLD12_RetractableRearPillars",
+        "InteriorPillar",
+        "InteriorCage",
+        "InteriorRearHatch",
+        "InteriorRearPanels",
+        "WORLD16_RearWhiteUpperFrame",
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "arc",
+      "eligible": false,
+      "closedRear": []
+    },
+    {
+      "id": "rill",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "forge",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "harbor",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "kumo",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "sprint",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "halo",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "ridge",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "parcel",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "triad",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "aureole",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "kestrel",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "tundra",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "prism",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "surge",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "atlas",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "quartz",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "helix",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    },
+    {
+      "id": "ore",
+      "eligible": true,
+      "closedRear": [
+        "BodyDoorLWindow",
+        "BodyDoorRWindow",
+        "BodyDoorLWindowGasket",
+        "BodyDoorRWindowGasket"
+      ]
+    }
+  ]
+}

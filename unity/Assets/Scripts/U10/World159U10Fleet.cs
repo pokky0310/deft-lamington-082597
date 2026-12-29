@@ -18,6 +18,7 @@ namespace World159.U10 {
         public GameObject nexus;public Transform shuttle,cradle,topGallery,receivingDeck;
         public bool IsNexus=>activeId=="nexus01";
         public string ActiveVehicleId=>activeId;
+        public GameObject ActiveModel=>IsNexus?nexus:activeVisual;
         public bool OpenForVehicle(string id){if(!ready||!Near()||run.Busy||loading||!cars.TryGetValue(id,out var row)||!row.parking)return false;Open();selection=row;catalogPage=Math.Max(0,Array.IndexOf(ids,id)/8);return true;}
         public bool MenuOpen=>menu||loading;
         public bool Following=>run.Busy&&follow&&!player.State.InPassenger&&!player.State.AtHouse;
@@ -239,3 +240,4 @@ namespace World159.U10 {
         }
     }
 }
+

@@ -15,7 +15,7 @@ namespace World159.U12 {
         public bool SuppressGameHud=>Ready&&(Open||hudHidden||captureFrame);
         public bool HistoryOpen=>history!=null&&history.Open;
         World159.U15.World159HistoryGallery history;World159.U15.World159CaptureController capture;
-        bool capturePanelOpen;World159.U16.World159SourceWater water;
+        bool capturePanelOpen;World159.U16.World159SourceWater water;World159.U16.World159SourceRoof roof;
         public bool CaptureBusy=>capture&&capture.Busy;
         public bool ModalFreeze=>HistoryOpen||CaptureBusy;
         public bool ShouldCenterCamera=>Ready&&model.Bool("autoCam")&&Time.unscaledTime-lastLook>.65f;
@@ -112,7 +112,7 @@ namespace World159.U12 {
                     if(section!=spec.section){section=spec.section;rows.Add(new Row{heading=section,y=y,h=34});y+=34;}
                     rows.Add(new Row{spec=spec,y=y,h=64});y+=64;
                 }
-                contentHeight=y+18;startedAt=Time.unscaledTime;history=new World159.U15.World159HistoryGallery();capture=gameObject.AddComponent<World159.U15.World159CaptureController>();capture.Initialize(player);water=gameObject.AddComponent<World159.U16.World159SourceWater>();water.Initialize();Ready=true;ApplyAll();
+                contentHeight=y+18;startedAt=Time.unscaledTime;history=new World159.U15.World159HistoryGallery();capture=gameObject.AddComponent<World159.U15.World159CaptureController>();capture.Initialize(player);water=gameObject.AddComponent<World159.U16.World159SourceWater>();water.Initialize();roof=gameObject.AddComponent<World159.U16.World159SourceRoof>();roof.Initialize(player);Ready=true;ApplyAll();
             }catch(Exception e){Ready=false;Debug.LogException(e);enabled=false;}
         }
         void Notice(string value){notice=value;noticeUntil=Time.unscaledTime+4;}
@@ -184,7 +184,7 @@ namespace World159.U12 {
             if(model.Set(s.id,v)){Apply(s);Save();}
         }
         static bool SteeringSetting(string id)=>id=="viewSteering117"||id=="pitchSense118"||id=="pitchDead118";
-        bool Available(SourceControl s)=>s.adapter!="pending"||s.id=="p4-water"&&water&&water.Ready||(s.id=="captureStart59"||s.id=="compareSettings61")&&capture&&capture.Ready||s.id=="historyMenu118"&&history!=null&&history.Ready||(SteeringSetting(s.id)||s.id=="reset117")&&player&&player.driver||environment&&environment.Ready&&(s.id=="p4RaceStart"||s.id=="p4-weather"||s.id=="p4-time"||s.id=="p4-effects"||s.id=="p4-camera");
+        bool Available(SourceControl s)=>s.adapter!="pending"||s.id=="p4-water"&&water&&water.Ready||s.id=="roof117"&&roof&&roof.Ready||(s.id=="captureStart59"||s.id=="compareSettings61")&&capture&&capture.Ready||s.id=="historyMenu118"&&history!=null&&history.Ready||(SteeringSetting(s.id)||s.id=="reset117")&&player&&player.driver||environment&&environment.Ready&&(s.id=="p4RaceStart"||s.id=="p4-weather"||s.id=="p4-time"||s.id=="p4-effects"||s.id=="p4-camera");
         void Action(SourceControl s){
             switch(s.id){
               case "historyMenu118":if(history!=null&&history.Begin()){pointerDown=false;pointerId=-99;ignoreRelease=false;}else Notice("元の開発写真が未取得です");break;
@@ -195,6 +195,7 @@ namespace World159.U12 {
                 if(player.activities&&player.activities.StartSelected())Close();else Notice("乗車して屋外へ出てから開始してください");break;
               case "activityStop62":if(player.activities){player.activities.StopSelected();Notice("自由探索");}break;
               case "hud117":hudHidden=!hudHidden;Close();break;
+              case "roof117":if(roof&&roof.Toggle()){Notice(roof.Status);Close();}else if(roof)Notice(roof.Status);break;
               case "captureStart59":StartCapture("all");break;
               case "compareSettings61":StartCapture("compare");break;
               case "testCapture60":case "photo117":StartCapture("test");break;
