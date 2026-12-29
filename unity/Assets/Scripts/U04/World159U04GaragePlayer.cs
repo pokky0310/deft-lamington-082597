@@ -160,6 +160,7 @@ namespace World159.U04 {
             if(!ready)return;
             if(!World159.Performance.World159PerformanceProbe.IsPlayable&&(!settings||settings.Ready))World159.Performance.World159PerformanceProbe.MarkPlayable();
             float dt=Mathf.Min(Time.deltaTime,.1f);
+            if(settings&&settings.HistoryOpen){StopViewSteering();move=stick=Vector2.zero;velocity=Vector3.zero;moveFinger=lookFinger=runFinger=brakeFinger=upFinger=downFinger=-1;run=false;queuedJump=false;UpdateFps();return;}
             if((settings&&settings.Open)||(driver&&driver.traffic&&driver.traffic.MapOpen)||(activities&&activities.MenuOpen)||(parking&&(parking.MenuOpen||parking.Following))){modalInput=true;StopViewSteering();if(parking&&(parking.MenuOpen||parking.Following))parking.HandleMenuInput();if(activities&&activities.MenuOpen)activities.HandleMenuInput();move=stick=Vector2.zero;moveFinger=lookFinger=runFinger=brakeFinger=upFinger=downFinger=-1;if(driver)driver.LiftInput(0);run=false;brakeHeld=true;velocity=Vector3.zero;}else{if(modalInput){modalInput=false;brakeHeld=false;brakeFinger=-1;}ReadInput();}if(settings&&settings.ShouldCenterCamera&&lookFinger<0&&!modalInput&&!SteeringEnabled)pitch=Mathf.Lerp(pitch,12.6f,1-Mathf.Exp(-.75f*dt));if(!residenceRoot&&(Local(feet).z>35||driver&&driver.WantsResidence))EnsureResidence();messageTime=Mathf.Max(0,messageTime-dt);
             if(driver){
                 driver.Tick(dt,move,brakeHeld||Input.GetKey(KeyCode.Space),feet);

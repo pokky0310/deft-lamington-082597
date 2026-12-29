@@ -1,0 +1,57 @@
+name: WORLD159 U15 stage original development-history assets
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - '.github/workflows/world159-u15-stage-history.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: world159-u15-stage-history
+  cancel-in-progress: false
+jobs:
+  stage-verified-original-photos:
+    if: github.ref == 'refs/heads/world159-native-ios'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Fetch SHA-pinned source and pack original images
+        run: |
+          set -euo pipefail
+          python -m pip install Pillow==11.3.0
+          node original-u15/extract_static.mjs > /tmp/u15-static.log
+          python original-u15/pack_history.py u15-static-results packed-history
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path("packed-history")
+          d=json.loads((p/"history.json").read_text())
+          assert len(d["slides"])==34 and len(d["boot"])==8
+          for row in d["slides"]+d["boot"]:
+              data=(p/(row["id"]+".bytes")).read_bytes()
+              assert hashlib.sha256(data).hexdigest()==row["pngSha"]
+          PY
+      - name: Commit only verified history assets to native branch (no force)
+        run: |
+          set -euo pipefail
+          target=unity/Assets/Resources/World159/U15/History
+          mkdir -p "$target"
+          cp packed-history/* "$target/"
+          python - <<'PY'
+          import hashlib,pathlib
+          for p in [pathlib.Path("unity/Assets/Resources/World159/U15"),pathlib.Path("unity/Assets/Resources/World159/U15/History")]:
+              pathlib.Path(str(p)+".meta").write_text("fileFormatVersion: 2\nguid: "+hashlib.md5(("world159:"+str(p)).encode()).hexdigest()+"\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n")
+          PY
+          git add "$target" "$target.meta" unity/Assets/Resources/World159/U15.meta
+          git diff --cached --name-only | awk '/^unity\/Assets\/Resources\/World159\/U15(\/History\/|\/History\.meta$|\.meta$)/{next}{exit 1}'
+          if git diff --cached --quiet; then echo "Original assets already staged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "U15: stage all 34 verified original development-history photographs and 8 boot photos"
+          git push origin HEAD:refs/heads/world159-native-ios
