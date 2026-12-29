@@ -1,0 +1,40 @@
+name: WORLD159 U15 exact capture, history and water evidence
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'original-u15/extract_static.mjs'
+      - 'original-u15/run_capture.mjs'
+      - '.github/workflows/world159-u15-source-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node original-u15/extract_static.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-U15-static-source
+          path: u15-static-results/
+  capture-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - run: W159_CAPTURE_OUT=u15-capture-results node original-u15/run_capture.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-U15-original-capture-jobs
+          path: u15-capture-results/
