@@ -151,7 +151,7 @@ namespace World159.U13 {
         bool hidden=!mounted;
         if(audio)audio.Tick(mounted,player.parking?player.parking.ActiveVehicleId:"nexus01",mode,morph&&driver.morph.Transforming,sample.weather,driver.Speed,sample.thunder);
         var old=race.Best;
-        if(race.Tick(dt,Source(focus),mode,morph&&driver.morph.Transforming,hidden,player.parking?player.parking.ActiveVehicleId:"nexus01",driver.SourceYaw,driver.Speed)){
+        if(!(player.settings&&player.settings.ModalFreeze)&&race.Tick(dt,Source(focus),mode,morph&&driver.morph.Transforming,hidden,player.parking?player.parking.ActiveVehicleId:"nexus01",driver.SourceYaw,driver.Speed)){
             finishUntil=Time.unscaledTime+3.5f;raceText="ゴール · "+race.Last.Value.ToString("0.00")+" s · ベスト "+race.Best.seconds.ToString("0.00")+" s";
             if(race.Best!=old){PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(race.Best));PlayerPrefs.Save();}
         }

@@ -75,7 +75,7 @@ namespace World159.U08 {
             Vector3 focus=driver.Mounted?driver.car.transform.position:player.Feet;
             if(traffic.MapOpen)MenuOpen=false;
             string mode=Mode();bool eligible=driver.Mounted&&!driver.Transferring;
-            if(run.Tick(dt,mode,focus.x,focus.y,-focus.z,eligible)){notice="完了 "+run.LastElapsed.ToString("0.00")+"秒 / ベスト "+run.Last.best.ToString("0.00")+"秒";if(run.Last.reward>0)notice+=" / 累計報酬 "+run.Last.reward;PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(run.Save()));PlayerPrefs.Save();}
+            if(!(player.settings&&player.settings.ModalFreeze)&&run.Tick(dt,mode,focus.x,focus.y,-focus.z,eligible)){notice="完了 "+run.LastElapsed.ToString("0.00")+"秒 / ベスト "+run.Last.best.ToString("0.00")+"秒";if(run.Last.reward>0)notice+=" / 累計報酬 "+run.Last.reward;PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(run.Save()));PlayerPrefs.Save();}
             if(traffic.Simulation!=null)police.Tick(dt,eligible&&mode=="land",new Pose(focus.x,-focus.z,driver.SourceYaw),driver.Speed,traffic.Simulation);
             traffic.ActivityTarget=run.Target==null?(Pose?)null:new Pose(run.Target.x,run.Target.z);
             accumulator+=dt;float interval=quality==0?.16f:quality==1?.08f:.05f;

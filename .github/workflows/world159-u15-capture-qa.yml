@@ -1,0 +1,38 @@
+name: WORLD159 U15 original history and capture plan QA
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/U15/**'
+      - 'unity/Assets/Resources/World159/U15/**'
+      - 'original-u15/source-capture-proof.json'
+      - 'original-u15/tests/**'
+      - '.github/workflows/world159-u15-capture-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - run: |
+          set -euo pipefail
+          dotnet run --project original-u15/tests/CaptureQA.csproj -c Release | tee u15-qa.log
+          grep -q WORLD159_U15_CAPTURE_QA_PASS u15-qa.log
+      - run: |
+          python - <<'PY'
+          import json,pathlib,hashlib,struct
+          p=pathlib.Path("unity/Assets/Resources/World159/U15/History")
+          d=json.loads((p/"history.json").read_text())
+          assert len(d["slides"])==34 and len(d["boot"])==8
+          for r in d["slides"]+d["boot"]:
+              b=(p/(r["id"]+".bytes")).read_bytes()
+              assert hashlib.sha256(b).hexdigest()==r["pngSha"]
+              assert b[:8]==b'\x89PNG\r\n\x1a\n'
+              assert struct.unpack(">II",b[16:24])==(r["width"],r["height"])
+          print("WORLD159_U15_HISTORY_ASSETS_PASS 42 source-derived photos")
+          PY

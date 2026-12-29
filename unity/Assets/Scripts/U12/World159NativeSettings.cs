@@ -14,7 +14,10 @@ namespace World159.U12 {
         public bool Ready{get;private set;}public bool Open{get;private set;}
         public bool SuppressGameHud=>Ready&&(Open||hudHidden||captureFrame);
         public bool HistoryOpen=>history!=null&&history.Open;
-        World159.U15.World159HistoryGallery history;
+        World159.U15.World159HistoryGallery history;World159.U15.World159CaptureController capture;
+        bool capturePanelOpen;
+        public bool CaptureBusy=>capture&&capture.Busy;
+        public bool ModalFreeze=>HistoryOpen||CaptureBusy;
         public bool ShouldCenterCamera=>Ready&&model.Bool("autoCam")&&Time.unscaledTime-lastLook>.65f;
         public float MoveOpacity=>Opacity("move",Driving);public float RideOpacity=>Opacity("quick",Driving);public float MapOpacity=>Opacity("map",Driving);
         const string Key="world159.native.settings.v1";
@@ -109,7 +112,7 @@ namespace World159.U12 {
                     if(section!=spec.section){section=spec.section;rows.Add(new Row{heading=section,y=y,h=34});y+=34;}
                     rows.Add(new Row{spec=spec,y=y,h=64});y+=64;
                 }
-                contentHeight=y+18;startedAt=Time.unscaledTime;history=new World159.U15.World159HistoryGallery();Ready=true;ApplyAll();
+                contentHeight=y+18;startedAt=Time.unscaledTime;history=new World159.U15.World159HistoryGallery();capture=gameObject.AddComponent<World159.U15.World159CaptureController>();capture.Initialize(player);Ready=true;ApplyAll();
             }catch(Exception e){Ready=false;Debug.LogException(e);enabled=false;}
         }
         void Notice(string value){notice=value;noticeUntil=Time.unscaledTime+4;}
@@ -180,7 +183,7 @@ namespace World159.U12 {
             if(model.Set(s.id,v)){Apply(s);Save();}
         }
         static bool SteeringSetting(string id)=>id=="viewSteering117"||id=="pitchSense118"||id=="pitchDead118";
-        bool Available(SourceControl s)=>s.adapter!="pending"||s.id=="historyMenu118"&&history!=null&&history.Ready||(SteeringSetting(s.id)||s.id=="reset117")&&player&&player.driver||environment&&environment.Ready&&(s.id=="p4RaceStart"||s.id=="p4-weather"||s.id=="p4-time"||s.id=="p4-effects"||s.id=="p4-camera");
+        bool Available(SourceControl s)=>s.adapter!="pending"||(s.id=="captureStart59"||s.id=="compareSettings61")&&capture&&capture.Ready||s.id=="historyMenu118"&&history!=null&&history.Ready||(SteeringSetting(s.id)||s.id=="reset117")&&player&&player.driver||environment&&environment.Ready&&(s.id=="p4RaceStart"||s.id=="p4-weather"||s.id=="p4-time"||s.id=="p4-effects"||s.id=="p4-camera");
         void Action(SourceControl s){
             switch(s.id){
               case "historyMenu118":if(history!=null&&history.Begin()){pointerDown=false;pointerId=-99;ignoreRelease=false;}else Notice("元の開発写真が未取得です");break;
@@ -191,13 +194,38 @@ namespace World159.U12 {
                 if(player.activities&&player.activities.StartSelected())Close();else Notice("乗車して屋外へ出てから開始してください");break;
               case "activityStop62":if(player.activities){player.activities.StopSelected();Notice("自由探索");}break;
               case "hud117":hudHidden=!hudHidden;Close();break;
-              case "testCapture60":case "photo117":StartCoroutine(Capture());break;
+              case "captureStart59":StartCapture("all");break;
+              case "compareSettings61":StartCapture("compare");break;
+              case "testCapture60":case "photo117":StartCapture("test");break;
             }
         }
-        IEnumerator Capture(){
-            captureFrame=true;yield return new WaitForEndOfFrame();
-            string file=Path.Combine(Application.persistentDataPath,"WORLD159_"+DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")+".png");
-            ScreenCapture.CaptureScreenshot(Path.GetFileName(file));captureFrame=false;Notice("撮影要求: "+Path.GetFileName(file));
+        void StartCapture(string mode){
+            if(!capture){Notice("撮影装置の準備が必要です");return;}
+            if(capture.Begin(mode)){capturePanelOpen=true;pointerDown=false;pointerId=-99;ignoreRelease=false;}
+            else Notice(capture.Status);
+        }
+        Rect CaptureBox(){var s=Safe();return new Rect(s.center.x-230*K,s.center.y-90*K,460*K,180*K);}
+        Rect CaptureCancel(){var p=CaptureBox();return new Rect(p.xMax-130*K,p.yMax-50*K,120*K,40*K);}
+        Rect CaptureCopy(){var p=CaptureBox();return new Rect(p.x+10*K,p.yMax-50*K,230*K,40*K);}
+        void CaptureInput(){
+            if(Input.GetKeyDown(KeyCode.Escape)){if(capture.Busy)capture.Cancel();else capturePanelOpen=false;return;}
+            Vector2? pressed=null;
+            for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){pressed=Point(t.position);break;}}
+            if(Input.touchCount==0&&Input.GetMouseButtonDown(0))pressed=Point(Input.mousePosition);
+            if(!pressed.HasValue)return;
+            if(CaptureCancel().Contains(pressed.Value)){if(capture.Busy)capture.Cancel();else capturePanelOpen=false;}
+            else if(!capture.Busy&&!string.IsNullOrEmpty(capture.LastZip)&&CaptureCopy().Contains(pressed.Value))GUIUtility.systemCopyBuffer=capture.LastZip;
+        }
+        void DrawCapture(){
+            Fill(Safe(),new Color(0,0,0,.8f));var p=CaptureBox();float k=K;
+            Fill(p,new Color(.04f,.085f,.115f,1));GUI.Label(new Rect(p.x+12*k,p.y+4*k,p.width-24*k,30*k),"自動撮影",title);
+            var desc=new GUIStyle(label){wordWrap=true,alignment=TextAnchor.UpperLeft};
+            GUI.Label(new Rect(p.x+12*k,p.y+36*k,p.width-24*k,55*k),capture.Status,desc);
+            var track=new Rect(p.x+12*k,p.y+91*k,p.width-24*k,15*k);Fill(track,new Color(.18f,.28f,.32f,1));
+            float f=capture.Planned>0?(float)capture.Completed/capture.Planned:0;Fill(new Rect(track.x,track.y,track.width*Mathf.Clamp01(f),track.height),new Color(.18f,.69f,.72f,1));
+            GUI.Label(new Rect(p.x+12*k,p.y+108*k,p.width-24*k,20*k),capture.Completed+" / "+capture.Planned+"  ·  成功 "+capture.Success,small);
+            if(!capture.Busy&&!string.IsNullOrEmpty(capture.LastZip))Bar(CaptureCopy(),"ZIP 保存先をコピー",true);
+            Bar(CaptureCancel(),capture.Busy?"キャンセル":"閉じる");
         }
         Rect Panel()=>Actual("settingsPanel",Driving);
         Rect Content(){var p=Panel();float k=K;return new Rect(p.x+10*k,p.y+56*k,p.width-20*k,p.height-66*k);}
@@ -248,6 +276,7 @@ namespace World159.U12 {
         void Update(){
             if(!Ready)return;AdaptGraphics();history?.Tick();
             if(HistoryOpen){UpdateHistoryInput();return;}
+            if(capturePanelOpen){CaptureInput();return;}
             if(!Open){
                 if(Input.GetKeyDown(KeyCode.F10)&&!captureFrame){SyncLive();Open=true;scroll=0;picker=null;layoutOpen=false;ignoreRelease=false;}
                 return;
@@ -395,6 +424,7 @@ namespace World159.U12 {
         void OnGUI(){
             if(!Ready||captureFrame||Event.current.type!=EventType.Repaint)return;Style();GUI.depth=-250;
             if(HistoryOpen){DrawHistory();return;}
+            if(capturePanelOpen){DrawCapture();return;}
             if(layoutOpen){DrawLayout();return;}
             if(Open)DrawPanel();else if(!(player.parking&&(player.parking.MenuOpen||player.parking.Following)||player.activities&&player.activities.MenuOpen||player.driver&&player.driver.traffic&&player.driver.traffic.MapOpen))Bar(Actual("settingsButton",Driving),"設定",false,true,Opacity("settingsButton",Driving));
             if(!hudHidden&&!Open&&(model.Bool("debugToggle62")||model.Bool("trafficDebug55"))){var area=Safe();var d=player.driver;var t=d?d.traffic:null;var a=player.activities;var r=new Rect(area.x+10*K,area.y+79*K,370*K,95*K);Fill(r,new Color(.04f,.08f,.11f,.83f));string info="";if(model.Bool("debugToggle62")){info="接触 "+(d?d.CollisionHits:0)+" · "+(d?d.LastCollision:"なし");if(t)info+="\n"+t.DebugSummary;if(a)info+="\n"+a.DebugSummary;}if(model.Bool("trafficDebug55")&&t)info+="\n"+t.SignalDebugSummary;var debugStyle=new GUIStyle(small){wordWrap=true,alignment=TextAnchor.UpperLeft};GUI.Label(new Rect(r.x+6*K,r.y+4*K,r.width-12*K,r.height-8*K),info,debugStyle);}
