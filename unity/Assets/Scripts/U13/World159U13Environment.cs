@@ -64,6 +64,7 @@ namespace World159.U13 {
         }catch(Exception e){Debug.LogException(e);enabled=false;}
     }
     public void Configure(string weather,string time,string amount,string vibration,string tier){requestWeather=weather;requestTime=time;effects=amount;cameraEffects=vibration;quality=tier;}
+    public void CancelRace(){if(Ready&&race.Armed)race.Arm();finishUntil=0;raceText="";}
     public bool ToggleRace(){if(!Ready)return false;race.Arm();finishUntil=0;raceText=race.Armed?"スタートへ":"中止";return true;}
     Mesh Torus(){
         const int ring=28,tube=6;var v=new Vector3[(ring+1)*(tube+1)];var tris=new int[ring*tube*6];int n=0;

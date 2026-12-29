@@ -14,6 +14,11 @@ namespace World159.U04 {
         public bool InPassenger, AtHouse;
         public string ParkingState="ready";
         public LiftPhase Phase=LiftPhase.Idle;
+        // Explicit initial-position reset, not an alternate route between scenes.
+        public void ResetSpawn(){
+            WalkFloor=PassengerY=From=To=Clock=0;T=Door=1;
+            InPassenger=AtHouse=false;Phase=LiftPhase.Idle;
+        }
     }
     public static class GarageRules {
         public const double HouseLevel=6.106, Radius=.2, WalkSpeed=1.85, RunSpeed=5.0, JumpPeak=1.05, JumpDuration=1.08;

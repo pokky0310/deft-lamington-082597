@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+ <ItemGroup>
+ <Compile Include="Program.cs" />
+ <Compile Include="../../unity/Assets/Scripts/U14/World159ViewSteeringRules.cs" Link="Rules.cs" />
+ <Compile Include="../../unity/Assets/Scripts/U04/World159GarageRules.cs" Link="GarageRules.cs" />
+ <Compile Include="../../unity/Assets/Scripts/U07/World159NexusRules.cs" Link="NexusRules.cs" />
+ </ItemGroup>
+</Project>

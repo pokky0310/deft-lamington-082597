@@ -24,6 +24,11 @@ namespace World159.U07 {
                 var asset=Resources.Load<TextAsset>("World159/U07/water-grid");if(!asset)throw new InvalidOperationException("Original water sample missing");water=new World159WaterGrid(asset.bytes);Ready=water.WetSamples==22586;if(!Ready)throw new InvalidOperationException("Water sample inventory mismatch");
             }catch(Exception e){Ready=false;Status="変形データを確認できません";Debug.LogException(e);}
         }
+        public void ResetGaragePose(){
+            target=NexusMode.Land;flight=flightStart=flightEnd=vertical=landingY=landingStartY=roll=pitch=Depth=0;
+            landing=seaLaunch=surfacing=false;liftInput=0;Status="";
+            if(rig&&rig.Ready)rig.ResetGaragePose();
+        }
         public void SetLift(float value){liftInput=Mathf.Clamp(value,-1,1);}
         public void Visual(float dt,bool park){
             if(!Ready)return;clock+=dt;rig.Tick(target,dt,park);

@@ -1,0 +1,37 @@
+name: WORLD159 U14 steering and reset source QA
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/U14/**'
+      - 'unity/Assets/Scripts/U04/**'
+      - 'unity/Assets/Scripts/U05/**'
+      - 'unity/Assets/Scripts/U07/**'
+      - 'unity/Assets/Scripts/U12/**'
+      - 'original-control-audit/tests/**'
+      - '.github/workflows/world159-u14-controls-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - run: node original-control-audit/tests/oracle.mjs
+      - run: |
+          set -euo pipefail
+          dotnet run --project original-control-audit/tests/ControlQA.csproj -c Release | tee u14-qa.log
+          grep -q WORLD159_U14_CORE_QA_PASS u14-qa.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-U14-controls-QA
+          path: |
+            original-control-audit/tests/oracle.json
+            u14-qa.log

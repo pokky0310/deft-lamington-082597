@@ -86,6 +86,11 @@ namespace World159.U12 {
             var r=MoveRect();r.xMin-=16*K;r.xMax+=16*K;r.yMin-=16*K;r.yMax+=16*K;return r.Contains(p);
         }
         public Rect MapRect(Rect fallback)=>Ready?Actual("map",Driving):fallback;
+        public bool ViewSteering=>Ready&&model.Bool("viewSteering117");
+        public void SteeringDrag(World159.U14.ViewSteeringState state,Vector2 delta,double currentYaw,bool touch,float width){
+            if(!Ready)return;lastLook=Time.unscaledTime;
+            state.Drag(delta.x,delta.y,currentYaw,model.Number("sensitivity"),model.Number("pitchSense118"),model.Number("pitchDead118"),model.Bool("cameraX83"),model.Bool("cameraY83"),touch,width);
+        }
         public Vector2 AdjustLook(Vector2 delta){
             if(!Ready)return delta;lastLook=Time.unscaledTime;float gain=model.Number("sensitivity")/12f;
             return new Vector2(delta.x*gain*(model.Bool("cameraX83")?-1:1),delta.y*gain*(model.Bool("cameraY83")?-1:1));
@@ -150,7 +155,7 @@ namespace World159.U12 {
               case "activity":ApplyActivities();break;
               case "marine":ApplyMarine();break;
               case "audio":AudioListener.volume=model.Number("p4-volume");break;
-              case "pending":if(Available(spec))ApplyEnvironment();break;
+              case "pending":if(SteeringSetting(spec.id)){if(player.driver)player.driver.ResetViewSteering();}else if(Available(spec))ApplyEnvironment();break;
             }
         }
         void SyncLive(){
@@ -172,9 +177,11 @@ namespace World159.U12 {
             }
             if(model.Set(s.id,v)){Apply(s);Save();}
         }
-        bool Available(SourceControl s)=>s.adapter!="pending"||environment&&environment.Ready&&(s.id=="p4RaceStart"||s.id=="p4-weather"||s.id=="p4-time"||s.id=="p4-effects"||s.id=="p4-camera");
+        static bool SteeringSetting(string id)=>id=="viewSteering117"||id=="pitchSense118"||id=="pitchDead118";
+        bool Available(SourceControl s)=>s.adapter!="pending"||(SteeringSetting(s.id)||s.id=="reset117")&&player&&player.driver||environment&&environment.Ready&&(s.id=="p4RaceStart"||s.id=="p4-weather"||s.id=="p4-time"||s.id=="p4-effects"||s.id=="p4-camera");
         void Action(SourceControl s){
             switch(s.id){
+              case "reset117":if(player.ResetToSpawn()){if(environment)environment.CancelRace();Close();}else Notice("駐車・納車が完了してから初期位置へ戻してください");break;
               case "p4RaceStart":if(environment&&environment.ToggleRace())Close();break;
               case "layoutOpen43":OpenLayout();break;
               case "activityStart62":

@@ -39,6 +39,7 @@ namespace World159.U07 {
             var mf=go.AddComponent<MeshFilter>();var mr=go.AddComponent<MeshRenderer>();mr.sharedMaterials=mats.ToArray();mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             mesh.vertices=verts;mesh.subMeshCount=2;mesh.SetTriangles(main,0);mesh.SetTriangles(accents,1);mf.sharedMesh=mesh;meshes.Add(mesh);vertices.Add(verts);
         }
+        public void ResetGaragePose(){if(!Ready)return;State=new NexusMorph();Tick(NexusMode.Land,0,true);}
         public void Tick(NexusMode mode,double dt,bool park){
             if(!Ready)return;State.Update(mode,dt,park);
             for(int i=0;i<nodes.Length;i++){var t=nodes[i];var p=State.Pose(data.nodes[i]);

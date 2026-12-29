@@ -64,7 +64,26 @@ namespace World159.U04 {
         void Notice(string value){message=value;messageTime=3f;}
         Vector3 Local(Vector3 world)=>new Vector3(world.x-origin.x,world.y-origin.y,origin.z-world.z);
         Vector3 World(Vector3 local)=>origin+new Vector3(local.x,local.y,-local.z);
-        void Look(Vector2 delta){if(settings)delta=settings.AdjustLook(delta);if(driver&&driver.Mounted)driver.Look(delta.x*.16f);else yaw=Mathf.Repeat(yaw+delta.x*.16f+180f,360f)-180f;pitch=Mathf.Clamp(pitch+delta.y*.13f,-88.9f,88.9f);}
+        Vector2 lastMousePosition;bool mouseLook;
+        void StopViewSteering(){mouseLook=false;if(driver){driver.ResetViewSteering();driver.LiftInput(0);}}
+        void ReleaseViewGesture(){if(driver)driver.ViewSteering.Release();}
+        bool SteeringEnabled=>settings&&settings.ViewSteering&&driver&&driver.CanViewSteer;
+        void Look(Vector2 delta,bool touch=false){
+            if(SteeringEnabled){
+                // Normalize iPhone physical pixels to logical landscape design pixels.
+                float scale=touch?Mathf.Max(.01f,Screen.width/844f):1;
+                settings.SteeringDrag(driver.ViewSteering,delta/scale,driver.SourceYaw,touch,Screen.width/scale);return;
+            }
+            if(settings)delta=settings.AdjustLook(delta);if(driver&&driver.Mounted)driver.Look(delta.x*.16f);else yaw=Mathf.Repeat(yaw+delta.x*.16f+180f,360f)-180f;pitch=Mathf.Clamp(pitch+delta.y*.13f,-88.9f,88.9f);}
+        public bool ResetToSpawn(){
+            if(!ready||!driver||!driver.ResetToSpawn()){Notice("駐車・納車が完了してから初期位置へ戻してください");return false;}
+            StopViewSteering();pendingDestination=null;state.ResetSpawn();feet=source.Spawn;
+            velocity=Vector3.zero;move=stick=Vector2.zero;moveFinger=lookFinger=runFinger=brakeFinger=upFinger=downFinger=-1;
+            run=brakeHeld=queuedJump=false;jumpTime=-1;stance=viewMode=0;crouch=prone=0;
+            yaw=180;pitch=12.6f;player.position=feet;player.rotation=Quaternion.Euler(0,yaw,0);avatar.Visible=true;
+            garageRoot.SetActive(true);if(residenceRoot)residenceRoot.SetActive(false);PoseLift();SetAreaLighting(false);
+            if(activities)activities.StopSelected();Notice("初期位置へ戻りました");return true;
+        }
         bool StepTo(Vector3 next){
             if(driver&&driver.Outdoor){if(driver.TryWalk(feet,next,out var p0)){feet=p0;return true;}return false;}
             Vector3 p=Local(next);var f=GarageRules.Ground(state,p.x,p.y,p.z);
@@ -141,7 +160,7 @@ namespace World159.U04 {
             if(!ready)return;
             if(!World159.Performance.World159PerformanceProbe.IsPlayable&&(!settings||settings.Ready))World159.Performance.World159PerformanceProbe.MarkPlayable();
             float dt=Mathf.Min(Time.deltaTime,.1f);
-            if((settings&&settings.Open)||(driver&&driver.traffic&&driver.traffic.MapOpen)||(activities&&activities.MenuOpen)||(parking&&(parking.MenuOpen||parking.Following))){modalInput=true;if(parking&&(parking.MenuOpen||parking.Following))parking.HandleMenuInput();if(activities&&activities.MenuOpen)activities.HandleMenuInput();move=stick=Vector2.zero;moveFinger=lookFinger=runFinger=brakeFinger=upFinger=downFinger=-1;if(driver)driver.LiftInput(0);run=false;brakeHeld=true;velocity=Vector3.zero;}else{if(modalInput){modalInput=false;brakeHeld=false;brakeFinger=-1;}ReadInput();}if(settings&&settings.ShouldCenterCamera&&lookFinger<0&&!modalInput)pitch=Mathf.Lerp(pitch,12.6f,1-Mathf.Exp(-.75f*dt));if(!residenceRoot&&(Local(feet).z>35||driver&&driver.WantsResidence))EnsureResidence();messageTime=Mathf.Max(0,messageTime-dt);
+            if((settings&&settings.Open)||(driver&&driver.traffic&&driver.traffic.MapOpen)||(activities&&activities.MenuOpen)||(parking&&(parking.MenuOpen||parking.Following))){modalInput=true;StopViewSteering();if(parking&&(parking.MenuOpen||parking.Following))parking.HandleMenuInput();if(activities&&activities.MenuOpen)activities.HandleMenuInput();move=stick=Vector2.zero;moveFinger=lookFinger=runFinger=brakeFinger=upFinger=downFinger=-1;if(driver)driver.LiftInput(0);run=false;brakeHeld=true;velocity=Vector3.zero;}else{if(modalInput){modalInput=false;brakeHeld=false;brakeFinger=-1;}ReadInput();}if(settings&&settings.ShouldCenterCamera&&lookFinger<0&&!modalInput&&!SteeringEnabled)pitch=Mathf.Lerp(pitch,12.6f,1-Mathf.Exp(-.75f*dt));if(!residenceRoot&&(Local(feet).z>35||driver&&driver.WantsResidence))EnsureResidence();messageTime=Mathf.Max(0,messageTime-dt);
             if(driver){
                 driver.Tick(dt,move,brakeHeld||Input.GetKey(KeyCode.Space),feet);
                 if(driver.Mounted){
@@ -226,20 +245,31 @@ namespace World159.U04 {
             if(driver&&Input.GetKeyDown(KeyCode.P))ToggleRide();if(driver&&Input.GetKeyDown(KeyCode.E)&&driver.Mounted&&!driver.Outdoor){driver.Depart();Notice(driver.Status);}
             if(driver&&driver.Mounted&&driver.Outdoor&&driver.MorphAvailable){if(Input.GetKeyDown(KeyCode.F)){driver.ToggleFlight();Notice(driver.Status);}if(Input.GetKeyDown(KeyCode.B)){driver.ToggleSea();Notice(driver.Status);}if(Input.GetKeyDown(KeyCode.G)){driver.ToggleDive();Notice(driver.Status);}}if(Input.GetKeyDown(KeyCode.Space)&&(!driver||!driver.Mounted))queuedJump=true;if(Input.GetKeyDown(KeyCode.C))stance=stance==1?0:1;if(Input.GetKeyDown(KeyCode.Z))stance=stance==2?0:2;if(Input.GetKeyDown(KeyCode.V))viewMode=(viewMode+1)%3;
             if(state.InPassenger){if(Input.GetKeyDown(KeyCode.Alpha1))SelectFloor(GarageRules.HouseLevel);if(Input.GetKeyDown(KeyCode.Alpha2))SelectFloor(0);if(Input.GetKeyDown(KeyCode.Alpha3))SelectFloor(-12);if(Input.GetKeyDown(KeyCode.Alpha4))SelectFloor(-20);}
+            if(driver)driver.SyncViewSteering(settings&&settings.ViewSteering);
             if(Input.touchCount>0){
+                if(mouseLook){mouseLook=false;ReleaseViewGesture();}
                 for(int i=0;i<Input.touchCount;i++){
                     Touch t=Input.GetTouch(i);Vector2 p=GuiPoint(t.position);
-                    if(t.phase==TouchPhase.Began){if(settings&&settings.TryOpen(p))continue;if(driver&&driver.traffic&&driver.traffic.ConsumeMapTouch(p))continue;if(ButtonDown(p,t.fingerId))continue;if((settings&&settings.Ready?settings.MoveTouch(p):p.x<Screen.width*.36f&&p.y>Screen.height*.40f)&&moveFinger<0){moveFinger=t.fingerId;stickStart=p;stick=Vector2.zero;}else if(lookFinger<0&&p.x>=Screen.width*.36f)lookFinger=t.fingerId;}
-                    if(t.phase==TouchPhase.Moved){if(t.fingerId==moveFinger)stick=Vector2.ClampMagnitude((p-stickStart)/(settings&&settings.Ready?Mathf.Max(20,settings.MoveRect().width*.58f):65f),1);else if(t.fingerId==lookFinger)Look(t.deltaPosition);}
-                    if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger){moveFinger=-1;stick=Vector2.zero;}if(t.fingerId==lookFinger)lookFinger=-1;if(t.fingerId==runFinger){runFinger=-1;run=false;}if(t.fingerId==brakeFinger){brakeFinger=-1;brakeHeld=false;}if(t.fingerId==upFinger)upFinger=-1;if(t.fingerId==downFinger)downFinger=-1;}
+                    if(t.phase==TouchPhase.Began){if(settings&&settings.TryOpen(p))continue;if(driver&&driver.traffic&&driver.traffic.ConsumeMapTouch(p))continue;if(ButtonDown(p,t.fingerId))continue;if((settings&&settings.Ready?settings.MoveTouch(p):p.x<Screen.width*.36f&&p.y>Screen.height*.40f)&&moveFinger<0){moveFinger=t.fingerId;stickStart=p;stick=Vector2.zero;}else if(lookFinger<0&&p.x>=Screen.width*.36f){lookFinger=t.fingerId;ReleaseViewGesture();}}
+                    if(t.phase==TouchPhase.Moved){if(t.fingerId==moveFinger)stick=Vector2.ClampMagnitude((p-stickStart)/(settings&&settings.Ready?Mathf.Max(20,settings.MoveRect().width*.58f):65f),1);else if(t.fingerId==lookFinger)Look(t.deltaPosition,true);}
+                    if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger){moveFinger=-1;stick=Vector2.zero;}if(t.fingerId==lookFinger){lookFinger=-1;ReleaseViewGesture();}if(t.fingerId==runFinger){runFinger=-1;run=false;}if(t.fingerId==brakeFinger){brakeFinger=-1;brakeHeld=false;}if(t.fingerId==upFinger)upFinger=-1;if(t.fingerId==downFinger)downFinger=-1;}
                 }
                 if(moveFinger>=0)move=new Vector2(stick.x,-stick.y);
             }else{
-                moveFinger=lookFinger=runFinger=-1;stick=Vector2.zero;run=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
+                if(lookFinger>=0)ReleaseViewGesture();moveFinger=lookFinger=runFinger=-1;stick=Vector2.zero;run=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
                 if(Input.GetMouseButtonDown(0)){var p=GuiPoint(Input.mousePosition);if(settings&&settings.TryOpen(p)){}else if(!driver||!driver.traffic||!driver.traffic.ConsumeMapTouch(p))ButtonDown(p,-2);}if(Input.GetMouseButtonUp(0)){brakeHeld=false;brakeFinger=upFinger=downFinger=-1;}
-                if(Input.GetMouseButton(1))Look(new Vector2(Input.GetAxis("Mouse X"),Input.GetAxis("Mouse Y"))*10f);
+                if(Input.GetMouseButton(1)){
+                    Vector2 pos=Input.mousePosition;
+                    if(SteeringEnabled){if(mouseLook)Look(pos-lastMousePosition);else ReleaseViewGesture();}
+                    else Look(new Vector2(Input.GetAxis("Mouse X"),Input.GetAxis("Mouse Y"))*10f);
+                    lastMousePosition=pos;mouseLook=true;
+                }else if(mouseLook){mouseLook=false;ReleaseViewGesture();}
             }
-            if(driver)driver.LiftInput((Input.GetKey(KeyCode.E)||upFinger!=-1?1:0)-(Input.GetKey(KeyCode.Q)||downFinger!=-1?1:0));
+            if(driver){
+                bool up=Input.GetKey(KeyCode.E)||upFinger!=-1,down=Input.GetKey(KeyCode.Q)||downFinger!=-1;
+                double explicitLift=(up?1:0)-(down?1:0);
+                driver.LiftInput((float)(SteeringEnabled?driver.ViewSteering.ResolveLift(explicitLift,up||down):explicitLift));
+            }
             move=Vector2.ClampMagnitude(move,1);
         }
         void OnGUI(){
@@ -259,7 +289,8 @@ namespace World159.U04 {
             var moveRect=settings&&settings.Ready?settings.MoveRect():new Rect(Safe().x+26,Screen.height-Safe().yMin-139,112,112);var center=moveFinger>=0?stickStart:moveRect.center;float stickHalf=moveRect.width*.5f,stickAlpha=settings?settings.MoveOpacity:1;GUI.color=new Color(.1f,.18f,.23f,.48f*stickAlpha);GUI.DrawTexture(new Rect(center.x-stickHalf,center.y-stickHalf,stickHalf*2,stickHalf*2),pixel);GUI.color=new Color(.8f,.92f,.95f,.78f*stickAlpha);Vector2 knob=center+stick*stickHalf;float knobHalf=stickHalf*.32f;GUI.DrawTexture(new Rect(knob.x-knobHalf,knob.y-knobHalf,knobHalf*2,knobHalf*2),pixel);GUI.color=Color.white;
             GUI.DrawTexture(new Rect(Screen.width*.5f-2,Screen.height*.5f-2,4,4),pixel);
         }
-        void OnApplicationFocus(bool focused){if(!focused){moveFinger=lookFinger=runFinger=upFinger=downFinger=-1;if(driver)driver.LiftInput(0);move=stick=Vector2.zero;run=false;brakeHeld=false;brakeFinger=-1;velocity=Vector3.zero;}}
+        void OnApplicationPause(bool paused){if(paused)StopViewSteering();}
+        void OnApplicationFocus(bool focused){if(!focused){StopViewSteering();moveFinger=lookFinger=runFinger=upFinger=downFinger=-1;if(driver)driver.LiftInput(0);move=stick=Vector2.zero;run=false;brakeHeld=false;brakeFinger=-1;velocity=Vector3.zero;}}
         void OnDestroy(){SceneManager.sceneLoaded-=SceneLoaded;avatar?.Dispose();if(pixel)Destroy(pixel);}
     }
 }

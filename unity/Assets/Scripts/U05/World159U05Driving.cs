@@ -10,6 +10,16 @@ namespace World159.U05 {
         public World159U05World world;public GameObject car;
         public World159.U06.World159U06Traffic traffic;
         public World159.U07.World159U07Vehicle morph;public World159.U10.World159U10Fleet fleet;
+        readonly World159.U14.ViewSteeringState viewSteering=new World159.U14.ViewSteeringState();
+        public World159.U14.ViewSteeringState ViewSteering=>viewSteering;
+        NexusMode steeringMode;bool steeringModeKnown;
+        public bool CanViewSteer=>Mounted&&Outdoor&&MorphAvailable&&!morph.Transforming&&morph.Special&&morph.Mode!=NexusMode.Land;
+        public bool ViewSteeringActive=>CanViewSteer&&viewSteering.TargetYaw.HasValue;
+        public void ResetViewSteering(){viewSteering.Reset();steeringModeKnown=false;}
+        public void SyncViewSteering(bool enabled){
+            if(!enabled||!CanViewSteer){ResetViewSteering();return;}
+            if(!steeringModeKnown||steeringMode!=morph.Mode){viewSteering.Reset();steeringMode=morph.Mode;steeringModeKnown=true;}
+        }
         public bool LandDriving=>!MorphAvailable||!morph.Special;
         public bool MorphAvailable=>morph&&morph.Ready&&(!fleet||fleet.IsNexus);
         public void LiftInput(float v){if(morph)morph.SetLift(v);}
@@ -73,6 +83,17 @@ namespace World159.U05 {
             Mounted=true;Speed=0;Status="乗車";
             if(Phase==DrivePhase.Garage){world.RequestCore();heading=yaw;Status="出庫ルートを準備中";}
             return true;
+        }
+        // Original spawn145 returns the player and current car to B1. Do not interrupt fleet transactions.
+        public bool CanResetToSpawn=>initialized&&(!fleet||fleet.CanRide&&!fleet.MenuOpen&&!fleet.Following);
+        public bool ResetToSpawn(){
+            if(!CanResetToSpawn)return false;
+            ResetViewSteering();Speed=age=0;yaw=heading=-Math.PI/2;armed=false;
+            Phase=DrivePhase.Garage;Mounted=false;activeLift=DrivingRules.LowerLevel;
+            if(morph)morph.ResetGaragePose();
+            transfer.gameObject.SetActive(false);transfer.Lift(activeLift);
+            car.transform.SetPositionAndRotation(mechanics.CarSpawn,mechanics.CarRotation);car.SetActive(true);
+            world.Visible(false);Status="初期位置へ戻りました";return true;
         }
         public void ResetGaragePose(){if(Phase!=DrivePhase.Garage||Mounted||!initialized)return;Speed=0;yaw=heading=-Math.PI/2;car.transform.SetPositionAndRotation(mechanics.CarSpawn,mechanics.CarRotation);}
         public bool Depart(){
@@ -161,7 +182,15 @@ namespace World159.U05 {
             if(MorphAvailable)morph.Visual(dt,!Outdoor);
             if(!Mounted)return;if(Transferring)Transfer(dt);
             else if(Outdoor){
-                if(MorphAvailable&&morph.Special){double speed=Speed;morph.Move(dt,move,brake,ref speed,ref yaw);Speed=speed;Status=morph.Status;}
+                if(MorphAvailable&&morph.Special){
+                    if(ViewSteeringActive){
+                        double nextYaw=viewSteering.Step(yaw,World159.U14.ViewSteeringState.Rate(morph.Mode==NexusMode.Air?"air":morph.Mode==NexusMode.Sea?"sea":"dive"),dt);
+                        if(morph.Rotate(nextYaw))yaw=nextYaw;
+                        move.x*=.35f;
+                    }
+                    double before=yaw,speed=Speed;morph.Move(dt,move,brake,ref speed,ref yaw);
+                    if(ViewSteeringActive)viewSteering.TrackManual(World159.U14.ViewSteeringState.Wrap(yaw-before));Speed=speed;Status=morph.Status;
+                }
                 else Drive(dt,move,brake);
             }
         }
@@ -170,6 +199,10 @@ namespace World159.U05 {
             if(!Mounted)return;Vector3 o=car.transform.position;
             if(Phase==DrivePhase.LinkOut||Phase==DrivePhase.LinkIn){cam.transform.position=o+new Vector3(9,5,10);cam.transform.LookAt(o+Vector3.up*.8f);return;}
             Quaternion r=Rotation(yaw);Vector3 forward=r*Vector3.back;
+            if(ViewSteeringActive){
+                pitch=(float)(((morph.Mode==NexusMode.Dive?.12:.22)-viewSteering.Pitch)*Mathf.Rad2Deg);
+                if(mode!=1)forward=Rotation(viewSteering.TargetYaw.Value)*Vector3.back;
+            }
             // Preserve U06 garage framing and all non-NEXUS vehicle cameras.
             if(!MorphAvailable||!Outdoor){
                 if(mode==1){cam.transform.position=o+r*new Vector3(.35f,1.06f,-.48f);cam.transform.rotation=Quaternion.LookRotation(forward,Vector3.up)*Quaternion.Euler(pitch,0,0);return;}
