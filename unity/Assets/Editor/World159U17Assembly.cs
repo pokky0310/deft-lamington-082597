@@ -50,8 +50,9 @@ namespace World159.Editor {
    EditorSceneManager.OpenScene(World159Boot.BootPath);AssetDatabase.SaveAssets();
   }
   [MenuItem("WORLD159/U17/Assemble verified source project")]
-  public static void Assemble(){
-   if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+  public static void Assemble(){AssembleCore();}
+  public static bool AssembleCore(){
+   if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return false;
    try{
     Preflight();
     if(!File.Exists(World159Boot.BootPath)){
@@ -60,10 +61,10 @@ namespace World159.Editor {
      if(start>0)EditorSceneManager.OpenScene(paths[start-1]);
      for(int i=start;i<builders.Length;i++){Debug.Log("WORLD159 U17 assemble "+paths[i]);builders[i]();Require(File.Exists(paths[i]),"Stage did not save: "+paths[i]);}
     }
-    VerifyAssembly();SaveResult("EDITOR_SCENES_ASSEMBLED");Debug.Log("WORLD159_U17_EDITOR_ASSEMBLED. Play to measure actual rendering.");
+    VerifyAssembly();SaveResult("EDITOR_SCENES_ASSEMBLED");Debug.Log("WORLD159_U17_EDITOR_ASSEMBLED. Play to measure actual rendering.");return true;
    }catch(Exception e){SaveResult("EDITOR_ASSEMBLY_FAILED",e.ToString());throw;}
   }
-  public static void BatchAssemble(){try{Assemble();EditorApplication.Exit(0);}catch(Exception e){Debug.LogException(e);EditorApplication.Exit(1);}}
+  public static void BatchAssemble(){try{if(!AssembleCore())throw new InvalidOperationException("Assembly cancelled");EditorApplication.Exit(0);}catch(Exception e){Debug.LogException(e);EditorApplication.Exit(1);}}
   [MenuItem("WORLD159/U17/Build Windows development QA")]
   public static void BuildWindows(){
    Require(File.Exists(World159Boot.BootPath)&&EditorBuildSettings.scenes.FirstOrDefault()?.path==World159Boot.BootPath,"Assemble U17 first.");

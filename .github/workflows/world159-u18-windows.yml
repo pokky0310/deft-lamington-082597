@@ -1,0 +1,67 @@
+name: WORLD159 U18 Windows launch and source package
+on:
+  push:
+    branches: [world159-native-ios]
+    paths: ['.github/workflows/world159-u18-windows.yml','original-u18/**','unity/BUILD_AND_PLAY_WINDOWS*','unity/Assets/Editor/World159U18WindowsBuild.cs','unity/Assets/Scripts/U18/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  license-availability:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Report only whether Unity CI activation is configured
+        env:
+          CONFIGURED: ${{ (secrets.UNITY_LICENSE != '' || secrets.UNITY_SERIAL != '') && secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+        run: |
+          if [ "$CONFIGURED" = "true" ]; then
+            echo "WORLD159_U18_LICENSING_CONFIGURED: activation configuration exists; actual license validity unverified."
+          else
+            echo "WORLD159_U18_LICENSING_NOT_CONFIGURED: no complete Unity CI activation configuration."
+          fi
+  windows-launcher-check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Validate wrapper syntax and safe preflight behavior on Windows
+        shell: pwsh
+        run: ./original-u18/tests/WindowsLauncherQA.ps1
+  package:
+    runs-on: ubuntu-24.04
+    needs: [windows-launcher-check]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify complete original U17 project and overlay only U18 changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18108019779/zip" -o /tmp/u17-project.zip
+          echo '9620fab812cdaba9436a4ca798464225138b1d9a223b9668c46de8a23904211a  /tmp/u17-project.zip' | sha256sum -c -
+          unzip -q /tmp/u17-project.zip -d packaged-unity
+          for f in Assets/Editor/World159U17Assembly.cs Assets/Editor/World159U18WindowsBuild.cs Assets/Editor/World159U18WindowsBuild.cs.meta Assets/Scripts/U18.meta Assets/Scripts/U18/World159U18ReadySmoke.cs Assets/Scripts/U18/World159U18ReadySmoke.cs.meta BUILD_AND_PLAY_WINDOWS.cmd BUILD_AND_PLAY_WINDOWS.ps1 U18_START_HERE_JA.md; do
+            install -D "unity/$f" "packaged-unity/$f"
+          done
+          python - <<'PY'
+          import pathlib,os,json
+          root=pathlib.Path('packaged-unity')
+          prev=json.loads((root/'qa/u17-package.json').read_text())
+          assert prev['codeCommit']=='5bc42f6b46669686e7f2ca6c232b266e1cfcfa75'
+          assert prev['originalAvatarParityPassed']
+          source=json.loads((root/'qa/u17-staged-project.json').read_text())
+          assert source['worldChunks']==45
+          report={'schema':'W159_U18_SOURCE_PACKAGE_1','codeCommit':os.environ['GITHUB_SHA'],'u17ArtifactId':18108019779,'u17ArtifactSha256':'9620fab812cdaba9436a4ca798464225138b1d9a223b9668c46de8a23904211a','windowsLauncherPreflightPassed':True,'unityEditorCompiled':False,'sceneAssemblyVerified':False,'playerBuildSucceeded':False,'renderedSmokeVerified':False,'fullGameVerified':False,'iosVerified':False}
+          (root/'qa/u18-package.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('WORLD159_U18_SOURCE_PACKAGE_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WORLD159-U18-Windows-build-and-play-source
+          path: packaged-unity/
+          compression-level: 1
+          retention-days: 30
+          if-no-files-found: error
