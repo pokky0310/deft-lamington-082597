@@ -17,16 +17,17 @@ namespace World159.U15 {
     // Source WORLD118: current/next slide only, click advances, last wraps; no startup photo decoding.
     public sealed class World159HistoryGallery : IDisposable {
         const string Root="World159/U15/History/";
-        HistoryCatalog catalog;ResourceRequest pending;int pendingIndex=-1,currentIndex=-1,nextIndex=-1,wanted;
+        HistoryCatalog catalog;readonly bool bootMode;HistorySlide[] Rows=>bootMode?catalog?.boot:catalog?.slides;ResourceRequest pending;int pendingIndex=-1,currentIndex=-1,nextIndex=-1,wanted;
         Texture2D current,next;
         bool disposed,open;string error="";
         public bool Ready=>catalog!=null;
-        public bool Open=>open;public int Count=>catalog?.slides.Length??0;public int Index=>currentIndex>=0?currentIndex:wanted;
+        public bool Open=>open;public int Count=>Rows?.Length??0;public int Index=>currentIndex>=0?currentIndex:wanted;
         public string Error=>error;
         public Texture2D Texture=>current;
-        public HistorySlide Display=>Ready?catalog.slides[currentIndex>=0?currentIndex:wanted]:null;
+        public HistorySlide Display=>Ready?Rows[currentIndex>=0?currentIndex:wanted]:null;
         public bool Loading=>open&&currentIndex!=wanted&&string.IsNullOrEmpty(error);
-        public World159HistoryGallery(){
+        public World159HistoryGallery(bool useBootPhotos=false){
+            bootMode=useBootPhotos;
             var asset=Resources.Load<TextAsset>(Root+"history");
             if(!asset)return;
             try{var data=JsonUtility.FromJson<HistoryCatalog>(asset.text);if(data!=null&&data.Valid())catalog=data;}
@@ -49,7 +50,7 @@ namespace World159.U15 {
             int need=currentIndex==wanted?(wanted+1)%Count:wanted;
             if(next&&nextIndex==need)return;
             if(next){Release(ref next);nextIndex=-1;}
-            pendingIndex=need;pending=Resources.LoadAsync<TextAsset>(Root+catalog.slides[need].id);
+            pendingIndex=need;pending=Resources.LoadAsync<TextAsset>(Root+Rows[need].id);
         }
         static string Hash(byte[] bytes){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();}
         public void Tick(){
@@ -59,7 +60,7 @@ namespace World159.U15 {
             Texture2D decoded=null;
             try{
                 if(!a)throw new InvalidOperationException("元の写真が見つかりません");
-                var row=catalog.slides[n];byte[] bytes=a.bytes;
+                var row=Rows[n];byte[] bytes=a.bytes;
                 if(Hash(bytes)!=row.pngSha)throw new InvalidOperationException("写真のチェックサムが異なります");
                 decoded=new Texture2D(2,2,TextureFormat.RGBA32,false);
                 if(!decoded.LoadImage(bytes,true)||decoded.width!=row.width||decoded.height!=row.height)throw new InvalidOperationException("写真サイズが異なります");

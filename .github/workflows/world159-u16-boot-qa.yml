@@ -1,0 +1,25 @@
+name: WORLD159 U16 boot source timing and readiness QA
+on:
+  push:
+    branches: [world159-native-ios]
+    paths:
+      - 'unity/Assets/Scripts/U15/World159HistoryGallery.cs'
+      - 'unity/Assets/Scripts/U16/**'
+      - 'unity/Assets/Editor/World159U16SceneBuilder.cs'
+      - 'original-u16/tests/**'
+      - '.github/workflows/world159-u16-boot-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boot-rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - run: |
+          set -euo pipefail
+          dotnet run --project original-u16/tests/BootQA.csproj -c Release | tee u16-qa.log
+          grep -q WORLD159_U16_BOOT_QA_PASS u16-qa.log

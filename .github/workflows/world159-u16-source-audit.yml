@@ -2,7 +2,7 @@ name: WORLD159 U16 source water roof and startup evidence
 on:
   push:
     branches: [world159-native-ios]
-    paths: ['original-u16/source-audit.mjs', '.github/workflows/world159-u16-source-audit.yml']
+    paths: ['original-u16/source-audit.mjs', 'original-u16/runtime-audit.mjs', '.github/workflows/world159-u16-source-audit.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,3 +15,19 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - run: node original-u16/source-audit.mjs
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - run: W159_CAPTURE_OUT=u16-source-runtime node original-u16/runtime-audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-U16-original-source-runtime
+          path: u16-source-runtime/
