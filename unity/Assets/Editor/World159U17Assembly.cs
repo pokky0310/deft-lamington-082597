@@ -18,7 +18,7 @@ namespace World159.Editor {
   static void Preflight(){
    Require(File.Exists("qa/u17-staged-project.json"),"Extract verified U17 source package first (not the Git-only checkout).");
    var r=JsonUtility.FromJson<Staged>(File.ReadAllText("qa/u17-staged-project.json"));
-   Require(r!=null&&r.schema=="W159_U17_STAGED_PROJECT_1"&&r.sourceWorldAssets>=60&&r.worldChunks==44&&r.landVehicleCount==27&&r.modeFleetCount==27,"Invalid U17 source staging report.");
+   Require(r!=null&&r.schema=="W159_U17_STAGED_PROJECT_1"&&r.sourceWorldAssets>=60&&r.worldChunks==45&&r.landVehicleCount==27&&r.modeFleetCount==27,"Invalid U17 source staging report.");
    Require(WorldIndex.Load().chunks.Length==r.worldChunks,"World chunk index incomplete.");
    Require(AssetDatabase.IsValidFolder("Assets/Models/World159/Captured")&&AssetDatabase.IsValidFolder("Assets/Models/World159/U10/Fleet"),"Required original geometry missing.");
    PlayerSettings.colorSpace=ColorSpace.Linear;

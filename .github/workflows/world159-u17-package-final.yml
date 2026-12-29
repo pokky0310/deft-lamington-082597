@@ -2,11 +2,14 @@ name: WORLD159 U17 source package and actual avatar parity
 on:
   push:
     branches: [world159-native-ios]
-    paths: ['.github/workflows/world159-u17-package-final.yml']
+    paths: ['.github/workflows/world159-u17-package-final.yml', 'unity/Assets/Editor/World159U17Assembly.cs']
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: world159-u17-final-package
+  cancel-in-progress: true
 jobs:
   package:
     runs-on: ubuntu-24.04
