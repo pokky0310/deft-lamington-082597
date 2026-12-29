@@ -4,6 +4,7 @@ on:
     branches: [world159-native-ios]
     paths:
       - 'original-u15/extract_static.mjs'
+      - 'original-u15/pack_history.py'
       - 'original-u15/run_capture.mjs'
       - '.github/workflows/world159-u15-source-capture.yml'
   workflow_dispatch:
@@ -18,10 +19,16 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - run: node original-u15/extract_static.mjs
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install Pillow==11.3.0
+      - run: python original-u15/pack_history.py u15-static-results packed-history
       - uses: actions/upload-artifact@v4
         with:
           name: WORLD159-U15-static-source
-          path: u15-static-results/
+          path: |
+            u15-static-results/
+            packed-history/
   capture-runtime:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

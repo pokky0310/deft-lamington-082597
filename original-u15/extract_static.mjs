@@ -11,7 +11,11 @@ function record(kind,label,source,offset=0){
  rows.push({kind,label,offset,source});for(let i=0;i<source.length;i+=2200)console.log('U15_STATIC',JSON.stringify({kind,label,offset,part:i,source:source.slice(i,i+2200)}));
 }
 function contexts(str,kind,needle,pre=500,post=800,minimum=0,limit=20){let n=0,i=minimum-1;while((i=str.indexOf(needle,i+1))>=0&&n++<limit){let at=Math.max(i-pre,0),s=str.slice(at,i+needle.length+post);record(kind,needle,s,at);}console.log('U15_MATCH',kind,needle,n);}
-for(const needle of ['createWorldNextEnvironment','water:','water=','function Vz','Mz.rotation','roof:','function pI','function mI'])contexts(game,'game',needle,550,1350,19000000,12);
+for(const needle of ['createWorldNextEnvironment','dQ','RB.children','fB.factory','Vz=','Mz','function pI','function mI'])contexts(game,'game',needle,550,1350,19000000,12);
+const template=[...html.matchAll(/<template\b[^>]*id=["']historySlides118["'][^>]*>([\s\S]*?)<\/template>/gi)];
+if(template.length!==1)throw Error('history template anchor mismatch');
+const historyTemplate=template[0][1];record('history','template',historyTemplate.replace(/[A-Za-z0-9+/=]{300,}/g,x=>'[embedded bytes '+x.length+']'),template[0].index);
+await fs.mkdir('u15-static-results',{recursive:true});await fs.writeFile('u15-static-results/history-template.html',historyTemplate);
 const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 for(const [i,m] of scripts.entries()){
  const src=m[2];if(!src.includes('historyMenu118')||!src.includes('function dismiss'))continue;

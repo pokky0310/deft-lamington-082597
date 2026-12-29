@@ -27,9 +27,15 @@ let source=decoded.toString("utf8");
 const anchor='window.world55Debug={snapshot:';
 if(source.split(anchor).length!==2)throw Error("Morph source anchor mismatch");
 const capture=`(window.__w159U15=()=>{
- const jobs={all:[...RE(ct()),...si(),...Qi()],compare:tt(),test:[pI()]};
- const roof=Mz?{name:Mz.name||"",type:Mz.type,uuid:Mz.uuid,position:Mz.position.toArray(),quaternion:Mz.quaternion.toArray(),children:Mz.children.map(v=>({name:v.name,type:v.type}))}:null;
- return {schema:"W159_U15_CAPTURE_1",sourceHash:"e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",jobs,roof,car:cC.id};
+ const jobs={all:[],compare:[],test:[]},errors=[];
+ const group=(name,fn)=>{try{return fn()}catch(e){errors.push({name,error:String(e)});return []}};
+ jobs.all=[...group("base",()=>RE(ct())),...group("factory",()=>si()),...group("deep",()=>Qi())];
+ jobs.compare=group("compare",()=>tt());jobs.test=group("test",()=>[pI()]);
+ const factory={plots:fB.factory,children:RB.children.map(o=>({name:o.name,position:o.position.toArray(),maxY:new A.Box3().setFromObject(o).max.y})),coastal:zi,market:fB.supermarket,basilica:dB.landmarks.basilica};
+ const shapes=fB.factory.map((p,i)=>({i,maxY:0,count:0}));c.updateMatrixWorld(true);c.traverse(o=>{if(!o.geometry||!o.visible)return;const box=new A.Box3().setFromObject(o);if(!Number.isFinite(box.max.y)||box.max.y<=0)return;for(const [i,p] of fB.factory.entries()){if(box.min.x>=p.x-p.w*.5-1&&box.max.x<=p.x+p.w*.5+1&&box.min.z>=p.z-p.d*.5-1&&box.max.z<=p.z+p.d*.5+1){shapes[i].maxY=Math.max(shapes[i].maxY,box.max.y);shapes[i].count++;}}});
+ factory.matched=shapes;
+ const roof=Mz?{name:Mz.name||"",type:Mz.type,uuid:Mz.uuid,position:Mz.position?.toArray(),quaternion:Mz.quaternion?.toArray(),children:Mz.children?.map(v=>({name:v.name,type:v.type}))}:null;
+ return {schema:"W159_U15_CAPTURE_1",sourceHash:"e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",jobs,roof,car:cC.id,factory,errors};
  }),`;
 source=source.replace(anchor,capture+anchor);
 const patched=gzipSync(Buffer.from(source));
@@ -88,6 +94,8 @@ try{
     for(const row of jobs)console.log("U15_JOB",kind,JSON.stringify(row));
   }
   console.log("U15_ROOF", JSON.stringify({roof:report.roof,car:report.car}));
+  console.log("U15_FACTORY",JSON.stringify(report.factory));
+  console.log("U15_ERRORS",JSON.stringify(report.errors));
   if(!state.done||state.failed)throw Error("Partial capture: original boot did not complete");
 } catch(e){failed=e;console.error(e)}
 finally{
