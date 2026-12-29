@@ -204,9 +204,9 @@ namespace World159.U12 {
             if(capture.Begin(mode)){capturePanelOpen=true;pointerDown=false;pointerId=-99;ignoreRelease=false;}
             else Notice(capture.Status);
         }
-        Rect CaptureBox(){var s=Safe();return new Rect(s.center.x-230*K,s.center.y-90*K,460*K,180*K);}
+        Rect CaptureBox(){var s=Safe();float w=Mathf.Min(460*K,s.width-16*K);return new Rect(s.center.x-w*.5f,s.center.y-90*K,w,180*K);}
         Rect CaptureCancel(){var p=CaptureBox();return new Rect(p.xMax-130*K,p.yMax-50*K,120*K,40*K);}
-        Rect CaptureCopy(){var p=CaptureBox();return new Rect(p.x+10*K,p.yMax-50*K,230*K,40*K);}
+        Rect CaptureCopy(){var p=CaptureBox();return new Rect(p.x+10*K,p.yMax-50*K,Mathf.Min(230*K,p.width-150*K),40*K);}
         void CaptureInput(){
             if(Input.GetKeyDown(KeyCode.Escape)){if(capture.Busy)capture.Cancel();else capturePanelOpen=false;return;}
             Vector2? pressed=null;
