@@ -1,0 +1,25 @@
+name: WORLD159 U16 original roof visibility across 27 vehicles
+on:
+  push:
+    branches: [world159-native-ios]
+    paths: ['original-u16/roof-audit.mjs', '.github/workflows/world159-u16-roof-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-roof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - run: W159_CAPTURE_OUT=u16-roof-eligibility node original-u16/roof-audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WORLD159-U16-roof-source-eligibility
+          path: u16-roof-eligibility/

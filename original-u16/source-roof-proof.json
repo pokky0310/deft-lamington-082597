@@ -1,0 +1,51 @@
+{
+  "schema": "W159_U16_SOURCE_ROOF_1",
+  "sourceHash": "e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",
+  "sourceRun": 52427369053,
+  "car": "nexus01",
+  "toggle": "function Vz(){vT?_z(\"水上・水中ではルーフを閉じます\"):!Dz||gz||bz||vz>.02?_z(\"ルーフ切替は陸上モードのみ\"):Mz?(nz=nz>.5?0:1,_z(nz?\"後部の白い斜めフレームも開放 → フルオープン\":\"ルーフを展開 → クーペに戻る\"),Kz()):_z(\"ルーフパーツが見つかりません\")}",
+  "apply": "function Hz(){const P=qz(az);if(Mz){Mz.position.set(0,.1*P,-1.92*P),Mz.rotation.x=-.1*P;const D=qz(A.MathUtils.clamp((P-.58)/.42,0,1));Mz.visible=D<.998;for(const A of Mz.userData.fade)A.mat.opacity=A.opacity*(1-D),A.mat.depthWrite=D<.01}const D=qz(A.MathUtils.clamp((P-.04)/.84,0,1));for(const A of Yz){const P=1-D;if(!/Windshield|FrontGlass|Wipers/.test(A.mesh.name)){A.mesh.visible=P>.003;for(const D of A.materials)D.mat.opacity=D.base*P}}if(Pz){const A=Pz.getObjectByName(\"BodyWindshield\");A&&(A.visible=!0);const P=Pz.getObjectByName(\"BodyWindshieldGasket\");P&&(P.visible=!0)}}",
+  "root": {
+    "name": "FullOpenRoadsterRoof",
+    "visible": false,
+    "position": [
+      0,
+      0,
+      0
+    ],
+    "children": [
+      {
+        "name": "BodyRoofPanel",
+        "type": "Mesh",
+        "visible": true,
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "activeModel": [
+    {
+      "name": "WORLD58 Vehicle custom geometry",
+      "visible": true
+    },
+    {
+      "name": "",
+      "visible": true
+    },
+    {
+      "name": "",
+      "visible": true
+    },
+    {
+      "name": "",
+      "visible": true
+    },
+    {
+      "name": "",
+      "visible": true
+    }
+  ]
+}

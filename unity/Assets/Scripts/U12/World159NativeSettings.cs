@@ -15,7 +15,7 @@ namespace World159.U12 {
         public bool SuppressGameHud=>Ready&&(Open||hudHidden||captureFrame);
         public bool HistoryOpen=>history!=null&&history.Open;
         World159.U15.World159HistoryGallery history;World159.U15.World159CaptureController capture;
-        bool capturePanelOpen;
+        bool capturePanelOpen;World159.U16.World159SourceWater water;
         public bool CaptureBusy=>capture&&capture.Busy;
         public bool ModalFreeze=>HistoryOpen||CaptureBusy;
         public bool ShouldCenterCamera=>Ready&&model.Bool("autoCam")&&Time.unscaledTime-lastLook>.65f;
@@ -112,7 +112,7 @@ namespace World159.U12 {
                     if(section!=spec.section){section=spec.section;rows.Add(new Row{heading=section,y=y,h=34});y+=34;}
                     rows.Add(new Row{spec=spec,y=y,h=64});y+=64;
                 }
-                contentHeight=y+18;startedAt=Time.unscaledTime;history=new World159.U15.World159HistoryGallery();capture=gameObject.AddComponent<World159.U15.World159CaptureController>();capture.Initialize(player);Ready=true;ApplyAll();
+                contentHeight=y+18;startedAt=Time.unscaledTime;history=new World159.U15.World159HistoryGallery();capture=gameObject.AddComponent<World159.U15.World159CaptureController>();capture.Initialize(player);water=gameObject.AddComponent<World159.U16.World159SourceWater>();water.Initialize();Ready=true;ApplyAll();
             }catch(Exception e){Ready=false;Debug.LogException(e);enabled=false;}
         }
         void Notice(string value){notice=value;noticeUntil=Time.unscaledTime+4;}
@@ -143,8 +143,9 @@ namespace World159.U12 {
             if(Mathf.Abs(next-scaleApplied)>.001f){scaleApplied=next;ScalableBufferManager.ResizeBuffers(next,next);}
         }
         void ApplyAll(){
-            ApplyGraphics();ApplyTraffic();ApplyMap();ApplyActivities();ApplyMarine();ApplyBuildingCollision();ApplyEnvironment();AudioListener.volume=model.Number("p4-volume");
+            ApplyGraphics();ApplyTraffic();ApplyMap();ApplyActivities();ApplyMarine();ApplyBuildingCollision();ApplyEnvironment();ApplyWater();AudioListener.volume=model.Number("p4-volume");
         }
+        void ApplyWater(){if(water&&water.Ready)water.Configure(model.Get("p4-water"),model.Get("quality")=="high");}
         void ApplyEnvironment(){if(environment&&environment.Ready)environment.Configure(model.Get("p4-weather"),model.Get("p4-time"),model.Get("p4-effects"),model.Get("p4-camera"),model.Get("quality"));}
         void ApplyTraffic(){if(player.driver&&player.driver.traffic)player.driver.traffic.SetTrafficCount(Mathf.RoundToInt(model.Number("trafficCount55")));}
         void ApplyMap(){if(player.driver&&player.driver.traffic)player.driver.traffic.SetMapLayout(Array.IndexOf(CornerValues,model.Get("mapCorner60")),Array.IndexOf(SizeValues,model.Get("mapSize60")));}
@@ -153,14 +154,14 @@ namespace World159.U12 {
         void ApplyBuildingCollision(){if(player.driver)player.driver.SetBuildingCollision(model.Bool("buildingCollision118"));}
         void Apply(SourceControl spec){
             switch(spec.adapter){
-              case "graphics":if(spec.id=="p4-auto")model.Set("quality",model.Bool("p4-auto")?"auto":"standard");else if(spec.id=="quality")model.Set("p4-auto",model.Get("quality")=="auto"?"true":"false");ApplyGraphics();ApplyActivities();ApplyEnvironment();break;
+              case "graphics":if(spec.id=="p4-auto")model.Set("quality",model.Bool("p4-auto")?"auto":"standard");else if(spec.id=="quality")model.Set("p4-auto",model.Get("quality")=="auto"?"true":"false");ApplyGraphics();ApplyActivities();ApplyEnvironment();ApplyWater();break;
               case "collision":ApplyBuildingCollision();break;
               case "traffic":ApplyTraffic();break;
               case "map":ApplyMap();break;
               case "activity":ApplyActivities();break;
               case "marine":ApplyMarine();break;
               case "audio":AudioListener.volume=model.Number("p4-volume");break;
-              case "pending":if(SteeringSetting(spec.id)){if(player.driver)player.driver.ResetViewSteering();}else if(Available(spec))ApplyEnvironment();break;
+              case "pending":if(SteeringSetting(spec.id)){if(player.driver)player.driver.ResetViewSteering();}else if(spec.id=="p4-water")ApplyWater();else if(Available(spec))ApplyEnvironment();break;
             }
         }
         void SyncLive(){
@@ -183,7 +184,7 @@ namespace World159.U12 {
             if(model.Set(s.id,v)){Apply(s);Save();}
         }
         static bool SteeringSetting(string id)=>id=="viewSteering117"||id=="pitchSense118"||id=="pitchDead118";
-        bool Available(SourceControl s)=>s.adapter!="pending"||(s.id=="captureStart59"||s.id=="compareSettings61")&&capture&&capture.Ready||s.id=="historyMenu118"&&history!=null&&history.Ready||(SteeringSetting(s.id)||s.id=="reset117")&&player&&player.driver||environment&&environment.Ready&&(s.id=="p4RaceStart"||s.id=="p4-weather"||s.id=="p4-time"||s.id=="p4-effects"||s.id=="p4-camera");
+        bool Available(SourceControl s)=>s.adapter!="pending"||s.id=="p4-water"&&water&&water.Ready||(s.id=="captureStart59"||s.id=="compareSettings61")&&capture&&capture.Ready||s.id=="historyMenu118"&&history!=null&&history.Ready||(SteeringSetting(s.id)||s.id=="reset117")&&player&&player.driver||environment&&environment.Ready&&(s.id=="p4RaceStart"||s.id=="p4-weather"||s.id=="p4-time"||s.id=="p4-effects"||s.id=="p4-camera");
         void Action(SourceControl s){
             switch(s.id){
               case "historyMenu118":if(history!=null&&history.Begin()){pointerDown=false;pointerId=-99;ignoreRelease=false;}else Notice("元の開発写真が未取得です");break;

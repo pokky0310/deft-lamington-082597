@@ -5,6 +5,7 @@ on:
     paths:
       - 'unity/Assets/Scripts/U15/World159HistoryGallery.cs'
       - 'unity/Assets/Scripts/U16/**'
+      - 'unity/Assets/Resources/World159/U16/**'
       - 'unity/Assets/Editor/World159U16SceneBuilder.cs'
       - 'original-u16/tests/**'
       - '.github/workflows/world159-u16-boot-qa.yml'
@@ -23,3 +24,4 @@ jobs:
           set -euo pipefail
           dotnet run --project original-u16/tests/BootQA.csproj -c Release | tee u16-qa.log
           grep -q WORLD159_U16_BOOT_QA_PASS u16-qa.log
+          grep -q WORLD159_U16_WATER_QA_PASS u16-qa.log

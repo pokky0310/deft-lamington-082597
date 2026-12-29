@@ -13,6 +13,11 @@ static class Program {
   Check(BootRules.Percent(.1f,false,false)==10&&BootRules.Percent(.5f,false,false)==50,"actual progress");
   Check(BootRules.Percent(.95f,true,false)==90&&BootRules.Percent(1,true,true)==100,"playable gate");
   Check(BootRules.Percent(0,false,true)==100,"no minimum startup delay");
+  var w=JsonDocument.Parse(File.ReadAllText("unity/Assets/Resources/World159/U16/surface-catalog.json")).RootElement;
+  Check(w.GetProperty("surfaces").GetArrayLength()==9&&w.GetProperty("shoreline").GetArrayLength()==256,"original water inventory");
+  Check(WaterRules.Wave("low")==0&&WaterRules.Wave("medium")==.63f&&WaterRules.Wave("high")==1,"original phase4Wave values");
+  foreach(var row in w.GetProperty("surfaces").EnumerateArray()){var a=JsonSerializer.Deserialize<float[]>(row.GetProperty("minimum"));var b=JsonSerializer.Deserialize<float[]>(row.GetProperty("maximum"));var lo=new[]{a[0],a[1],-b[2]};var hi=new[]{b[0],b[1],-a[2]};Check(WaterRules.Match(a,b,lo,hi),"mirror source water bounds");lo[0]+=2;Check(!WaterRules.Match(a,b,lo,hi),"wrong mesh rejected");}
+  Console.WriteLine("WORLD159_U16_WATER_QA_PASS nine source mesh bounds and three exact quality levels");
   Console.WriteLine("WORLD159_U16_BOOT_QA_PASS 8 original photos, 5s interval, real scene progress, immediate playable gate");
  }
 }

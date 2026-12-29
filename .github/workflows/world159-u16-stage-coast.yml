@@ -1,0 +1,48 @@
+name: WORLD159 U16 stage original coast ripple texture
+on:
+  push:
+    branches: [world159-native-ios]
+    paths: ['.github/workflows/world159-u16-stage-coast.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: world159-u16-stage-coast
+  cancel-in-progress: false
+jobs:
+  source-coast:
+    if: github.ref == 'refs/heads/world159-native-ios'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {gunzipSync} from 'node:zlib';
+          import {createHash} from 'node:crypto';
+          const base='https://pokky0310.github.io/deft-lamington-082597/';
+          const get=async p=>{const r=await fetch(base+p,{signal:AbortSignal.timeout(90000)});if(!r.ok)throw Error(r.status+' '+p);return Buffer.from(await r.arrayBuffer());};
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const g=gunzipSync(await get('world159-game-mobile.js.gz?v=207'));
+          if(hash(g)!=='e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4'||!g.includes('assets/coast_water139.png'))throw Error('source not pinned');
+          const b=await get('assets/coast_water139.png');
+          if(b.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')throw Error('original PNG missing');
+          const width=b.readUInt32BE(16),height=b.readUInt32BE(20);
+          if(width<1||height<1||width>4096||height>4096)throw Error('texture dimensions');
+          const folder='unity/Assets/Resources/World159/U16/';
+          fs.writeFileSync(folder+'coast-water.bytes',b);
+          fs.writeFileSync(folder+'coast-info.json',JSON.stringify({sha256:hash(b),width,height,source:'assets/coast_water139.png',sourceGameHash:hash(g)})+'\n');
+          for(const file of ['coast-water.bytes','coast-info.json'])fs.writeFileSync(folder+file+'.meta','fileFormatVersion: 2\nguid: '+createHash('md5').update(folder+file).digest('hex')+'\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n');
+          console.log('WORLD159_U16_COAST_PASS',hash(b),width,height,b.length);
+          JS
+          git add unity/Assets/Resources/World159/U16/coast-water.bytes unity/Assets/Resources/World159/U16/coast-water.bytes.meta unity/Assets/Resources/World159/U16/coast-info.json unity/Assets/Resources/World159/U16/coast-info.json.meta
+          git diff --cached --name-only | awk '/^unity\/Assets\/Resources\/World159\/U16\/coast-(water\.bytes|info\.json)(\.meta)?$/{next}{exit 1}'
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "U16: stage original coast_water139.png as verified source bytes"
+          git push origin HEAD:refs/heads/world159-native-ios
