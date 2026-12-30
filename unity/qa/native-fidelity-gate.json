@@ -1,23 +1,26 @@
 {
   "baseline": "WORLD159 Stage207",
   "sourceSha256": "e1fb33e76d75ce7ba2bf41104de4fa77877edb84bfa6a2435ef16e1356d912a4",
-  "nativeStage": "U12-source-settings-native-adapters",
+  "nativeStage": "U19-source-garage-mode-preview",
   "fullGameVerified": false,
-  "status": "INCOMPLETE: original source fleet visual assets and source settings catalog/adapters on native branch; remaining original controls/mode physics/Unity compile/Play Mode/device test not verified",
+  "status": "INCOMPLETE: U18 staged source project and Windows launcher checks; U19 adds opt-in source-pose garage previews, which require real Unity import/runtime verification; full vehicle mode physics, visual parity, Play Mode, device verification remain incomplete",
   "checks": {
     "same_city_and_terrain_layout": "original_assets_captured_and_native_streaming_implemented_editor_not_run",
     "house_geometry_and_collision": "source_data_and_rule_tests_pass_editor_not_run",
     "house_interior_exterior_seamless_and_lifts": "native_U04_U05_implemented_editor_not_run",
-    "garage_B1_B4_and_vehicles": "U10 land fleet + U11 original visual union data (27 cars, 951 samples), source pose player and editor QA authored; mode physics and full integration not verified",
+    "garage_B1_B4_and_vehicles": "U10 source land fleet, U11 27 source mode unions / 951 samples; U19 optional validated per-car garage mode display authored, actual Unity import/visual/runtime verification pending; non-NEXUS mode physics remain pending",
     "character_animations_and_camera": "native_player_controls_and_source_camera_adapted_editor_not_run",
     "same_mobile_HUD_and_settings": "U12 observed 43 original settings entries (+ close), source options/defaults, 25 native adapter entries and 18 explicit pending, 9 of 14 source layout target keys, source walking button positions, native movement sensitivity/inversion. Editor/render/actual touch and full behaviors not validated.",
     "traffic_aircraft_boats_and_missions": "U06_U08_source_motion_and_activity_rule_tests_pass_editor_not_run",
     "police_AI": "U08_source_rule_tests_pass_editor_not_run",
     "fish_underwater_and_remote_water": "U09 original fish and decor meshes, 2m sampled water, source logic / native rendering adaptation; Unity shader, effects, physics and device unverified",
     "other_original_systems": "full_inventory_and_equivalence_unverified",
-    "Unity_editor_play_and_original_comparison": "not_run",
+    "Unity_editor_play_and_original_comparison": "not_run_in_available_environment",
     "iPhone_install_and_play": "not_run",
-    "iPhone_fps_and_startup": "not_run"
+    "iPhone_fps_and_startup": "not_run",
+    "U19_source_preview_staging": "not_run_in_available_environment",
+    "U19_source_preview_render": "not_run_in_available_environment",
+    "Windows_launcher": "U18 real Windows CI launcher preflight passed; no actual Unity player build evidence"
   },
   "source_parity": {
     "U08_aircraft_poses": 252,

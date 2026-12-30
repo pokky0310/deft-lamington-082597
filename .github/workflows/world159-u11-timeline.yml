@@ -4,6 +4,7 @@ on:
     branches: [world159-native-ios]
     paths:
       - 'unity/Assets/Scripts/U11/**'
+      - 'unity/Assets/Scripts/U19/World159PreviewClock.cs'
       - 'original-fleet-modes/tests/**'
       - '.github/workflows/world159-u11-timeline.yml'
   workflow_dispatch:

@@ -156,6 +156,8 @@ namespace World159.U11 {
                 Require(nodes[i].parent==nodes[p.parent]&&MatrixError(nodes[i],p,mirrorX)<.001f,"Source transform mismatch "+data.nodes[i].uuid);
             }
         }
+        public bool HasTrack(string mode)=>PreviewReady&&tracks.ContainsKey(mode);
+        public float LandMinimum=>PreviewReady?data.tracks[Array.FindIndex(data.tracks,t=>t.mode=="land")].frames[0].min:0;
         public int FrameCount(string mode)=>tracks[mode].times.Length;
     }
 }

@@ -56,3 +56,8 @@
 - 読み込み対象合計は圧縮41,730,994 → 35,940,475 bytes（約13.9%減）、展開後106,845,908 → 95,951,464 bytes（約10.2%減）。
 - 実ブラウザの移動QA、スクリーンショット2枚、構文検査、WebGL context、Pages公開後のHTML / marker / JS / gzip照合が成功。GitHub Actions run 48444018706。
 - 制約: QAスクリーンショットの視点は住宅ガレージ内であり、森林モデル自体の見た目を専用視点で比較したものではない。フレーム時間はheadless Chrome + SwiftShaderの値であり、実機FPS改善の証拠には使わない。
+
+### Native U19 — source-mode garage preview (Unity branch only)
+- Reuses U11's original 27-mode fleet / 951 source samples; per-vehicle Editor hash/UUID/TRS/visibility QA stages a dedicated resource only on successful source-pose checks, including reload of the runtime prefab. Failed assets remain unavailable.
+- Adds an independent B1 preview with land/air/sea/dive/available bike tracks, orbit, play/pause, first/last controls. Asynchronous per-car load; cancellation cannot display a stale car; original land model restored on exit. Preserves NEXUS-specific driving and other land driving, roof controls, storage, source web release.
+- Adds non-Unity clock tests, U19 source packaging workflow and explicit fidelity gate. Original dynamic geometry, material/instance changes and non-NEXUS driving physics are not claimed complete. Actual Unity compile, scene/preview rendering, input, Windows/iPhone player performance and iOS installation remain unverified.

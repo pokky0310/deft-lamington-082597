@@ -3,6 +3,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using World159.U04;
 using World159.U05;
+using World159.U19;
 namespace World159.U10 {
     [Serializable] public sealed class FleetCar {
         public string id,label,glbSha,bindingSha;public bool available,parking;public float groundMin,length,width;public int nodeCount,meshCount,triangles;public string[] paintMaterialNames;
@@ -22,14 +23,15 @@ namespace World159.U10 {
         public bool OpenForVehicle(string id){if(!ready||!Near()||run.Busy||loading||!cars.TryGetValue(id,out var row)||!row.parking)return false;Open();selection=row;catalogPage=Math.Max(0,Array.IndexOf(ids,id)/8);return true;}
         public bool MenuOpen=>menu||loading;
         public bool Following=>run.Busy&&follow&&!player.State.InPassenger&&!player.State.AtHouse;
-        public bool CanRide=>run.Status==ParkingStatus.Ready&&!loading;
+        public bool CanRide=>run.Status==ParkingStatus.Ready&&!loading&&!preview.Open;
         public bool ShowDeck(int level)=>driver&&driver.Phase==World159U05Driving.DrivePhase.Garage&&Following&&run.Current.deck>=0&&level==(int)run.Current.y;
         public float VehicleWidth=>active!=null?active.width:1.88f;
         public float VehicleLength=>active!=null?active.length:4.55f;
         readonly ParkingRun run=new ParkingRun();
+        readonly World159U19FleetPreview preview=new World159U19FleetPreview();
         FleetData data;FleetCar active,selection;string[] ids,slots,draft;string activeId="nexus01";
         Vector3 origin;GameObject activeVisual;bool ready,menu,follow=true,loading,layout;
-        int catalogPage,slotIndex;string status="";float showStatus,refreshDelay=1f;
+        int catalogPage,slotIndex;string lastPreviewError="";string status="";float showStatus,refreshDelay=1f;
         ResourceRequest request,displayRequest;string loadId,displayId;
         readonly Dictionary<string,FleetCar> cars=new Dictionary<string,FleetCar>();
         readonly Dictionary<string,GameObject> displays=new Dictionary<string,GameObject>();
@@ -62,7 +64,7 @@ namespace World159.U10 {
         }
         void Notice(string s){status=s;showStatus=4;}
         void Open(){if(!Near()||run.Busy||loading)return;selection=active;menu=true;layout=false;catalogPage=0;}
-        void Close(){menu=false;layout=false;draft=null;}
+        void Close(){preview.Close();menu=false;layout=false;draft=null;}
         void Park(){
             if(!Near()||!menu||!CanRide)return;Vector3 p=player.Feet-origin;if(!ParkingRules.SafeToPark(p.x,-p.z)){Notice("昇降台から通路へ移動してください");return;}
             var plan=ParkingRules.Plan(ids,slots,activeId);if(plan.deck>=0&&!player.EnsureParkingDeck((int)plan.y)){Notice("収納フロア読み込み中。完了後に駐車できます。");return;}if(run.StartPark(plan)){player.State.ParkingState="parking";Close();Notice("納車中");}
@@ -128,7 +130,11 @@ namespace World159.U10 {
             if(!ready)return;float dt=Mathf.Min(.1f,Time.deltaTime);showStatus=Mathf.Max(0,showStatus-dt);refreshDelay-=dt;
             if(request!=null&&request.isDone){var prefab=request.asset as GameObject;request=null;CompleteSelection(prefab);}
             TickDisplay();
-            if(!Garage){Close();return;}
+            if(!Garage){Close();preview.Poll(null);return;}
+            if(preview.Open&&(!Near()||run.Busy||loading))preview.Close();
+            preview.Poll(obj=>{if(paints.TryGetValue(activeId,out var color))Tint(obj,active,color);});
+            if(!string.IsNullOrEmpty(preview.Error)&&preview.Error!=lastPreviewError){lastPreviewError=preview.Error;Notice(preview.Error);}
+            if(preview.Open)preview.Tick(dt);
             if(menu&&!Near())Close();
             if(Input.GetKeyDown(KeyCode.T)&&!loading&&!run.Busy){if(menu)Close();else Open();}
             if(Input.GetKeyDown(KeyCode.Escape)&&menu)Close();
@@ -143,6 +149,7 @@ namespace World159.U10 {
             if(receivingDeck.gameObject.activeSelf==below)receivingDeck.gameObject.SetActive(!below);
         }
         public bool CameraPose(Camera view){
+            if(preview.CameraPose(view,VehicleLength,VehicleWidth))return true;
             if(!Following||!view)return false;Vector3 target=driver.car.transform.position+Vector3.up*.8f;
             var direction=Quaternion.Euler(0,33,0)*Vector3.forward;view.transform.position=target+direction*7+Vector3.up*2.2f;view.transform.LookAt(target);return true;
         }
@@ -179,6 +186,39 @@ namespace World159.U10 {
         Rect Page(bool next)=>R(next?600:202,242,60,28);
         Rect FollowButton=>R(202,65,214,30);
         Rect PaintButton(int i)=>R(202+i*63,237,57,28);
+        Rect PreviewTop=>R(14,10,816,40);
+        Rect PreviewMode(int i)=>R(16+i*132,302,126,37);
+        Rect PreviewTool(int i)=>R(16+i*132,345,126,34);
+        Rect PreviewClose=>R(708,10,122,40);
+        static readonly string[] PreviewModes={"land","air","sea","dive","bike"};
+        static readonly string[] PreviewLabels={"陸上","飛行","海上","潜航","バイク"};
+        void OpenPreview(){
+            if(!CanRide||!Near()||!menu||layout)return;
+            lastPreviewError="";
+            if(!preview.Begin(activeId,ActiveModel,driver.car.transform,active.groundMin))Notice("プレビュー準備中。もう一度お試しください");
+        }
+        void DrawPreview(){
+            GUI.color=new Color(.035f,.075f,.1f,.93f);GUI.DrawTexture(PreviewTop,Texture2D.whiteTexture);GUI.color=Color.white;
+            GUI.Label(R(24,12,675,34),active.label+" / 元データ変形表示（走行不可）",label);Draw(PreviewClose,"閉じる");
+            if(preview.Loading){GUI.Label(R(22,55,790,30),"照合済みアセットを読み込み中…",label);return;}
+            if(!preview.Ready)return;
+            if(preview.Partial)GUI.Label(R(22,55,790,30),"一部の形状・材質変化は未検証",label);
+            for(int i=0;i<PreviewModes.Length;i++)if(preview.HasTrack(PreviewModes[i]))Draw(PreviewMode(i),PreviewLabels[i],preview.Track==PreviewModes[i]);
+            Draw(PreviewTool(0),"回転 ◀");Draw(PreviewTool(1),preview.Playing?"一時停止":"再生");Draw(PreviewTool(2),"回転 ▶");
+            Draw(PreviewTool(3),"最初");Draw(PreviewTool(4),"最後");
+            GUI.Label(R(690,345,138,34),preview.Time.ToString("0.0")+" / "+preview.Duration.ToString("0.0")+" 秒",label);
+        }
+        bool ConsumePreview(Vector2 p){
+            if(PreviewClose.Contains(p)){preview.Close();return true;}
+            if(!preview.Ready)return true;
+            for(int i=0;i<PreviewModes.Length;i++)if(PreviewMode(i).Contains(p)&&preview.HasTrack(PreviewModes[i])){preview.Select(PreviewModes[i]);return true;}
+            if(PreviewTool(0).Contains(p))preview.Orbit(-30);
+            else if(PreviewTool(1).Contains(p))preview.Toggle();
+            else if(PreviewTool(2).Contains(p))preview.Orbit(30);
+            else if(PreviewTool(3).Contains(p))preview.Seek(0);
+            else if(PreviewTool(4).Contains(p))preview.Seek(1);
+            return true;
+        }
         public bool Consume(Vector2 p){
             if(!ready||!Garage)return false;
             if(run.Busy){
@@ -186,6 +226,7 @@ namespace World159.U10 {
                 return Following;
             }
             if(loading)return true;
+            if(preview.Open)return ConsumePreview(p);
             if(!menu){if(Near()&&Dock.Contains(p)){Open();return true;}return false;}
             if(CloseButton.Contains(p)||!Box.Contains(p)){Close();return true;}
             if(layout){
@@ -205,6 +246,7 @@ namespace World159.U10 {
             }else for(int i=0;i<7;i++)if(PaintButton(i).Contains(p)){Paint(i);return true;}
             if(Action(0).Contains(p)){if(run.Status==ParkingStatus.Ready)Park();else Retrieve();return true;}
             if(Action(1).Contains(p)){draft=(string[])slots.Clone();layout=true;slotIndex=0;catalogPage=0;return true;}
+            if(Action(2).Contains(p)&&CanRide){OpenPreview();return true;}
             return true;
         }
         public void HandleMenuInput(){
@@ -212,8 +254,10 @@ namespace World159.U10 {
             else if(Input.GetMouseButtonDown(0)){var p=Input.mousePosition;Consume(new Vector2(p.x,Screen.height-p.y));}
         }
         void Draw(Rect r,string text,bool selected=false){GUI.color=selected?new Color(.19f,.48f,.47f,.98f):new Color(.09f,.17f,.21f,.94f);GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;GUI.Label(r,text,button);}
+        void OnDestroy(){preview.Close();}
         void OnGUI(){if(Event.current.type!=EventType.Repaint)return;
             if(!ready||!Garage||player&&player.settings&&player.settings.SuppressGameHud)return;float k=Scale;if(label==null||Mathf.Abs(k-styleScale)>.01f){styleScale=k;label=new GUIStyle(GUI.skin.label){fontSize=Mathf.RoundToInt(14*k),normal={textColor=Color.white}};button=new GUIStyle(label){alignment=TextAnchor.MiddleCenter,clipping=TextClipping.Clip};}
+            if(preview.Open){DrawPreview();return;}
             if(run.Busy){Draw(Dock,(run.Status==ParkingStatus.Parking?"納車 ":"呼出 ")+Mathf.RoundToInt((float)(run.Status==ParkingStatus.Parking?run.Clock:20-run.Clock)*5)+"%");if(!player.State.InPassenger)Draw(Skip,"スキップ");}
             else if(Near()&&!menu&&!loading)Draw(Dock,"駐車端末");
             if(loading)Draw(Dock,"車両を読み込み中");
@@ -237,6 +281,7 @@ namespace World159.U10 {
                 Draw(Action(0),"駐車する");
             }
             Draw(Action(1),"B1展示設定");
+            if(CanRide)Draw(Action(2),"変形を見る");
         }
     }
 }

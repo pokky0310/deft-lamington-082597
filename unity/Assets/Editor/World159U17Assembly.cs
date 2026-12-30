@@ -61,7 +61,10 @@ namespace World159.Editor {
      if(start>0)EditorSceneManager.OpenScene(paths[start-1]);
      for(int i=start;i<builders.Length;i++){Debug.Log("WORLD159 U17 assemble "+paths[i]);builders[i]();Require(File.Exists(paths[i]),"Stage did not save: "+paths[i]);}
     }
-    VerifyAssembly();SaveResult("EDITOR_SCENES_ASSEMBLED");Debug.Log("WORLD159_U17_EDITOR_ASSEMBLED. Play to measure actual rendering.");return true;
+    VerifyAssembly();
+    // Optional garage display: preserve the existing boot scene/gameplay even when a source preview fails.
+    try{World159U11ModeValidation.StagePreviews();}catch(Exception e){Debug.LogWarning("U19 garage preview staging unavailable: "+e.Message);}
+    SaveResult("EDITOR_SCENES_ASSEMBLED");Debug.Log("WORLD159_U17_EDITOR_ASSEMBLED. Play to measure actual rendering.");return true;
    }catch(Exception e){SaveResult("EDITOR_ASSEMBLY_FAILED",e.ToString());throw;}
   }
   public static void BatchAssemble(){try{if(!AssembleCore())throw new InvalidOperationException("Assembly cancelled");EditorApplication.Exit(0);}catch(Exception e){Debug.LogException(e);EditorApplication.Exit(1);}}
